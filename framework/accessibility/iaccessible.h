@@ -146,6 +146,8 @@ public:
     virtual bool accessibleSupportsAction(Action) const { return false; }
     virtual void accessibleDoAction(Action) {}
     virtual QRect accessibleRect() const = 0;
+    /// The part of accessibleRect() that is not clipped away
+    virtual QRect accessibleVisibleRect() const { return accessibleRect(); }
     virtual bool accessibleIgnored() const = 0;
 
     // Value Interface

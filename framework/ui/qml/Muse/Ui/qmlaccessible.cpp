@@ -161,6 +161,12 @@ muse::modularity::ContextPtr AccessibleItem::iocContext() const
     return Contextable::iocContext();
 }
 
+static QRect sceneToGlobal(const QQuickItem* vitem, const QRectF& sceneRect)
+{
+    QPoint globalPos = vitem->window()->mapToGlobal(sceneRect.topLeft().toPoint());
+    return QRect(globalPos, sceneRect.size().toSize());
+}
+
 QRect AccessibleItem::accessibleRect() const
 {
     QQuickItem* vitem = resolveVisualItem();
@@ -168,9 +174,28 @@ QRect AccessibleItem::accessibleRect() const
         return QRect();
     }
 
-    QPointF scenePos = vitem->mapToScene(QPointF(0, 0));
-    QPoint globalPos = vitem->window()->mapToGlobal(scenePos.toPoint());
-    return QRect(globalPos.x(), globalPos.y(), vitem->width(), vitem->height());
+    return sceneToGlobal(vitem, QRectF(vitem->mapToScene(QPointF(0, 0)), vitem->size()));
+}
+
+QRect AccessibleItem::accessibleVisibleRect() const
+{
+    QQuickItem* vitem = resolveVisualItem();
+    if (!vitem || !vitem->window()) {
+        return QRect();
+    }
+
+    QRectF sceneRect(vitem->mapToScene(QPointF(0, 0)), vitem->size());
+    for (const QQuickItem* ancestor = vitem->parentItem(); ancestor; ancestor = ancestor->parentItem()) {
+        if (ancestor->clip()) {
+            sceneRect &= ancestor->mapRectToScene(ancestor->clipRect());
+        }
+    }
+
+    if (sceneRect.isEmpty()) {
+        return QRect();
+    }
+
+    return sceneToGlobal(vitem, sceneRect);
 }
 
 bool AccessibleItem::accessibleIgnored() const

@@ -133,6 +133,7 @@ public:
     bool accessibleSupportsAction(Action action) const override;
     void accessibleDoAction(Action action) override;
     QRect accessibleRect() const override;
+    QRect accessibleVisibleRect() const override;
     bool accessibleIgnored() const override;
 
     // Value Interface
