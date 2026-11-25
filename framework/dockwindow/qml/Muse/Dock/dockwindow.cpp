@@ -619,10 +619,17 @@ bool DockWindow::restoreLayout(const QByteArray& layout, bool restoreRelativeToM
 
     TRACEFUNC;
 
-    auto option = restoreRelativeToMainWindow ? KDDockWidgets::RestoreOption_RelativeToMainWindow
-                  : KDDockWidgets::RestoreOption_SkipMainWindowVisibility;
+    KDDockWidgets::RestoreOptions options = KDDockWidgets::RestoreOption_SkipMainWindowVisibility;
+    if (restoreRelativeToMainWindow) {
+        options = KDDockWidgets::RestoreOption_RelativeToMainWindow;
 
-    KDDockWidgets::LayoutSaver layoutSaver(iocContext()->id, option);
+        const QQuickWindow* w = window();
+        if (!w || !w->isVisible()) {
+            options |= KDDockWidgets::RestoreOption_AbsoluteFloatingDockWindows;
+        }
+    }
+
+    KDDockWidgets::LayoutSaver layoutSaver(iocContext()->id, options);
     return layoutSaver.restoreLayout(layout);
 }
 
