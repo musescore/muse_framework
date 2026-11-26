@@ -48,6 +48,7 @@ public:
 
 private:
     void finishRegWindow(WId winId) override;
+    void cloakMainWindowUntilFirstFrame(HWND hWnd);
 
     bool eventFilter(QObject* watched, QEvent* event) override;
 
@@ -80,6 +81,7 @@ private:
     int borderWidth() const;
 
     QScreen* m_screen = nullptr;
+    bool m_cloakOnFirstShow = false;
 
     MONITORINFO m_monitorInfo;
 };
