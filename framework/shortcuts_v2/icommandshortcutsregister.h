@@ -46,6 +46,8 @@ public:
 
     virtual Ret setAdditionalShortcuts(const std::string& context, const ShortcutList& shortcuts) = 0;
 
+    virtual void setCommandScope(const rcommand::Command& command, const std::string& scope) = 0;
+
     virtual ShortcutList shortcutsForSequence(const std::string& sequence) const = 0;
     virtual const Shortcut& shortcut(const rcommand::Command& command) const = 0;
     virtual const Shortcut& defaultShortcut(const rcommand::Command& command) const = 0;
