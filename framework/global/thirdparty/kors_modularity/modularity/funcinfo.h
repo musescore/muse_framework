@@ -45,7 +45,9 @@ SOFTWARE.
 #define FUNCNAME kors::funcinfo::funcNameBySig(FUNC_SIG)
 #define CLASSNAME kors::funcinfo::classNameBySig(FUNC_SIG)
 #define CLASSFUNC kors::funcinfo::classFuncBySig(FUNC_SIG)
+#ifndef MODULENAME
 #define MODULENAME kors::funcinfo::moduleNameBySig(FUNC_SIG)
+#endif
 
 namespace kors::funcinfo {
 #ifndef _KORS_NO_STRINGVIEW_CONSTEXPR_METHODS
