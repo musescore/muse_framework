@@ -40,6 +40,9 @@ GTEST_API_ int main(int argc, char** argv)
     QCoreApplication::setOrganizationName("MuseScore");
     QCoreApplication::setOrganizationDomain("musescore.org");
 
+    // Keep the test executables out of the Dock on macOS
+    qputenv("QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM", "1");
+
     QGuiApplication app(argc, argv);
 
     qputenv("QML_DISABLE_DISK_CACHE", "true");
