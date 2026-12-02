@@ -27,8 +27,6 @@ qt_add_qml_module(muse_diagnostics_qml
     QML_FILES
         DiagnosticAccessibleDialog.qml
         DiagnosticAccessiblePanel.qml
-        DiagnosticActionsDialog.qml
-        DiagnosticActionsPanel.qml
         DiagnosticGraphicsInfoDialog.qml
         DiagnosticGraphicsInfoPanel.qml
         DiagnosticNavigationDialog.qml
@@ -41,13 +39,6 @@ qt_add_qml_module(muse_diagnostics_qml
         TARGET muse_ui_qml
         TARGET muse_uicomponents_qml
 )
-
-if (MUSE_MODULE_ACTIONS_SUPPORT)
-    target_sources(muse_diagnostics_qml PRIVATE
-        actionsviewmodel.cpp
-        actionsviewmodel.h
-    )
-endif()
 
 fixup_qml_module_dependencies(muse_diagnostics_qml)
 

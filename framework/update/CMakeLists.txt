@@ -50,13 +50,6 @@ target_sources(muse_update PRIVATE
     internal/downloadfiledevice.h
 )
 
-if (MUSE_MODULE_ACTIONS_SUPPORT)
-    target_sources(muse_update PRIVATE
-        internal/updateuiactions.cpp
-        internal/updateuiactions.h
-    )
-endif()
-
 if (OS_IS_MAC)
     target_sources(muse_update PRIVATE
         internal/platform/mac/macupdateinstaller.cpp

@@ -48,12 +48,6 @@
 #include "internal/platform/stub/updateinstallerstub.h"
 #endif
 
-#include "muse_framework_config.h"
-#ifdef MUSE_MODULE_ACTIONS_SUPPORT
-#include "ui/iuiactionsregister.h"
-#include "internal/updateuiactions.h"
-#endif
-
 using namespace muse::update;
 using namespace muse::modularity;
 
@@ -124,13 +118,6 @@ void UpdateContext::registerExports()
 
 void UpdateContext::resolveImports()
 {
-#ifdef MUSE_MODULE_ACTIONS_SUPPORT
-    auto ar = ioc()->resolve<ui::IUiActionsRegister>(mname);
-    if (ar) {
-        ar->reg(std::make_shared<UpdateUiActions>(m_actionController, iocContext()));
-    }
-#endif
-
     auto cs = ioc()->resolve<muse::rcommand::ICommandsState>(mname);
     if (cs) {
         cs->reg(std::make_shared<UpdateCommandsState>(iocContext()));
