@@ -22,130 +22,6 @@
 
 #include "timer.h"
 
-#include <condition_variable>
-#include <functional>
-#include <queue>
-#include <thread>
-#include <atomic>
-#include <mutex>
-
-namespace muse {
-class TimerScheduler
-{
-public:
-    using Clock = std::chrono::steady_clock;
-    using TimePoint = Clock::time_point;
-    using Duration = Clock::duration;
-    using Callback = std::function<void ()>;
-
-    static TimerScheduler& instance()
-    {
-        static TimerScheduler scheduler;
-        return scheduler;
-    }
-
-    struct TimerHandle {
-        std::atomic_bool active { true };
-    };
-
-    using TimerHandlePtr = std::shared_ptr<TimerHandle>;
-
-    TimerHandlePtr schedule(Duration delay, Callback callback, bool repeat = false)
-    {
-        auto handle = std::make_shared<TimerHandle>();
-
-        {
-            std::lock_guard lock(m_mutex);
-            m_queue.push({
-                    Clock::now() + delay,
-                    delay,
-                    repeat,
-                    std::move(callback),
-                    handle
-                });
-        }
-
-        m_cv.notify_one();
-        return handle;
-    }
-
-    void cancel(const TimerHandlePtr& handle)
-    {
-        if (handle) {
-            handle->active = false;
-        }
-        m_cv.notify_one();
-    }
-
-private:
-    TimerScheduler()
-        : m_running(true),
-        m_thread([this] { run(); })
-    {}
-
-    ~TimerScheduler()
-    {
-        {
-            std::lock_guard lock(m_mutex);
-            m_running = false;
-        }
-        m_cv.notify_one();
-        m_thread.join();
-    }
-
-    struct Entry {
-        TimePoint time;
-        Duration interval;
-        bool repeat = false;
-        Callback callback;
-        TimerHandlePtr handle;
-
-        bool operator>(const Entry& other) const
-        {
-            return time > other.time;
-        }
-    };
-
-    void run()
-    {
-        std::unique_lock lock(m_mutex);
-
-        while (m_running) {
-            if (m_queue.empty()) {
-                m_cv.wait(lock);
-                continue;
-            }
-
-            auto& next = m_queue.top();
-            if (m_cv.wait_until(lock, next.time) == std::cv_status::timeout) {
-                auto entry = m_queue.top();
-                m_queue.pop();
-
-                if (entry.handle->active) {
-                    lock.unlock();
-                    entry.callback();
-                    lock.lock();
-
-                    if (entry.repeat && entry.handle->active) {
-                        entry.time = Clock::now() + entry.interval;
-                        m_queue.push(entry);
-                    }
-                }
-            }
-        }
-    }
-
-    std::priority_queue<Entry,
-                        std::vector<Entry>,
-                        std::greater<> > m_queue;
-
-    bool m_running = false;
-    std::mutex m_mutex;
-    std::condition_variable m_cv;
-    std::thread m_thread;
-};
-}
-
 using namespace muse;
 
 Timer::Timer(time_t interval)
@@ -156,6 +32,30 @@ Timer::~Timer()
     stop();
 }
 
+void Timer::setInterval(time_t interval)
+{
+    m_interval = interval;
+
+    if (m_active) {
+        m_deadline = now() + m_interval;
+    }
+}
+
+Timer::time_t Timer::interval() const
+{
+    return m_interval;
+}
+
+void Timer::setSingleShot(bool singleShot)
+{
+    m_singleShot = singleShot;
+}
+
+bool Timer::isSingleShot() const
+{
+    return m_singleShot;
+}
+
 void Timer::onTimeout(const async::Asyncable* receiver, Callback callback)
 {
     m_notification.onNotify(receiver, std::move(callback), async::Asyncable::Mode::SetReplace);
@@ -163,39 +63,67 @@ void Timer::onTimeout(const async::Asyncable* receiver, Callback callback)
 
 void Timer::start()
 {
-    if (m_handle) {
+    if (m_active) {
         return;
     }
 
-    m_started = std::chrono::steady_clock::now();
+    m_active = true;
+    m_started = now();
+    m_deadline = m_started + m_interval;
 
-    auto realHandle = TimerScheduler::instance().schedule(
-        m_interval,
-        [this]() { m_notification.notify(); },
-        true
-        );
-
-    m_handle = std::static_pointer_cast<void>(realHandle);
+    //! NOTE The interval 0 means every tick
+    m_ticker.start(0, [this]() { onTick(); }, Ticker::Mode::Repeat);
 }
 
 void Timer::stop()
 {
-    if (!m_handle) {
+    if (!m_active) {
         return;
     }
 
-    auto realHandle = std::static_pointer_cast<TimerScheduler::TimerHandle>(m_handle);
-    TimerScheduler::instance().cancel(realHandle);
-    m_handle = nullptr;
+    m_active = false;
+    m_ticker.stop();
 }
 
 bool Timer::isActive() const
 {
-    return m_handle != nullptr;
+    return m_active;
+}
+
+Timer::Clock::time_point Timer::now() const
+{
+    return Clock::now();
 }
 
 float Timer::secondsSinceStart() const
 {
-    std::chrono::duration<float, std::ratio<1> > diff(std::chrono::steady_clock::now() - m_started);
+    std::chrono::duration<float, std::ratio<1> > diff(now() - m_started);
     return diff.count();
+}
+
+void Timer::onTick()
+{
+    if (!m_active) {
+        return;
+    }
+
+    const Clock::time_point currentTime = now();
+    if (currentTime < m_deadline) {
+        return;
+    }
+
+    if (m_singleShot) {
+        stop();
+    } else {
+        // the next deadline is counted from the previous one, so the timer does not drift;
+        // if the tick was late for more than the interval, do not call it several times in a row
+        m_deadline += m_interval;
+        if (m_deadline <= currentTime) {
+            m_deadline = currentTime + m_interval;
+        }
+    }
+
+    //! NOTE The callback can delete the timer, so the notification is copied and nothing is accessed after the call
+    async::Notification notification = m_notification;
+    notification.notify();
 }

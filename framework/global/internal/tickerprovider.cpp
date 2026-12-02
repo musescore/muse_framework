@@ -20,9 +20,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include <algorithm>
+
 #include <QTimer>
 
 #include "tickerprovider.h"
+
+#include "log.h"
 
 using namespace muse;
 
@@ -84,6 +88,11 @@ void TickerProvider::removePending()
     m_pendingToRemove.clear();
 }
 
+bool TickerProvider::isPendingToRemove(uint32_t taskId) const
+{
+    return std::find(m_pendingToRemove.begin(), m_pendingToRemove.end(), taskId) != m_pendingToRemove.end();
+}
+
 void TickerProvider::process()
 {
     addPending();
@@ -91,6 +100,12 @@ void TickerProvider::process()
     removePending();
 
     for (auto& p : m_tasks) {
+        //! NOTE A task can be removed by the call of another task during this pass,
+        //! for example, when one timer deletes another one
+        if (isPendingToRemove(p.first)) {
+            continue;
+        }
+
         Task& task = p.second;
         if (task.interval == 0 || m_ticks % task.interval == 0) {
             task.call();
@@ -104,6 +119,10 @@ void TickerProvider::process()
     removePending();
 
     ++m_ticks;
+
+    IF_ASSERT_FAILED(m_timer) {
+        return;
+    }
 
     // next iteration
     m_timer->start();
