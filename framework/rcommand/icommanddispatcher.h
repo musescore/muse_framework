@@ -97,13 +97,13 @@ public:
     {
         if constexpr (HasRedirect<C>) {
             return dispatch(C::redirect);
+        } else {
+            Params params;
+            if constexpr (HasInput<C>) {
+                params = toInputParams(command);
+            }
+            return dispatch(make_request(command.id, params), false);
         }
-
-        Params params;
-        if constexpr (HasInput<C>) {
-            params = toInputParams(command);
-        }
-        return dispatch(make_request(command.id, params), false);
     }
 
     template<TypedCommand C>
