@@ -38,7 +38,7 @@ declare_muse_module_opt(ACCESSIBILITY ON)
 option(MUSE_MODULE_ACCESSIBILITY_TRACE "Enable accessibility logging" OFF)
 
 declare_muse_module_opt(ACTIONS ON)
-option(MUSE_MODULE_ACTIONS_SUPPORT "Enable actions support" ON)
+option(MUSE_MODULE_ACTIONS_SUPPORT "Enable actions support" OFF)
 
 declare_muse_module_opt(AUDIO ON)
 option(MUSE_MODULE_AUDIO_JACK "Enable jack support" OFF)
@@ -112,7 +112,6 @@ option(MUSE_MODULE_RCOMMAND_HANDLER_AUTOUNBLOCK "Use auto unblock for rcommand h
 declare_muse_module_opt(RCONTROL ON)
 
 declare_muse_module_opt(SHORTCUTS ON)
-option(MUSE_MODULE_SHORTCUTS_V2 "Use shortcuts v2" OFF)
 
 declare_muse_module_opt(TESTFLOW ON)
 declare_muse_module_opt(TOAST ON)

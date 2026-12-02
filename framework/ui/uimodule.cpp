@@ -60,12 +60,6 @@
 #include "api/keyboardapi.h"
 #include "api/themeapi.h"
 
-#include "muse_framework_config.h"
-#ifdef MUSE_MODULE_ACTIONS_SUPPORT
-#include "internal/uiactionsregister.h"
-#include "internal/navigationuiactions.h"
-#endif
-
 #include "log.h"
 
 using namespace muse::ui;
@@ -197,12 +191,6 @@ void UiModuleContext::resolveImports()
     if (cs) {
         cs->reg(std::make_shared<NavigationCommandsState>(iocContext()));
     }
-#ifdef MUSE_MODULE_ACTIONS_SUPPORT
-    auto ar = ioc()->resolve<IUiActionsRegister>(module_name);
-    if (ar) {
-        ar->reg(std::make_shared<NavigationUiActions>());
-    }
-#endif
 }
 
 void UiModuleContext::onInit(const IApplication::RunMode& mode)

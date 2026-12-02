@@ -36,10 +36,7 @@
 #include "extensions/iextensionsprovider.h"
 #include "extensions/iextensionsregister.h"
 
-#include "muse_framework_config.h"
-#ifdef MUSE_MODULE_SHORTCUTS_V2
 #include "shortcuts_v2/icommandshortcutsregister.h"
-#endif
 
 namespace muse::extensions {
 class ExtensionsListModel : public QAbstractListModel, public QQmlParserStatus, public Contextable, public async::Asyncable
@@ -51,9 +48,7 @@ class ExtensionsListModel : public QAbstractListModel, public QQmlParserStatus, 
 
     GlobalInject<IExtensionsConfiguration> configuration;
     GlobalInject<IExtensionsRegister> extensionsRegister;
-#ifdef MUSE_MODULE_SHORTCUTS_V2
     GlobalInject<shortcuts::ICommandShortcutsRegister> commandShortcutsRegister;
-#endif
     ContextInject<IExtensionsProvider> provider = { this };
     ContextInject<IExtensionInstaller> installer = { this };
     ContextInject<IInteractive> interactive = { this };

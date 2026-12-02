@@ -44,11 +44,7 @@
 #include "rcommand/internal/commandsregister.h"
 #include "rcommand/internal/commandsstate.h"
 
-#ifdef MUSE_MODULE_SHORTCUTS_V2
 #include "shortcuts_v2/tests/mocks/commandshortcutsregistermock.h"
-#else
-#include "shortcuts/tests/mocks/shortcutsregistermock.h"
-#endif
 #include "ui/tests/mocks/uistatemock.h"
 
 using ::testing::_;
@@ -59,11 +55,7 @@ using ::testing::ReturnRef;
 using namespace muse;
 using namespace muse::dock;
 
-#ifdef MUSE_MODULE_SHORTCUTS_V2
 using ShortcutsRegisterMock = muse::shortcuts::CommandShortcutsRegisterMock;
-#else
-using ShortcutsRegisterMock = muse::shortcuts::ShortcutsRegisterMock;
-#endif
 
 static const modularity::ContextPtr iocCtx = std::make_shared<modularity::Context>(1);
 static const std::string MODULE_NAME = "utests";
@@ -105,11 +97,7 @@ public:
 
         m_shortcutsRegister = std::make_shared<NiceMock<ShortcutsRegisterMock> >();
         ON_CALL(*m_shortcutsRegister, shortcut(_)).WillByDefault(ReturnRef(m_shortcut));
-#ifdef MUSE_MODULE_SHORTCUTS_V2
         modularity::globalIoc()->registerExport<shortcuts::ICommandShortcutsRegister>(MODULE_NAME, m_shortcutsRegister);
-#else
-        modularity::ioc(iocCtx)->registerExport<shortcuts::IShortcutsRegister>(MODULE_NAME, m_shortcutsRegister);
-#endif
 
         m_engine = new QQmlEngine();
 
@@ -134,9 +122,7 @@ public:
 
         modularity::removeIoC(iocCtx);
         modularity::globalIoc()->unregister<rcommand::ICommandsRegister>(MODULE_NAME);
-#ifdef MUSE_MODULE_SHORTCUTS_V2
         modularity::globalIoc()->unregister<shortcuts::ICommandShortcutsRegister>(MODULE_NAME);
-#endif
     }
 
     void setUpKDDockWidgets()

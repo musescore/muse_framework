@@ -33,7 +33,7 @@
 #include "global/types/color.h"
 #include "global/types/flags.h"
 #include "global/logstream.h"
-#include "ui/uitypes.h"
+#include "ui/view/iconcodes.h"
 
 namespace muse::rcommand {
 constexpr std::string_view COMMAND_SCHEME = "command";

@@ -106,6 +106,8 @@ qt_add_qml_module(muse_uicomponents_qml
         widgetview.h
         windowview.cpp
         windowview.h
+        shortcutoverridemodel_v2.cpp
+        shortcutoverridemodel_v2.h
 
         testtableviewmodel.cpp
         testtableviewmodel.h
@@ -177,6 +179,7 @@ qt_add_qml_module(muse_uicomponents_qml
         Utils.mjs
         ValueAdjustControl.qml
         ValueList.qml
+        ValueTooltip.qml
         VisibilityBox.qml
         VisibilityControls.qml
         StyledTableView.qml
@@ -234,18 +237,6 @@ qt_target_qml_sources(muse_uicomponents_qml
     QML_FILES
         StyledRectangularShadow.qml
 )
-
-if (MUSE_MODULE_SHORTCUTS_V2)
-    target_sources(muse_uicomponents_qml PRIVATE
-        shortcutoverridemodel_v2.cpp
-        shortcutoverridemodel_v2.h
-    )
-else()
-    target_sources(muse_uicomponents_qml PRIVATE
-        shortcutoverridemodel.cpp
-        shortcutoverridemodel.h
-    )
-endif()
 
 if (MUSE_MODULE_UI_DISABLE_MODALITY)
     target_compile_definitions(muse_uicomponents_qml PRIVATE MUSE_MODULE_UI_DISABLE_MODALITY)
