@@ -162,6 +162,11 @@ void CommandShortcutsRegister::reload(bool onlyDef)
 
 std::string CommandShortcutsRegister::makeScope(const rcommand::Command& command) const
 {
+    const std::string scope = muse::value(m_commandScopes, command);
+    if (!scope.empty()) {
+        return scope;
+    }
+
     auto segments = command.pathSegments();
     IF_ASSERT_FAILED(!segments.empty()) {
         return {};
@@ -530,6 +535,11 @@ Ret CommandShortcutsRegister::setAdditionalShortcuts(const std::string& context,
     m_shortcutsChanged.notify();
 
     return muse::make_ok();
+}
+
+void CommandShortcutsRegister::setCommandScope(const rcommand::Command& command, const std::string& scope)
+{
+    m_commandScopes[command] = scope;
 }
 
 ShortcutList CommandShortcutsRegister::shortcutsForSequence(const std::string& sequence) const

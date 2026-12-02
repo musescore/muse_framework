@@ -36,6 +36,8 @@ public:
 
     MOCK_METHOD(Ret, setAdditionalShortcuts, (const std::string&, const ShortcutList&), (override));
 
+    MOCK_METHOD(void, setCommandScope, (const rcommand::Command&, const std::string&), (override));
+
     MOCK_METHOD(ShortcutList, shortcutsForSequence, (const std::string&), (const, override));
     MOCK_METHOD(const Shortcut&, shortcut, (const rcommand::Command&), (const, override));
     MOCK_METHOD(const Shortcut&, defaultShortcut, (const rcommand::Command&), (const, override));

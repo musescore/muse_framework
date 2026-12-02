@@ -20,6 +20,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include <fstream>
+#include <ranges>
 
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
@@ -122,6 +123,18 @@ public:
         std::ofstream file(m_userDirPath + "/" + name + ".json");
         ASSERT_TRUE(file.is_open());
         file << content;
+    }
+
+    void setRegisteredCommands(const std::vector<std::string>& commands)
+    {
+        auto infos = commands | std::views::transform([](const std::string& command) {
+            CommandInfo info;
+            info.command = Command(command);
+            return info;
+        });
+
+        ON_CALL(*m_commandsRegister, commandInfoList())
+        .WillByDefault(Return(std::vector<CommandInfo>(infos.begin(), infos.end())));
     }
 
     void changeCurrentPreset(const std::string& name)
@@ -510,5 +523,68 @@ TEST_F(Shortcuts_CommandShortcutsRegisterTests, DeletePresetRemovesUserFileAndFa
 
     //! [THEN] The user file is removed and the current preset is switched to default
     EXPECT_FALSE(io::File::exists(userPath("my_preset")));
+}
+
+TEST_F(Shortcuts_CommandShortcutsRegisterTests, SetCommandScopeAppliesToCommandNotInFile)
+{
+    //! [GIVEN] A registered command that is not in the shortcuts file
+    setRegisteredCommands({ "test://runtime/x" });
+    initRegister();
+
+    //! [WHEN] The app sets the scope of the command and the shortcuts are reloaded
+    m_register->setCommandScope(Command("test://runtime/x"), "TEST");
+    m_register->reload();
+
+    //! [THEN] The command gets the scope that was set
+    const Shortcut* x = findShortcut(m_register->shortcuts(), Command("test://runtime/x"));
+    ASSERT_NE(x, nullptr);
+    EXPECT_EQ(x->scope, "TEST");
+}
+
+TEST_F(Shortcuts_CommandShortcutsRegisterTests, FileScopeWinsOverSetCommandScope)
+{
+    //! [GIVEN] A registered command that is in the shortcuts file with the scope TEST
+    setRegisteredCommands({ "test://a" });
+    initRegister();
+
+    //! [WHEN] The app sets another scope for the command and the shortcuts are reloaded
+    m_register->setCommandScope(Command("test://a"), "OTHER");
+    m_register->reload();
+
+    //! [THEN] The command keeps the scope of the file
+    const Shortcut* a = findShortcut(m_register->shortcuts(), Command("test://a"));
+    ASSERT_NE(a, nullptr);
+    EXPECT_EQ(a->scope, "TEST");
+}
+
+TEST_F(Shortcuts_CommandShortcutsRegisterTests, CommandWithoutSetScopeKeepsDefaultScope)
+{
+    //! [GIVEN] A registered command that is not in the shortcuts file and has no scope set
+    setRegisteredCommands({ "test://runtime/x" });
+
+    //! [WHEN] The register is initialized
+    initRegister();
+
+    //! [THEN] The scope is the first path segment in upper case
+    const Shortcut* x = findShortcut(m_register->shortcuts(), Command("test://runtime/x"));
+    ASSERT_NE(x, nullptr);
+    EXPECT_EQ(x->scope, "RUNTIME");
+}
+
+TEST_F(Shortcuts_CommandShortcutsRegisterTests, SetCommandScopeAgainReplacesScope)
+{
+    //! [GIVEN] A registered command that is not in the shortcuts file, with the scope TEST set
+    setRegisteredCommands({ "test://runtime/x" });
+    initRegister();
+    m_register->setCommandScope(Command("test://runtime/x"), "TEST");
+
+    //! [WHEN] The app sets the scope OTHER for the same command and the shortcuts are reloaded
+    m_register->setCommandScope(Command("test://runtime/x"), "OTHER");
+    m_register->reload();
+
+    //! [THEN] The last scope that was set is used
+    const Shortcut* x = findShortcut(m_register->shortcuts(), Command("test://runtime/x"));
+    ASSERT_NE(x, nullptr);
+    EXPECT_EQ(x->scope, "OTHER");
 }
 }
