@@ -28,6 +28,7 @@
 
 #include "global/serialization/json.h"
 #include "global/realfn.h"
+#include "global/async/async.h"
 
 using namespace muse;
 using namespace muse::audio;
@@ -647,19 +648,33 @@ void MuseSamplerWrapper::prepareToPlay()
     doCurrentSetPosition();
 
     if (readyToPlay()) {
-        m_checkReadyToPlayTimer.reset();
+        m_isWaitingReadyToPlay = false;
         return;
     }
 
-    m_checkReadyToPlayTimer.reset(new Timer(std::chrono::microseconds(10000)));
-    m_checkReadyToPlayTimer->onTimeout(this, [this]() {
-        if (readyToPlay()) {
-            m_readyToPlayChanged.notify();
-            m_checkReadyToPlayTimer->stop();
-        }
-    });
+    if (!m_isWaitingReadyToPlay) {
+        m_isWaitingReadyToPlay = true;
+        checkReadyToPlay();
+    }
+}
 
-    m_checkReadyToPlayTimer->start();
+void MuseSamplerWrapper::checkReadyToPlay()
+{
+    //! NOTE The check is queued to this (engine) thread, so it is done on every iteration of its event loop
+    //! until the sampler is ready. The queued call is dropped if the wrapper is deleted (Asyncable)
+    async::Async::call(this, [this]() {
+        if (!m_isWaitingReadyToPlay) {
+            return;
+        }
+
+        if (readyToPlay()) {
+            m_isWaitingReadyToPlay = false;
+            m_readyToPlayChanged.notify();
+            return;
+        }
+
+        checkReadyToPlay();
+    });
 }
 
 bool MuseSamplerWrapper::readyToPlay() const

@@ -21,6 +21,8 @@
  */
 #include "ticker.h"
 
+#include "log.h"
+
 using namespace muse;
 
 Ticker::~Ticker()
@@ -34,6 +36,10 @@ void Ticker::start(uint32_t interval, const Callback& callback, Mode mode)
     task.interval = interval;
     task.repeat = (mode == Mode::Repeat);
     task.call = callback;
+
+    IF_ASSERT_FAILED(tickerProvider()) {
+        return;
+    }
 
     m_taskId = tickerProvider()->addTask(task);
 }

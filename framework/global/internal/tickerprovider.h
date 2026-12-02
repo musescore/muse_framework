@@ -40,12 +40,12 @@ public:
     uint32_t /*id*/ addTask(const Task& task) override;
     void removeTask(const uint32_t& taskId) override;
 
-private:
-
+protected:
     void process();
 
     void addPending();
     void removePending();
+    bool isPendingToRemove(uint32_t taskId) const;
 
     uint32_t m_ticks = 0;
     std::shared_ptr<QTimer> m_timer;

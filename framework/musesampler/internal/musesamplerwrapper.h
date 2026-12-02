@@ -32,8 +32,6 @@
 
 #include "imusesamplertracks.h"
 
-#include "timer.h"
-
 namespace muse::musesampler {
 class MuseSamplerWrapper : public audio::synth::AbstractSynthesizer, public IMuseSamplerTracks
 {
@@ -81,6 +79,7 @@ private:
     void prepareOutputBuffer(const muse::audio::samples_t samples);
     void handleAuditionEvents(const MuseSamplerSequencer::EventType& event);
     void doCurrentSetPosition();
+    void checkReadyToPlay();
     void extractOutputSamples(muse::audio::samples_t samples, float* output);
 
     struct RenderingInfo {
@@ -124,7 +123,7 @@ private:
 
     MuseSamplerSequencer m_sequencer;
 
-    std::unique_ptr<Timer> m_checkReadyToPlayTimer;
+    bool m_isWaitingReadyToPlay = false;
 };
 
 using MuseSamplerWrapperPtr = std::shared_ptr<MuseSamplerWrapper>;

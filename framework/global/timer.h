@@ -21,29 +21,42 @@
  */
 #pragma once
 
+#include <chrono>
+#include <functional>
+
 #include "async/notification.h"
 #include "async/asyncable.h"
-
-#include <chrono>
+#include "ticker.h"
 
 namespace muse {
 /*!
  * muse::Timer
+ * It is driven by ITickerProvider: on every tick of the event loop it checks how much time has passed since the start,
+ * so it does not use a separate thread. Because of that it must be used on the thread of ITickerProvider (the main thread),
+ * and its accuracy is the tick of the event loop (about 16 ms).
  * usage:
- *      auto timer = new Timer(std::chrono::microseconds(20));
- *      timer.onTimeout(this, []() { LOGI() << "Timer call";});
- *      timer.start();
+ *      auto timer = new Timer(std::chrono::milliseconds(20));
+ *      timer->onTimeout(this, []() { LOGI() << "Timer call";});
+ *      timer->start();
  */
 class Timer
 {
 public:
     using time_t = std::chrono::microseconds;
+    using Clock = std::chrono::steady_clock;
 
     explicit Timer(time_t interval);
-    ~Timer();
+    virtual ~Timer();
 
     Timer(const Timer&) = delete;
     Timer& operator=(const Timer&) = delete;
+
+    //! NOTE If the timer is active, it is restarted with the new interval
+    void setInterval(time_t interval);
+    time_t interval() const;
+
+    void setSingleShot(bool singleShot);
+    bool isSingleShot() const;
 
     using Callback = std::function<void ()>;
     void onTimeout(const async::Asyncable* receiver, Callback callback);
@@ -54,10 +67,19 @@ public:
     bool isActive() const;
     float secondsSinceStart() const;
 
+protected:
+    //! NOTE The current time, can be overridden in tests
+    virtual Clock::time_point now() const;
+
 private:
+    void onTick();
+
     time_t m_interval;
+    bool m_singleShot = false;
+    bool m_active = false;
     async::Notification m_notification;
-    std::chrono::time_point<std::chrono::steady_clock> m_started;
-    std::shared_ptr<void> m_handle;
+    Clock::time_point m_started;
+    Clock::time_point m_deadline;
+    Ticker m_ticker;
 };
 }
