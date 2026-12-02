@@ -22,7 +22,7 @@
 #include "workspaceuiactions.h"
 
 #include "ui/uiaction.h"
-#include "shortcuts/shortcutcontext.h"
+#include "shortcuts_v2/shortcutcontext.h"
 #include "types/translatablestring.h"
 
 using namespace muse;

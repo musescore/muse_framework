@@ -110,11 +110,7 @@ if (MUSE_MODULE_RCONTROL)
 endif()
 
 if (MUSE_MODULE_SHORTCUTS)
-    if (MUSE_MODULE_SHORTCUTS_V2)
-        add_subdirectory(shortcuts_v2)
-    else()
-        add_subdirectory(shortcuts)
-    endif()
+    add_subdirectory(shortcuts_v2)
 endif()
 
 if (MUSE_MODULE_TOURS)

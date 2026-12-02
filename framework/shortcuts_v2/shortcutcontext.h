@@ -22,6 +22,8 @@
 #ifndef MUSE_SHORTCUTS_SHORTCUTCONTEXT_H
 #define MUSE_SHORTCUTS_SHORTCUTCONTEXT_H
 
+//! IMPORTANT: This is not used; it is only needed for the transition period so that the code compiles.
+
 #include <string>
 
 #include "modularity/imoduleinterface.h"

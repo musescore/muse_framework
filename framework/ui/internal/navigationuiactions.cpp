@@ -22,7 +22,7 @@
 #include "navigationuiactions.h"
 
 #include "../uiaction.h"
-#include "shortcuts/shortcutcontext.h"
+#include "shortcuts_v2/shortcutcontext.h"
 
 #include "muse_framework_config.h"
 

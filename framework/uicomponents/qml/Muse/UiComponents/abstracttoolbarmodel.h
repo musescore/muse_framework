@@ -27,23 +27,18 @@
 #include <QObject>
 
 #include "async/asyncable.h"
+#include "rcommand/typedcommand.h"
 
 #include "modularity/ioc.h"
 #include "rcommand/icommandsstate.h"
 #include "rcommand/icommandsregister.h"
-#include "rcommand/typedcommand.h"
+#include "shortcuts_v2/icommandshortcutsregister.h"
 
 #include "muse_framework_config.h"
 
 #ifdef MUSE_MODULE_ACTIONS_SUPPORT
 #include "ui/iuiactionsregister.h"
 #include "actions/iactionsdispatcher.h"
-#endif
-
-#ifdef MUSE_MODULE_SHORTCUTS_V2
-#include "shortcuts_v2/icommandshortcutsregister.h"
-#else
-#include "shortcuts/ishortcutsregister.h"
 #endif
 
 Q_MOC_INCLUDE("uicomponents/qml/Muse/UiComponents/toolbaritem.h")
@@ -77,14 +72,8 @@ class AbstractToolBarModel : public QAbstractListModel, public Contextable, publ
 
 public:
     GlobalInject<rcommand::ICommandsRegister> commandsRegister;
-    ContextInject<rcommand::ICommandsState> commandsState = { this };
-
-#ifdef MUSE_MODULE_SHORTCUTS_V2
     GlobalInject<shortcuts::ICommandShortcutsRegister> commandShortcutsRegister;
-#else
-    ContextInject<shortcuts::IShortcutsRegister> shortcutsRegister = { this };
-#endif
-
+    ContextInject<rcommand::ICommandsState> commandsState = { this };
 #ifdef MUSE_MODULE_ACTIONS_SUPPORT
     ContextInject<ui::IUiActionsRegister> uiActionsRegister = { this };
     ContextInject<actions::IActionsDispatcher> dispatcher = { this };
