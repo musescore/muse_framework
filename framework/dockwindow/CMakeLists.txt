@@ -52,6 +52,9 @@ target_sources(muse_dockwindow PRIVATE
 # Setup the KDDockWidgets lib
 ###########################################
 
+# kddockwidgets links to these, so make them available to this directory and its subdirectories too
+find_package(Qt6 REQUIRED COMPONENTS GuiPrivate QuickPrivate)
+
 kddockwidgets_add_to_build()
 
 target_link_libraries(muse_dockwindow PRIVATE kddockwidgets)
