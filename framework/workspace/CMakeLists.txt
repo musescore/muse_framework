@@ -53,14 +53,6 @@ target_sources(muse_workspace PRIVATE
     internal/workspaceutils.h
 )
 
-if (MUSE_MODULE_ACTIONS_SUPPORT)
-    target_sources(muse_workspace PRIVATE
-        internal/workspaceuiactions.cpp
-        internal/workspaceuiactions.h
-    )
-endif()
-
-
 if (MUSE_MODULE_WORKSPACE_QML)
     add_subdirectory(qml/Muse/Workspace)
 endif()
