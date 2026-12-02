@@ -21,9 +21,7 @@
  */
 #pragma once
 
-#include "shortcuts/ishortcutsconfiguration.h"
-
-#include "muse_framework_config.h"
+#include "shortcuts_v2/ishortcutsconfiguration.h"
 
 namespace muse::shortcuts {
 class ShortcutsConfigurationStub : public IShortcutsConfiguration
@@ -35,7 +33,6 @@ public:
     io::path_t shortcutsUserAppDataPath() const override;
     io::path_t shortcutsAppDataPath() const override;
 
-#ifdef MUSE_MODULE_SHORTCUTS_V2
     std::string defaultShortcutsName() const override;
     std::vector<std::string> availableShortcutsPresets() const override;
 
@@ -45,6 +42,5 @@ public:
 
     io::path_t commandShortcutsUserAppDataPath(const std::string& shortcutsName) const override;
     io::path_t commandShortcutsAppDataPath(const std::string& shortcutsName) const override;
-#endif
 };
 }

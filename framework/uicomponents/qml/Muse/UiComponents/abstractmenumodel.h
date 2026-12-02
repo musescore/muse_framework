@@ -34,18 +34,13 @@
 #include "rcommand/icommanddispatcher.h"
 #include "rcommand/icommandsregister.h"
 #include "rcommand/icommandsstate.h"
+#include "shortcuts_v2/icommandshortcutsregister.h"
 
 #include "muse_framework_config.h"
 
 #ifdef MUSE_MODULE_ACTIONS_SUPPORT
 #include "ui/iuiactionsregister.h"
 #include "actions/iactionsdispatcher.h"
-#endif
-
-#ifdef MUSE_MODULE_SHORTCUTS_V2
-#include "shortcuts_v2/icommandshortcutsregister.h"
-#else
-#include "shortcuts/ishortcutsregister.h"
 #endif
 
 namespace muse::uicomponents {
@@ -60,14 +55,9 @@ class AbstractMenuModel : public QAbstractListModel, public muse::Contextable, p
 
 public:
     muse::GlobalInject<rcommand::ICommandsRegister> commandsRegister;
+    muse::GlobalInject<shortcuts::ICommandShortcutsRegister> commandShortcutsRegister;
     muse::ContextInject<rcommand::ICommandsState> commandsState = { this };
     muse::ContextInject<rcommand::ICommandDispatcher> commandDispatcher = { this };
-
-#ifdef MUSE_MODULE_SHORTCUTS_V2
-    muse::GlobalInject<shortcuts::ICommandShortcutsRegister> commandShortcutsRegister;
-#else
-    muse::ContextInject<shortcuts::IShortcutsRegister> shortcutsRegister = { this };
-#endif
 
 #ifdef MUSE_MODULE_ACTIONS_SUPPORT
     muse::ContextInject<ui::IUiActionsRegister> uiActionsRegister = { this };
