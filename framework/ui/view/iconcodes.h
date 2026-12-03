@@ -561,6 +561,9 @@ enum class Code : char16_t {
     ERROR_FILLED = 0xF4C6,
     WARNING_FILLED = 0xF4C8,
 
+    ARROW_TURN_DOWN = 0xF4C9,
+    ARROW_TURN_UP = 0xF4CA,
+
     INFO_FILLED = 0xF4CC,
 
     TRACKS_COLLAPSE = 0xF4CD,
