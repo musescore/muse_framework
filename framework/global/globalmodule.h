@@ -30,14 +30,14 @@
 #include "modularity/imodulesetup.h"
 #include "modularity/ioc.h"
 #include "io/ifilesystem.h"
-#include "ticker.h"
 
 namespace muse {
 class SystemInfo;
 class GlobalConfiguration;
 class BaseApplication;
 class IApplicationEventController;
-class ITickerProvider;
+class TickerProvider;
+class MainEventLoop;
 class GlobalModule : public modularity::IModuleSetup
 {
     GlobalInject<io::IFileSystem> fileSystem;
@@ -59,11 +59,11 @@ public:
     modularity::IContextSetup* newContext(const muse::modularity::ContextPtr& ctx) const override;
 
 private:
+    std::shared_ptr<MainEventLoop> m_mainEventLoop;
     std::shared_ptr<GlobalConfiguration> m_configuration;
     std::shared_ptr<SystemInfo> m_systemInfo;
-    std::shared_ptr<ITickerProvider> m_tickerProvider;
+    std::shared_ptr<TickerProvider> m_tickerProvider;
     std::shared_ptr<IApplicationEventController> m_eventController;
-    Ticker m_asyncTicker;
 
     std::optional<muse::logger::Level> m_loggerLevel;
 

@@ -34,8 +34,6 @@ class TestTickerProvider : public TickerProvider
 public:
     TestTickerProvider()
     {
-        //! NOTE The QTimer is created, but it does not fire, because the tests do not run the event loop
-        start();
     }
 
     void tick()
