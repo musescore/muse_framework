@@ -543,7 +543,7 @@ void* AccessibleItemInterface::interface_cast(QAccessible::InterfaceType type)
     isTableType |= type == QAccessible::InterfaceType::ActionInterface;
 #endif
 
-    if (isTableType && itemRole == QAccessible::ListItem) {
+    if (isTableType && itemRole == QAccessible::ListItem && parent()) {
         //! NOTE: Without Action and Text interfaces NVDA doesn't work
         return static_cast<QAccessibleTableCellInterface*>(this);
     }

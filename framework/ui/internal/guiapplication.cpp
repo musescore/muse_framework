@@ -218,6 +218,10 @@ void GuiApplication::doDestroyContext(const ContextData& data)
         window->setVisible(false);
         m_windows.erase(wit);
         delete window;
+
+        // Force the deletion of deleteLater()'ed QML elements now
+        // Otherwise, their destructors may use context's services that will be removed next
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     }
 
     // Engine quit
