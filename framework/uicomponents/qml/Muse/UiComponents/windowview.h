@@ -33,6 +33,7 @@
 
 #include "modularity/ioc.h"
 #include "interactive/iinteractive.h"
+#include "ui/iaccessiblecontentowner.h"
 #include "ui/imainwindow.h"
 #include "ui/inavigationcontroller.h"
 #include "ui/iuiconfiguration.h"
@@ -47,10 +48,10 @@ class INavigationControl;
 }
 
 namespace muse::uicomponents {
-class WindowView : public QObject, public QQmlParserStatus, public Contextable, public async::Asyncable
+class WindowView : public QObject, public QQmlParserStatus, public ui::IAccessibleContentOwner, public Contextable, public async::Asyncable
 {
     Q_OBJECT
-    Q_INTERFACES(QQmlParserStatus)
+    Q_INTERFACES(QQmlParserStatus muse::ui::IAccessibleContentOwner)
 
     QML_ELEMENT;
     QML_UNCREATABLE("Not creatable as it is abstract base class")
@@ -103,6 +104,7 @@ public:
     QQuickItem* parentItem() const;
 
     QQuickItem* contentItem() const;
+    QQuickItem* accessibleContentItem() const override;
     int contentWidth() const;
     int contentHeight() const;
 
