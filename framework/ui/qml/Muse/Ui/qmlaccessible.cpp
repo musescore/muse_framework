@@ -23,6 +23,7 @@
 #include "qmlaccessible.h"
 
 #include "navigationcontrol.h"
+#include "ui/iaccessiblecontentowner.h"
 
 #include <QQuickWindow>
 #include <QTextBoundaryFinder>
@@ -776,10 +777,16 @@ QQuickItem* AccessibleItem::resolveVisualItem() const
 
     QObject* prn = parent();
     while (prn) {
-        QQuickItem* vitem = qobject_cast<QQuickItem*>(prn);
-        if (vitem) {
+        if (QQuickItem* vitem = qobject_cast<QQuickItem*>(prn)) {
             return vitem;
         }
+
+        if (auto contentOwner = qobject_cast<IAccessibleContentOwner*>(prn)) {
+            if (QQuickItem* contentItem = contentOwner->accessibleContentItem()) {
+                return contentItem;
+            }
+        }
+
         prn = prn->parent();
     }
 

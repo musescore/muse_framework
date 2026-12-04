@@ -320,6 +320,11 @@ QQuickItem* WindowView::contentItem() const
     return m_contentItem;
 }
 
+QQuickItem* WindowView::accessibleContentItem() const
+{
+    return m_contentItem;
+}
+
 void WindowView::setContentItem(QQuickItem* content)
 {
     if (m_contentItem == content) {
