@@ -511,10 +511,21 @@ void AccessibilityController::stateChanged(IAccessible* aitem, State state, bool
     }
     }
 
-    // Prompt screen readers to fetch the new state from accessibleiteminterface.cpp.
-    // VoiceOver: Use QObject not QAccessibleInterface in QAccessible…Event() constructors.
-    QAccessibleStateChangeEvent ev(item.object, changedState);
-    sendEvent(&ev);
+    //! NOTE: On macOS, Qt reports any state change as a value change, which VoiceOver announces even for
+    //! an item that is not focused. For a change of focus, that makes it read the item that lost focus
+    //! after the one that gained it. VoiceOver needs only the Focus event below for this
+#ifdef Q_OS_MAC
+    const bool sendStateChangeEvent = state != State::Focused;
+#else
+    const bool sendStateChangeEvent = true;
+#endif
+
+    if (sendStateChangeEvent) {
+        // Prompt screen readers to fetch the new state from accessibleiteminterface.cpp.
+        // VoiceOver: Use QObject not QAccessibleInterface in QAccessible…Event() constructors.
+        QAccessibleStateChangeEvent ev(item.object, changedState);
+        sendEvent(&ev);
+    }
 
     if (state == State::Focused) {
         if (arg) {
