@@ -1498,6 +1498,10 @@ void PolylinePlot::mouseMoveEvent(QMouseEvent* e)
         m_movedSincePress = true;
     }
 
+    if (!m_movedSincePress) {
+        return;
+    }
+
     // drag point (2+ points only)
     if (m_pressedPointIndex >= 0) {
         if (width() <= 0 || height() <= 0) {
