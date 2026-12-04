@@ -490,5 +490,4 @@ void BaseApplication::doFinish()
 void BaseApplication::processEvents()
 {
     qApp->processEvents();
-    tickerProvider()->forceSchedule();
 }

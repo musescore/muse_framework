@@ -159,6 +159,9 @@ target_sources(muse_global PRIVATE
     serialization/xmlstreamwriter.h
     serialization/xmldom.cpp
     serialization/xmldom.h
+
+    internal/tickerprovider.cpp
+    internal/tickerprovider.h
 )
 
 target_link_libraries(muse_global PRIVATE pugixml utfcpp)
@@ -216,8 +219,8 @@ else()
         internal/process.h
         internal/systeminfo.cpp
         internal/systeminfo.h
-        internal/tickerprovider.cpp
-        internal/tickerprovider.h
+        internal/maineventloop.cpp
+        internal/maineventloop.h
     )
 
     include(GetPlatformInfo)

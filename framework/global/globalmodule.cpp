@@ -35,6 +35,7 @@
 #include "internal/process.h"
 #include "internal/systeminfo.h"
 #include "internal/tickerprovider.h"
+#include "internal/maineventloop.h"
 
 #ifndef NO_QT_SUPPORT
 #include "internal/applicationeventcontroller.h"
@@ -87,6 +88,7 @@ std::string GlobalModule::moduleName() const
 
 void GlobalModule::registerExports()
 {
+    m_mainEventLoop = std::make_shared<MainEventLoop>();
     m_configuration = std::make_shared<GlobalConfiguration>();
     m_systemInfo = std::make_shared<SystemInfo>();
     m_tickerProvider = std::make_shared<TickerProvider>();
@@ -220,14 +222,13 @@ void GlobalModule::onPreInit(const IApplication::RunMode& mode)
     Profiler* profiler = Profiler::instance();
     profiler->setup(profOpt, new MyPrinter());
 
-    //! --- Setup Ticker ---
-    m_tickerProvider->start();
-
-    //! --- Setup Async ---
+    //! --- Setup Main Event Loop ---
     const std::thread::id thisThId = std::this_thread::get_id();
-    m_asyncTicker.start(1, [thisThId]() {
+    m_mainEventLoop->setCallback([this, thisThId]() {
+        m_tickerProvider->process();
         async::processMessages(thisThId);
-    }, Ticker::Mode::Repeat);
+    });
+    m_mainEventLoop->start();
 
     //! --- Diagnostics ---
 #ifdef MUSE_MODULE_DIAGNOSTICS
@@ -269,7 +270,7 @@ void GlobalModule::onInit(const IApplication::RunMode&)
 
 void GlobalModule::onDeinit()
 {
-    m_tickerProvider->stop();
+    m_mainEventLoop->stop();
     muse::async::terminate();
 
 #ifdef Q_OS_WIN

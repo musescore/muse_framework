@@ -21,6 +21,9 @@
 
 #include "mcp/mcpcontroller.h"
 
+#include "global/settings.h"
+#include "log.h"
+
 using namespace muse;
 using namespace muse::rcontrol;
 
@@ -47,7 +50,10 @@ void RControlContext::onInit(const IApplication::RunMode& mode)
         return;
     }
 
-    m_mcpController->init();
+    if (settings()->value({ mname, "rcontrol/mcp" }).toString() == "on") {
+        LOGI() << "MCP is enabled";
+        m_mcpController->init();
+    }
 }
 
 void RControlContext::onDeinit()
