@@ -251,18 +251,27 @@ static T* findActive(const std::set<T*>& set)
     return nullptr;
 }
 
+//! NOTE Names are not unique (e.g. every popup has a section named "Popup"),
+//! so prefer the active item, then an enabled one, instead of the first one in pointer order
 template<class T>
 static T* findByName(const std::set<T*>& set, const QString& name)
 {
-    auto it = std::find_if(set.cbegin(), set.cend(), [name](const T* s) {
-        return s->name() == name;
-    });
+    T* found = nullptr;
+    for (T* item : set) {
+        if (item->name() != name) {
+            continue;
+        }
 
-    if (it != set.cend()) {
-        return *it;
+        if (item->active()) {
+            return item;
+        }
+
+        if (!found || (item->enabled() && !found->enabled())) {
+            found = item;
+        }
     }
 
-    return nullptr;
+    return found;
 }
 
 template<class T>

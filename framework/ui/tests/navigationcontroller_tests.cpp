@@ -1234,3 +1234,45 @@ TEST_F(Ui_NavigationControllerTests, DisablingInactiveSectionDoesNotMoveNavigati
     delete sect1;
     delete sect2;
 }
+
+TEST_F(Ui_NavigationControllerTests, FindByNameWithSeveralSectionsOfThatName)
+{
+    //! CASE Several sections have the same name (like the sections of popups), only one of them is open
+
+    //! [GIVEN] Some closed sections, which have no panels
+    std::vector<Section*> closedSections;
+    for (int i = 0; i < 8; ++i) {
+        Section* s = make_section(1, 0, 0);
+        s->section->setName("Popup");
+        s->section->setEnabled(false);
+        m_controller->reg(s->section);
+        closedSections.push_back(s);
+    }
+
+    //! [GIVEN] An open section with the same name, with a panel and a control
+    Section* openSection = make_section(1, 1, 2);
+    openSection->section->setName("Popup");
+    openSection->section->setType(NavigationSection::QmlType::Exclusive);
+    NavigationPanel* panel = openSection->panels[0]->panel;
+    panel->setName("Panel");
+    NavigationControl* control = openSection->panels[0]->controls[1]->control;
+    control->setName("Control");
+    m_controller->reg(openSection->section);
+    openSection->section->requestActive();
+    ASSERT_TRUE(openSection->section->active());
+
+    //! [THEN] The lookups by name find the open section
+    EXPECT_EQ(m_controller->findSection("Popup"), openSection->section);
+    EXPECT_EQ(m_controller->findPanel("Popup", "Panel"), panel);
+    EXPECT_EQ(m_controller->findControl("Popup", "Panel", "Control"), control);
+
+    //! [WHEN] A control of the open section is activated by name
+    //! [THEN] It is activated
+    EXPECT_TRUE(m_controller->requestActivateByName("Popup", "Panel", "Control"));
+    EXPECT_TRUE(control->active());
+
+    delete openSection;
+    for (Section* s : closedSections) {
+        delete s;
+    }
+}
