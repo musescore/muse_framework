@@ -20,8 +20,8 @@
 #include "rcontrolmodule.h"
 
 #include "mcp/mcpcontroller.h"
+#include "internal/rcontrolconfiguration.h"
 
-#include "global/settings.h"
 #include "log.h"
 
 using namespace muse;
@@ -32,6 +32,19 @@ static const std::string mname("rcontrol");
 std::string RControlModule::moduleName() const
 {
     return mname;
+}
+
+void RControlModule::registerExports()
+{
+    m_configuration = std::make_shared<RControlConfiguration>(muse::modularity::globalCtx());
+    globalIoc()->registerExport<IRControlConfiguration>(mname, m_configuration);
+}
+
+void RControlModule::onInit(const IApplication::RunMode& mode)
+{
+    UNUSED(mode);
+
+    m_configuration->init();
 }
 
 modularity::IContextSetup* RControlModule::newContext(const muse::modularity::ContextPtr& ctx) const
@@ -50,7 +63,7 @@ void RControlContext::onInit(const IApplication::RunMode& mode)
         return;
     }
 
-    if (settings()->value({ mname, "rcontrol/mcp" }).toString() == "on") {
+    if (configuration()->mcpEnabled()) {
         LOGI() << "MCP is enabled";
         m_mcpController->init();
     }

@@ -20,6 +20,10 @@
 #pragma once
 
 #include "modularity/imodulesetup.h"
+#include "modularity/ioc.h"
+
+#include "ircontrolconfiguration.h"
+
 #include <memory>
 
 namespace muse::rcontrol::mcp {
@@ -27,12 +31,20 @@ class McpController;
 }
 
 namespace muse::rcontrol {
+class RControlConfiguration;
+
 class RControlModule : public modularity::IModuleSetup
 {
 public:
     std::string moduleName() const override;
 
+    void registerExports() override;
+    void onInit(const IApplication::RunMode& mode) override;
+
     modularity::IContextSetup* newContext(const muse::modularity::ContextPtr& ctx) const override;
+
+private:
+    std::shared_ptr<RControlConfiguration> m_configuration;
 };
 
 class RControlContext : public modularity::IContextSetup
@@ -46,6 +58,8 @@ public:
     void onDeinit() override;
 
 private:
+    GlobalInject<IRControlConfiguration> configuration;
+
     std::shared_ptr<mcp::McpController> m_mcpController;
 };
 }

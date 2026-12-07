@@ -24,6 +24,10 @@ target_sources(muse_rcontrol PRIVATE
     rcontrolmodule.cpp
     rcontrolmodule.h
 
+    ircontrolconfiguration.h
+    internal/rcontrolconfiguration.cpp
+    internal/rcontrolconfiguration.h
+
     mcp/mcpcontroller.cpp
     mcp/mcpcontroller.h
     mcp/mcpserver.cpp
