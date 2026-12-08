@@ -185,8 +185,9 @@ void TestflowApi::saveProject(const QString& name)
     io::path_t filePath = dir + "/" + QDateTime::currentDateTime().toString("yyMMddhhmmss") + "_" + name;
 
     rcommand::Params params;
+    params["kind"] = Val("at");
     params["path"] = Val(filePath.toStdString());
-    commandDispatcher()->dispatch(rcommand::make_request(rcommand::Command("command://project/save-at"), params));
+    commandDispatcher()->dispatch(rcommand::make_request(rcommand::Command("command://project/save"), params));
 }
 
 void TestflowApi::sleep(int msec)
