@@ -36,13 +36,6 @@ std::shared_ptr<IInteractive> TestflowInteractive::realInteractive() const
     return m_real;
 }
 
-IInteractive::Result TestflowInteractive::questionSync(const std::string&, const Text&, const ButtonDatas&, int, const Options&,
-                                                       const std::string&)
-{
-    NOT_IMPLEMENTED;
-    return {};
-}
-
 async::Promise<IInteractive::Result> TestflowInteractive::question(const std::string& contentTitle, const Text& text,
                                                                    const ButtonDatas& buttons, int defBtn,
                                                                    const Options& options, const std::string& dialogTitle)
@@ -58,13 +51,6 @@ IInteractive::ButtonData TestflowInteractive::buttonData(Button b) const
     return m_real->buttonData(b);
 }
 
-IInteractive::Result TestflowInteractive::infoSync(const std::string&, const Text&, const ButtonDatas&, int, const Options&,
-                                                   const std::string&)
-{
-    NOT_IMPLEMENTED;
-    return {};
-}
-
 async::Promise<IInteractive::Result> TestflowInteractive::info(const std::string& contentTitle, const Text& text,
                                                                const ButtonDatas& buttons, int defBtn,
                                                                const Options& options, const std::string& dialogTitle)
@@ -75,13 +61,6 @@ async::Promise<IInteractive::Result> TestflowInteractive::info(const std::string
     return m_real->info(contentTitle, text, buttons, defBtn, options, dialogTitle);
 }
 
-IInteractive::Result TestflowInteractive::warningSync(const std::string&, const Text&, const ButtonDatas&, int, const Options&,
-                                                      const std::string&)
-{
-    NOT_IMPLEMENTED;
-    return {};
-}
-
 async::Promise<IInteractive::Result> TestflowInteractive::warning(const std::string& contentTitle, const Text& text,
                                                                   const ButtonDatas& buttons, int defBtn,
                                                                   const Options& options, const std::string& dialogTitle)
@@ -90,13 +69,6 @@ async::Promise<IInteractive::Result> TestflowInteractive::warning(const std::str
         return resultPromise(unattendedMessage("WARNING", contentTitle, text));
     }
     return m_real->warning(contentTitle, text, buttons, defBtn, options, dialogTitle);
-}
-
-IInteractive::Result TestflowInteractive::errorSync(const std::string&, const Text&, const ButtonDatas&, int, const Options&,
-                                                    const std::string&)
-{
-    NOT_IMPLEMENTED;
-    return {};
 }
 
 async::Promise<IInteractive::Result> TestflowInteractive::error(const std::string& contentTitle, const Text& text,
@@ -138,18 +110,6 @@ async::Promise<io::paths_t> TestflowInteractive::selectOpeningFiles(const std::s
         });
     }
     return m_real->selectOpeningFiles(title, dir, filter);
-}
-
-io::path_t TestflowInteractive::selectOpeningFileSync(const std::string&, const io::path_t&, const std::vector<std::string>&, const int)
-{
-    NOT_IMPLEMENTED;
-    return {};
-}
-
-io::paths_t TestflowInteractive::selectOpeningFilesSync(const std::string&, const io::path_t&, const std::vector<std::string>&, const int)
-{
-    NOT_IMPLEMENTED;
-    return {};
 }
 
 async::Promise<io::path_t> TestflowInteractive::selectSavingFile(const std::string& title, const io::path_t& dir,
@@ -196,12 +156,6 @@ async::Promise<io::path_t> TestflowInteractive::selectSavingFile(const std::stri
     }, async::PromiseType::AsyncByBody);
 }
 
-io::path_t TestflowInteractive::selectSavingFileSync(const std::string&, const io::path_t&, const std::vector<std::string>&, bool)
-{
-    NOT_IMPLEMENTED;
-    return {};
-}
-
 async::Promise<io::path_t> TestflowInteractive::selectDirectory(const std::string& title, const io::path_t& dir)
 {
     if (m_unattendedDialogs == UnattendedDialogs::Skip) {
@@ -227,18 +181,6 @@ async::Promise<io::paths_t> TestflowInteractive::selectMultipleDirectories(const
     return m_real->selectMultipleDirectories(title, dir, initialDirectories);
 }
 
-io::path_t TestflowInteractive::selectDirectorySync(const std::string&, const io::path_t&)
-{
-    NOT_IMPLEMENTED;
-    return {};
-}
-
-io::paths_t TestflowInteractive::selectMultipleDirectoriesSync(const std::string&, const io::path_t&, const io::paths_t&)
-{
-    NOT_IMPLEMENTED;
-    return {};
-}
-
 async::Promise<Color> TestflowInteractive::selectColor(const Color& color, const std::string& title, bool allowAlpha)
 {
     if (m_unattendedDialogs == UnattendedDialogs::Skip) {
@@ -254,12 +196,6 @@ async::Promise<Color> TestflowInteractive::selectColor(const Color& color, const
 bool TestflowInteractive::isSelectColorOpened() const
 {
     return m_real->isSelectColorOpened();
-}
-
-RetVal<Val> TestflowInteractive::openSync(const UriQuery&)
-{
-    NOT_IMPLEMENTED;
-    return RetVal<Val>(make_ret(Ret::Code::NotImplemented));
 }
 
 async::Promise<Val> TestflowInteractive::open(const UriQuery& uri)
@@ -307,12 +243,6 @@ async::Promise<Ret> TestflowInteractive::close(const Uri& uri)
 async::Promise<Ret> TestflowInteractive::closeAllDialogs()
 {
     return m_real->closeAllDialogs();
-}
-
-Ret TestflowInteractive::closeAllDialogsSync()
-{
-    NOT_IMPLEMENTED;
-    return make_ret(Ret::Code::NotImplemented);
 }
 
 ValCh<Uri> TestflowInteractive::currentUri() const
@@ -388,4 +318,74 @@ IInteractive::Result TestflowInteractive::unattendedMessage(const std::string& t
     }
 
     return skippedResult(type, title);
+}
+
+IInteractive::Result TestflowInteractive::questionSync(const std::string&, const Text&, const ButtonDatas&, int, const Options&,
+                                                       const std::string&)
+{
+    NOT_IMPLEMENTED;
+    return {};
+}
+
+IInteractive::Result TestflowInteractive::infoSync(const std::string&, const Text&, const ButtonDatas&, int, const Options&,
+                                                   const std::string&)
+{
+    NOT_IMPLEMENTED;
+    return {};
+}
+
+IInteractive::Result TestflowInteractive::warningSync(const std::string&, const Text&, const ButtonDatas&, int, const Options&,
+                                                      const std::string&)
+{
+    NOT_IMPLEMENTED;
+    return {};
+}
+
+IInteractive::Result TestflowInteractive::errorSync(const std::string&, const Text&, const ButtonDatas&, int, const Options&,
+                                                    const std::string&)
+{
+    NOT_IMPLEMENTED;
+    return {};
+}
+
+io::path_t TestflowInteractive::selectOpeningFileSync(const std::string&, const io::path_t&, const std::vector<std::string>&, const int)
+{
+    NOT_IMPLEMENTED;
+    return {};
+}
+
+io::paths_t TestflowInteractive::selectOpeningFilesSync(const std::string&, const io::path_t&, const std::vector<std::string>&, const int)
+{
+    NOT_IMPLEMENTED;
+    return {};
+}
+
+io::path_t TestflowInteractive::selectSavingFileSync(const std::string&, const io::path_t&, const std::vector<std::string>&, bool)
+{
+    NOT_IMPLEMENTED;
+    return {};
+}
+
+io::path_t TestflowInteractive::selectDirectorySync(const std::string&, const io::path_t&)
+{
+    NOT_IMPLEMENTED;
+    return {};
+}
+
+io::paths_t TestflowInteractive::selectMultipleDirectoriesSync(const std::string&, const io::path_t&, const io::paths_t&)
+{
+    NOT_IMPLEMENTED;
+    return {};
+}
+
+RetVal<Val> TestflowInteractive::openSync(const UriQuery&)
+{
+    NOT_IMPLEMENTED;
+    return RetVal<Val>(make_ret(Ret::Code::NotImplemented));
+}
+
+Ret TestflowInteractive::closeAllDialogsSync()
+{
+    NOT_IMPLEMENTED;
+    return make_ret(Ret::Code::NotImplemented);
 }
