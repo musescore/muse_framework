@@ -26,6 +26,8 @@
 
 #include "interactive/iinteractive.h"
 
+#include "muse_framework_config.h"
+
 namespace muse {
 class InteractiveMock : public IInteractive
 {
@@ -80,6 +82,7 @@ public:
     MOCK_METHOD(QWindow*, topWindow, (), (const, override));
     MOCK_METHOD(bool, topWindowIsWidget, (), (const, override));
 
+#ifdef MUSE_MODULE_INTERACTIVE_SYNC_SUPPORTED
     MOCK_METHOD(Result, questionSync, (const std::string&, const Text&, const ButtonDatas&, int, const Options&,
                                        const std::string&), (override));
     MOCK_METHOD(Result, infoSync, (const std::string&, const Text&, const ButtonDatas&, int, const Options&,
@@ -98,5 +101,6 @@ public:
     MOCK_METHOD(io::paths_t, selectMultipleDirectoriesSync, (const std::string&, const io::path_t&, const io::paths_t&), (override));
     MOCK_METHOD(RetVal<Val>, openSync, (const UriQuery&), (override));
     MOCK_METHOD(Ret, closeAllDialogsSync, (), (override));
+#endif
 };
 }

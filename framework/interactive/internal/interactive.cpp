@@ -225,21 +225,6 @@ async::Promise<IInteractive::Result> Interactive::openStandardAsync(const std::s
     });
 }
 
-IInteractive::Result Interactive::openStandardSync(const std::string& type, const std::string& contentTitle,
-                                                   const Text& text,
-                                                   const ButtonDatas& buttons, int defBtn,
-                                                   const Options& options, const std::string& dialogTitle)
-{
-    UriQuery q = makeQuery(type, contentTitle, text, buttons, defBtn, options, dialogTitle);
-    RetVal<Val> rv = openSync(q);
-
-    if (rv.ret) {
-        return makeResult(rv.val);
-    } else {
-        return IInteractive::Result((int)IInteractive::Button::Cancel);
-    }
-}
-
 async::Promise<IInteractive::Result> Interactive::question(const std::string& contentTitle, const Text& text,
                                                            const ButtonDatas& buttons, int defBtn,
                                                            const Options& options, const std::string& dialogTitle)
@@ -1271,6 +1256,22 @@ void Interactive::notifyAboutCurrentUriWillBeChanged()
     m_currentUriAboutToBeChanged.notify();
 }
 
+#ifdef MUSE_MODULE_INTERACTIVE_SYNC_SUPPORTED
+IInteractive::Result Interactive::openStandardSync(const std::string& type, const std::string& contentTitle,
+                                                   const Text& text,
+                                                   const ButtonDatas& buttons, int defBtn,
+                                                   const Options& options, const std::string& dialogTitle)
+{
+    UriQuery q = makeQuery(type, contentTitle, text, buttons, defBtn, options, dialogTitle);
+    RetVal<Val> rv = openSync(q);
+
+    if (rv.ret) {
+        return makeResult(rv.val);
+    } else {
+        return IInteractive::Result((int)IInteractive::Button::Cancel);
+    }
+}
+
 IInteractive::Result Interactive::questionSync(const std::string& contentTitle, const Text& text,
                                                const ButtonDatas& buttons, int defBtn,
                                                const Options& options, const std::string& dialogTitle)
@@ -1408,16 +1409,6 @@ io::paths_t Interactive::selectMultipleDirectoriesSync(const std::string& title,
 
 RetVal<Val> Interactive::openSync(const UriQuery& q)
 {
-#ifndef MUSE_MODULE_INTERACTIVE_SYNC_SUPPORTED
-    NOT_SUPPORTED;
-    std::abort();
-    {
-        RetVal<Val> rv;
-        rv.ret = muse::make_ret(Ret::Code::NotSupported);
-        return rv;
-    }
-#endif
-
     RetVal<Val> rv;
     QEventLoop loop;
     bool finished = false;
@@ -1466,3 +1457,5 @@ Ret Interactive::closeAllDialogsSync()
 {
     return closeObjectsSync(openDialogs());
 }
+
+#endif // MUSE_MODULE_INTERACTIVE_SYNC_SUPPORTED

@@ -325,71 +325,74 @@ bool WebInteractive::topWindowIsWidget() const
     return m_origin->topWindowIsWidget();
 }
 
+#ifdef MUSE_MODULE_INTERACTIVE_SYNC_SUPPORTED
 IInteractive::Result WebInteractive::questionSync(const std::string&, const Text&, const ButtonDatas&, int, const Options&,
                                                   const std::string&)
 {
-    NOT_IMPLEMENTED;
+    NOT_SUPPORTED;
     return {};
 }
 
 IInteractive::Result WebInteractive::infoSync(const std::string&, const Text&, const ButtonDatas&, int, const Options&, const std::string&)
 {
-    NOT_IMPLEMENTED;
+    NOT_SUPPORTED;
     return {};
 }
 
 IInteractive::Result WebInteractive::warningSync(const std::string&, const Text&, const ButtonDatas&, int, const Options&,
                                                  const std::string&)
 {
-    NOT_IMPLEMENTED;
+    NOT_SUPPORTED;
     return {};
 }
 
 IInteractive::Result WebInteractive::errorSync(const std::string&, const Text&, const ButtonDatas&, int, const Options&, const std::string&)
 {
-    NOT_IMPLEMENTED;
+    NOT_SUPPORTED;
     return {};
 }
 
 io::path_t WebInteractive::selectOpeningFileSync(const std::string&, const io::path_t&, const std::vector<std::string>&, const int)
 {
-    NOT_IMPLEMENTED;
+    NOT_SUPPORTED;
     return {};
 }
 
 muse::io::paths_t WebInteractive::selectOpeningFilesSync(const std::string&, const muse::io::path_t&, const std::vector<std::string>&,
                                                          const int)
 {
-    NOT_IMPLEMENTED;
+    NOT_SUPPORTED;
     return {};
 }
 
 io::path_t WebInteractive::selectSavingFileSync(const std::string&, const io::path_t&, const std::vector<std::string>&, bool)
 {
-    NOT_IMPLEMENTED;
+    NOT_SUPPORTED;
     return {};
 }
 
 io::path_t WebInteractive::selectDirectorySync(const std::string&, const io::path_t&)
 {
-    NOT_IMPLEMENTED;
+    NOT_SUPPORTED;
     return {};
 }
 
 io::paths_t WebInteractive::selectMultipleDirectoriesSync(const std::string&, const io::path_t&, const io::paths_t&)
 {
-    NOT_IMPLEMENTED;
+    NOT_SUPPORTED;
     return {};
 }
 
 RetVal<Val> WebInteractive::openSync(const UriQuery&)
 {
-    NOT_IMPLEMENTED;
+    NOT_SUPPORTED;
     return RetVal<Val>(make_ret(Ret::Code::NotImplemented));
 }
 
 Ret WebInteractive::closeAllDialogsSync()
 {
-    NOT_IMPLEMENTED;
+    NOT_SUPPORTED;
     return make_ret(Ret::Code::NotImplemented);
 }
+
+#endif // MUSE_MODULE_INTERACTIVE_SYNC_SUPPORTED

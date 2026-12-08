@@ -320,6 +320,7 @@ IInteractive::Result TestflowInteractive::unattendedMessage(const std::string& t
     return skippedResult(type, title);
 }
 
+#ifdef MUSE_MODULE_INTERACTIVE_SYNC_SUPPORTED
 IInteractive::Result TestflowInteractive::questionSync(const std::string&, const Text&, const ButtonDatas&, int, const Options&,
                                                        const std::string&)
 {
@@ -389,3 +390,5 @@ Ret TestflowInteractive::closeAllDialogsSync()
     NOT_IMPLEMENTED;
     return make_ret(Ret::Code::NotImplemented);
 }
+
+#endif // MUSE_MODULE_INTERACTIVE_SYNC_SUPPORTED
