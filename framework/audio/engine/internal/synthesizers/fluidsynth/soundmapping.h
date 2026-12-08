@@ -633,6 +633,7 @@ static const auto& mappingByCategory(const mpe::SoundCategory category)
         { { mpe::SoundId::Gong,  { mpe::SoundSubCategory::Metal } }, { midi::Program(0, 14) } },
         { { mpe::SoundId::Gong,  { mpe::SoundSubCategory::Metal,
                                    mpe::SoundSubCategory::Wind } }, { midi::Program(128, 0) } },
+        { { mpe::SoundId::Gong,  {} }, { midi::Program(128, 0) } },
         { { mpe::SoundId::Gong,  { mpe::SoundSubCategory::Metal,
                                    mpe::SoundSubCategory::Opera } }, { midi::Program(0, 14) } },
 
@@ -708,11 +709,13 @@ static const auto& mappingByCategory(const mpe::SoundCategory category)
         { { mpe::SoundId::Doumbek,  {} }, { midi::Program(128, 48) } },
         { { mpe::SoundId::Cuica,  {} }, { midi::Program(128, 0) } },
         { { mpe::SoundId::Cajon,  {} }, { midi::Program(128, 40) } },
+        { { mpe::SoundId::Surdo,  {} }, { midi::Program(128, 0) } },
 
         { { mpe::SoundId::Drumset,  {} }, { midi::Program(128, 0) } },
         { { mpe::SoundId::Drumset,  { mpe::SoundSubCategory::FourPiece } }, { midi::Program(128, 0) } },
         { { mpe::SoundId::Drumset,  { mpe::SoundSubCategory::FivePiece } }, { midi::Program(128, 0) } },
         { { mpe::SoundId::Drumset,  { mpe::SoundSubCategory::Orchestral } }, { midi::Program(128, 48) } },
+        { { mpe::SoundId::Drumset,  { mpe::SoundSubCategory::Electric } }, { midi::Program(128, 24) } },
 
         { { mpe::SoundId::Drum,  { mpe::SoundSubCategory::Bass } }, { midi::Program(128, 48) } },
         { { mpe::SoundId::Drum,  { mpe::SoundSubCategory::Snare } }, { midi::Program(128, 48) } },
@@ -754,6 +757,8 @@ static const auto& mappingByCategory(const mpe::SoundCategory category)
                                      mpe::SoundSubCategory::Splash } }, { midi::Program(128, 0) } },
         { { mpe::SoundId::Cymbal,  { mpe::SoundSubCategory::Metal,
                                      mpe::SoundSubCategory::Ride } }, { midi::Program(128, 0) } },
+        { { mpe::SoundId::Cymbal,  { mpe::SoundSubCategory::Metal,
+                                     mpe::SoundSubCategory::Sizzle } }, { midi::Program(128, 48) } },
 
         { { mpe::SoundId::HiHat,  { mpe::SoundSubCategory::Metal } }, { midi::Program(128, 0) } },
         { { mpe::SoundId::Pipe,  { mpe::SoundSubCategory::Metal,
@@ -792,6 +797,7 @@ static const auto& mappingByCategory(const mpe::SoundCategory category)
         { { mpe::SoundId::Ratchet,  {} }, { midi::Program(128, 0) } },
         { { mpe::SoundId::Shaker,  {} }, { midi::Program(128, 0) } },
         { { mpe::SoundId::Shekere,  {} }, { midi::Program(128, 0) } },
+        { { mpe::SoundId::RainStick,  {} }, { midi::Program(0, 122) } },
 
         { { mpe::SoundId::Stones,  {} }, { midi::Program(0, 13) } },
         { { mpe::SoundId::Tambourine,  {} }, { midi::Program(128, 0) } },
@@ -800,6 +806,9 @@ static const auto& mappingByCategory(const mpe::SoundCategory category)
         { { mpe::SoundId::Whip,  {} }, { midi::Program(128, 56) } },
         { { mpe::SoundId::Cannon,  {} }, { midi::Program(0, 127) } },
         { { mpe::SoundId::BirdCall,  {} }, { midi::Program(0, 123) } },
+        { { mpe::SoundId::WindMachine,  {} }, { midi::Program(0, 122) } },
+        { { mpe::SoundId::Whistle,  {} }, { midi::Program(128, 0) } },
+        { { mpe::SoundId::Metronome,  {} }, { midi::Program(128, 0) } },
         { { mpe::SoundId::Drum,  { mpe::SoundSubCategory::Ocean, } }, { midi::Program(0, 122) } },
 
         { { mpe::SoundId::Drum,  { mpe::SoundSubCategory::Marching,
