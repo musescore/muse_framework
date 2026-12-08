@@ -77,7 +77,7 @@ PopupView {
     contentItem: PopupContent {
         id: content
 
-        objectName: "Popup"
+        objectName: root.objectName + "Popup"
 
         contentWidth: root.contentWidth
         contentHeight: root.contentHeight

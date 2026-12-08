@@ -39,6 +39,8 @@
 
 #include "shortcuts_v2/ishortcutscontroller.h"
 
+#include "muse_framework_config.h"
+
 namespace muse::interactive {
 class Interactive : public QObject, public IInteractive, public IInteractiveProvider, public Contextable, public async::Asyncable
 {
@@ -128,6 +130,7 @@ public:
     //! =================================
     //! NOTE Please don't use this
     //! =================================
+#ifdef MUSE_MODULE_INTERACTIVE_SYNC_SUPPORTED
     [[deprecated("Use question() instead")]]
     Result questionSync(const std::string& contentTitle, const Text& text, const ButtonDatas& buttons, int defBtn = int(Button::NoButton),
                         const Options& options = {}, const std::string& dialogTitle = "") override;
@@ -168,6 +171,7 @@ public:
 
     [[deprecated("Use closeAllDialogs() instead")]]
     Ret closeAllDialogsSync() override;
+#endif
 
 private:
     struct OpenData {
@@ -224,8 +228,10 @@ private:
                                                            const ButtonDatas& buttons, int defBtn, const Options& options,
                                                            const std::string& dialogTitle);
 
+#ifdef MUSE_MODULE_INTERACTIVE_SYNC_SUPPORTED
     IInteractive::Result openStandardSync(const std::string& type, const std::string& contentTitle, const Text& text,
                                           const ButtonDatas& buttons, int defBtn, const Options& options, const std::string& dialogTitle);
+#endif
 
     ObjectInfo m_openingObject;
 

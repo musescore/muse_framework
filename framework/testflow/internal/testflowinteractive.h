@@ -30,6 +30,8 @@
 #include "interactive/iinteractive.h"
 #include "interactive/iinteractiveuriregister.h"
 
+#include "muse_framework_config.h"
+
 namespace muse::testflow {
 class TestflowInteractive : public IInteractive
 {
@@ -120,6 +122,7 @@ public:
     //! =================================
     //! NOTE Please don't use this
     //! =================================
+#ifdef MUSE_MODULE_INTERACTIVE_SYNC_SUPPORTED
     [[deprecated("Use question() instead")]]
     Result questionSync(const std::string& contentTitle, const Text& text, const ButtonDatas& buttons, int defBtn = int(Button::NoButton),
                         const Options& options = {}, const std::string& dialogTitle = {}) override;
@@ -160,6 +163,7 @@ public:
 
     [[deprecated("Use closeAllDialogs() instead")]]
     Ret closeAllDialogsSync() override;
+#endif
 
 private:
     std::shared_ptr<IInteractive> m_real = nullptr;

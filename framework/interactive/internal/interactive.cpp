@@ -225,40 +225,11 @@ async::Promise<IInteractive::Result> Interactive::openStandardAsync(const std::s
     });
 }
 
-IInteractive::Result Interactive::openStandardSync(const std::string& type, const std::string& contentTitle,
-                                                   const Text& text,
-                                                   const ButtonDatas& buttons, int defBtn,
-                                                   const Options& options, const std::string& dialogTitle)
-{
-    UriQuery q = makeQuery(type, contentTitle, text, buttons, defBtn, options, dialogTitle);
-    RetVal<Val> rv = openSync(q);
-
-    if (rv.ret) {
-        return makeResult(rv.val);
-    } else {
-        return IInteractive::Result((int)IInteractive::Button::Cancel);
-    }
-}
-
-IInteractive::Result Interactive::questionSync(const std::string& contentTitle, const Text& text,
-                                               const ButtonDatas& buttons, int defBtn,
-                                               const Options& options, const std::string& dialogTitle)
-{
-    return openStandardSync("QUESTION", contentTitle, text, buttons, defBtn, options, dialogTitle);
-}
-
 async::Promise<IInteractive::Result> Interactive::question(const std::string& contentTitle, const Text& text,
                                                            const ButtonDatas& buttons, int defBtn,
                                                            const Options& options, const std::string& dialogTitle)
 {
     return openStandardAsync("QUESTION", contentTitle, text, buttons, defBtn, options, dialogTitle);
-}
-
-IInteractive::Result Interactive::infoSync(const std::string& contentTitle, const Text& text,
-                                           const ButtonDatas& buttons, int defBtn,
-                                           const Options& options, const std::string& dialogTitle)
-{
-    return openStandardSync("INFO", contentTitle, text, buttons, defBtn, options, dialogTitle);
 }
 
 async::Promise<IInteractive::Result> Interactive::info(const std::string& contentTitle, const Text& text,
@@ -268,25 +239,11 @@ async::Promise<IInteractive::Result> Interactive::info(const std::string& conten
     return openStandardAsync("INFO", contentTitle, text, buttons, defBtn, options, dialogTitle);
 }
 
-IInteractive::Result Interactive::warningSync(const std::string& contentTitle, const Text& text,
-                                              const ButtonDatas& buttons, int defBtn,
-                                              const Options& options, const std::string& dialogTitle)
-{
-    return openStandardSync("WARNING", contentTitle, text, buttons, defBtn, options, dialogTitle);
-}
-
 async::Promise<IInteractive::Result> Interactive::warning(const std::string& contentTitle, const Text& text,
                                                           const ButtonDatas& buttons, int defBtn,
                                                           const Options& options, const std::string& dialogTitle)
 {
     return openStandardAsync("WARNING", contentTitle, text, buttons, defBtn, options, dialogTitle);
-}
-
-IInteractive::Result Interactive::errorSync(const std::string& contentTitle, const Text& text,
-                                            const ButtonDatas& buttons, int defBtn,
-                                            const Options& options, const std::string& dialogTitle)
-{
-    return openStandardSync("ERROR", contentTitle, text, buttons, defBtn, options, dialogTitle);
 }
 
 async::Promise<IInteractive::Result> Interactive::error(const std::string& contentTitle, const Text& text,
@@ -464,54 +421,6 @@ async::Promise<io::paths_t> Interactive::selectOpeningFiles(const std::string& t
 #endif
 }
 
-io::path_t Interactive::selectOpeningFileSync(const std::string& title, const io::path_t& dir, const std::vector<std::string>& filter,
-                                              const int options)
-{
-#ifndef Q_OS_LINUX
-    const QFileDialog::Options qoptions = QFileDialog::Options::fromInt(options);
-    QString result = QFileDialog::getOpenFileName(nullptr, QString::fromStdString(title), dir.toQString(), filterToString(
-                                                      filter), nullptr, qoptions);
-    return result;
-#else
-    UriQuery q = makeSelectFileQuery(FileDialogMode::OpenFile, title, dir, filter, options);
-
-    RetVal<Val> rv = openSync(q);
-    if (!rv.ret) {
-        return io::path_t();
-    }
-
-    return QUrl::fromUserInput(rv.val.toQString()).toLocalFile();
-#endif
-}
-
-io::paths_t Interactive::selectOpeningFilesSync(const std::string& title, const io::path_t& dir, const std::vector<std::string>& filter,
-                                                const int options)
-{
-#ifndef Q_OS_LINUX
-    const QFileDialog::Options qoptions = QFileDialog::Options::fromInt(options);
-    const QStringList result = QFileDialog::getOpenFileNames(nullptr, QString::fromStdString(title), dir.toQString(), filterToString(
-                                                                 filter), nullptr, qoptions);
-    return allPaths(result);
-#else
-    UriQuery q = makeSelectFileQuery(FileDialogMode::OpenFiles, title, dir, filter, options);
-
-    RetVal<Val> rv = openSync(q);
-    if (!rv.ret) {
-        return io::paths_t();
-    }
-
-    ValList urls = rv.val.toList();
-
-    io::paths_t paths;
-    paths.reserve(urls.size());
-    for (const Val& url : urls) {
-        paths.emplace_back(QUrl::fromUserInput(url.toQString()).toLocalFile());
-    }
-
-    return paths;
-#endif
-}
-
 async::Promise<io::path_t> Interactive::selectSavingFile(const std::string& title, const io::path_t& dir,
                                                          const std::vector<std::string>& filter, bool confirmOverwrite)
 {
@@ -540,29 +449,6 @@ async::Promise<io::path_t> Interactive::selectSavingFile(const std::string& titl
         });
         return async::Promise<io::path_t>::Result::unchecked();
     }, async::PromiseType::AsyncByBody);
-#endif
-}
-
-io::path_t Interactive::selectSavingFileSync(const std::string& title, const io::path_t& dir, const std::vector<std::string>& filter,
-                                             bool confirmOverwrite)
-{
-#ifndef Q_OS_LINUX
-    QFileDialog::Options options;
-    options.setFlag(QFileDialog::DontConfirmOverwrite, !confirmOverwrite);
-    QString result = QFileDialog::getSaveFileName(nullptr, QString::fromStdString(title), dir.toQString(), filterToString(
-                                                      filter), nullptr, options);
-    return result;
-#else
-
-    UriQuery q
-        = makeSelectFileQuery(FileDialogMode::SaveFile, title, dir, filter, !confirmOverwrite ? QFileDialog::DontConfirmOverwrite : 0);
-
-    RetVal<Val> rv = openSync(q);
-    if (!rv.ret) {
-        return io::path_t();
-    }
-
-    return QUrl::fromUserInput(rv.val.toQString()).toLocalFile();
 #endif
 }
 
@@ -615,42 +501,6 @@ async::Promise<io::paths_t> Interactive::selectMultipleDirectories(const std::st
         });
         return async::Promise<io::paths_t>::Result::unchecked();
     }, async::PromiseType::AsyncByBody);
-}
-
-io::path_t Interactive::selectDirectorySync(const std::string& title, const io::path_t& dir)
-{
-#ifndef Q_OS_LINUX
-    QString result = QFileDialog::getExistingDirectory(nullptr, QString::fromStdString(title), dir.toQString());
-    return result;
-#else
-
-    UriQuery q("muse://interactive/selectdir");
-    q.set("title", title);
-    q.set("folder", QUrl::fromLocalFile(dir.toQString()).toLocalFile().toStdString());
-
-    RetVal<Val> rv = openSync(q);
-    if (!rv.ret) {
-        return io::path_t();
-    }
-
-    return QUrl::fromUserInput(rv.val.toQString()).toLocalFile();
-#endif
-}
-
-io::paths_t Interactive::selectMultipleDirectoriesSync(const std::string& title, const io::path_t& dir,
-                                                       const io::paths_t& selectedDirectories)
-{
-    UriQuery q("muse://interactive/selectmultipledirectories");
-    q.set("title", title)
-    .set("selectedDirectories", io::pathsToString(selectedDirectories))
-    .set("startDir", dir.toStdString());
-
-    RetVal<Val> result = openSync(q);
-    if (!result.ret) {
-        return selectedDirectories;
-    }
-
-    return io::pathsFromString(result.val.toString());
 }
 
 static std::vector<QColor> getCustomColors()
@@ -736,62 +586,6 @@ async::Promise<Color> Interactive::selectColor(const Color& color, const std::st
 bool Interactive::isSelectColorOpened() const
 {
     return m_isSelectColorOpened;
-}
-
-RetVal<Val> Interactive::openSync(const UriQuery& q)
-{
-#ifndef MUSE_MODULE_INTERACTIVE_SYNC_SUPPORTED
-    NOT_SUPPORTED;
-    std::abort();
-    {
-        RetVal<Val> rv;
-        rv.ret = muse::make_ret(Ret::Code::NotSupported);
-        return rv;
-    }
-#endif
-
-    RetVal<Val> rv;
-    QEventLoop loop;
-    bool finished = false;
-    Promise<Val>::Resolve resolve;
-    Promise<Val>::Reject reject;
-    Promise<Val> promise = async::make_promise<Val>([&resolve, &reject](auto res, auto rej) {
-        resolve = res;
-        reject = rej;
-        return Promise<Val>::Result::unchecked();
-    }, PromiseType::AsyncByBody);
-
-    promise.onResolve(this, [&rv, &loop, &finished](const Val& val) {
-        rv = RetVal<Val>::make_ok(val);
-        finished = true;
-        loop.quit();
-    });
-
-    promise.onReject(this, [&rv, &loop, &finished](int code, const std::string& err) {
-        LOGE() << code << " " << err;
-        rv.ret = make_ret(code, err);
-        finished = true;
-        loop.quit();
-    });
-
-    auto func = openFunc(q);
-    func(resolve, reject);
-
-    ContainerMeta openMeta = uriRegister()->meta(q.uri());
-    if (openMeta.type == ContainerMeta::PrimaryPage) {
-        LOGW() << "Primary pages should not open in synchronous mode, please fix this.";
-        return rv;
-    }
-
-    //! NOTE: The dialog may have finished synchronously while opening (e.g. it
-    //! closed itself on load); quit() before exec() is lost, so don't enter the loop.
-    if (finished) {
-        return rv;
-    }
-
-    loop.exec();
-
-    return rv;
 }
 
 async::Promise<Val> Interactive::open(const UriQuery& uri)
@@ -978,11 +772,6 @@ Promise<Ret> Interactive::close(const Uri& uri)
 Promise<Ret> Interactive::closeAllDialogs()
 {
     return closeObjects(openDialogs());
-}
-
-Ret Interactive::closeAllDialogsSync()
-{
-    return closeObjectsSync(openDialogs());
 }
 
 std::vector<Interactive::ObjectInfo> Interactive::openDialogs() const
@@ -1466,3 +1255,207 @@ void Interactive::notifyAboutCurrentUriWillBeChanged()
 {
     m_currentUriAboutToBeChanged.notify();
 }
+
+#ifdef MUSE_MODULE_INTERACTIVE_SYNC_SUPPORTED
+IInteractive::Result Interactive::openStandardSync(const std::string& type, const std::string& contentTitle,
+                                                   const Text& text,
+                                                   const ButtonDatas& buttons, int defBtn,
+                                                   const Options& options, const std::string& dialogTitle)
+{
+    UriQuery q = makeQuery(type, contentTitle, text, buttons, defBtn, options, dialogTitle);
+    RetVal<Val> rv = openSync(q);
+
+    if (rv.ret) {
+        return makeResult(rv.val);
+    } else {
+        return IInteractive::Result((int)IInteractive::Button::Cancel);
+    }
+}
+
+IInteractive::Result Interactive::questionSync(const std::string& contentTitle, const Text& text,
+                                               const ButtonDatas& buttons, int defBtn,
+                                               const Options& options, const std::string& dialogTitle)
+{
+    return openStandardSync("QUESTION", contentTitle, text, buttons, defBtn, options, dialogTitle);
+}
+
+IInteractive::Result Interactive::infoSync(const std::string& contentTitle, const Text& text,
+                                           const ButtonDatas& buttons, int defBtn,
+                                           const Options& options, const std::string& dialogTitle)
+{
+    return openStandardSync("INFO", contentTitle, text, buttons, defBtn, options, dialogTitle);
+}
+
+IInteractive::Result Interactive::warningSync(const std::string& contentTitle, const Text& text,
+                                              const ButtonDatas& buttons, int defBtn,
+                                              const Options& options, const std::string& dialogTitle)
+{
+    return openStandardSync("WARNING", contentTitle, text, buttons, defBtn, options, dialogTitle);
+}
+
+IInteractive::Result Interactive::errorSync(const std::string& contentTitle, const Text& text,
+                                            const ButtonDatas& buttons, int defBtn,
+                                            const Options& options, const std::string& dialogTitle)
+{
+    return openStandardSync("ERROR", contentTitle, text, buttons, defBtn, options, dialogTitle);
+}
+
+io::path_t Interactive::selectOpeningFileSync(const std::string& title, const io::path_t& dir, const std::vector<std::string>& filter,
+                                              const int options)
+{
+#ifndef Q_OS_LINUX
+    const QFileDialog::Options qoptions = QFileDialog::Options::fromInt(options);
+    QString result = QFileDialog::getOpenFileName(nullptr, QString::fromStdString(title), dir.toQString(), filterToString(
+                                                      filter), nullptr, qoptions);
+    return result;
+#else
+    UriQuery q = makeSelectFileQuery(FileDialogMode::OpenFile, title, dir, filter, options);
+
+    RetVal<Val> rv = openSync(q);
+    if (!rv.ret) {
+        return io::path_t();
+    }
+
+    return QUrl::fromUserInput(rv.val.toQString()).toLocalFile();
+#endif
+}
+
+io::paths_t Interactive::selectOpeningFilesSync(const std::string& title, const io::path_t& dir, const std::vector<std::string>& filter,
+                                                const int options)
+{
+#ifndef Q_OS_LINUX
+    const QFileDialog::Options qoptions = QFileDialog::Options::fromInt(options);
+    const QStringList result = QFileDialog::getOpenFileNames(nullptr, QString::fromStdString(title), dir.toQString(), filterToString(
+                                                                 filter), nullptr, qoptions);
+    return allPaths(result);
+#else
+    UriQuery q = makeSelectFileQuery(FileDialogMode::OpenFiles, title, dir, filter, options);
+
+    RetVal<Val> rv = openSync(q);
+    if (!rv.ret) {
+        return io::paths_t();
+    }
+
+    ValList urls = rv.val.toList();
+
+    io::paths_t paths;
+    paths.reserve(urls.size());
+    for (const Val& url : urls) {
+        paths.emplace_back(QUrl::fromUserInput(url.toQString()).toLocalFile());
+    }
+
+    return paths;
+#endif
+}
+
+io::path_t Interactive::selectSavingFileSync(const std::string& title, const io::path_t& dir, const std::vector<std::string>& filter,
+                                             bool confirmOverwrite)
+{
+#ifndef Q_OS_LINUX
+    QFileDialog::Options options;
+    options.setFlag(QFileDialog::DontConfirmOverwrite, !confirmOverwrite);
+    QString result = QFileDialog::getSaveFileName(nullptr, QString::fromStdString(title), dir.toQString(), filterToString(
+                                                      filter), nullptr, options);
+    return result;
+#else
+
+    UriQuery q
+        = makeSelectFileQuery(FileDialogMode::SaveFile, title, dir, filter, !confirmOverwrite ? QFileDialog::DontConfirmOverwrite : 0);
+
+    RetVal<Val> rv = openSync(q);
+    if (!rv.ret) {
+        return io::path_t();
+    }
+
+    return QUrl::fromUserInput(rv.val.toQString()).toLocalFile();
+#endif
+}
+
+io::path_t Interactive::selectDirectorySync(const std::string& title, const io::path_t& dir)
+{
+#ifndef Q_OS_LINUX
+    QString result = QFileDialog::getExistingDirectory(nullptr, QString::fromStdString(title), dir.toQString());
+    return result;
+#else
+
+    UriQuery q("muse://interactive/selectdir");
+    q.set("title", title);
+    q.set("folder", QUrl::fromLocalFile(dir.toQString()).toLocalFile().toStdString());
+
+    RetVal<Val> rv = openSync(q);
+    if (!rv.ret) {
+        return io::path_t();
+    }
+
+    return QUrl::fromUserInput(rv.val.toQString()).toLocalFile();
+#endif
+}
+
+io::paths_t Interactive::selectMultipleDirectoriesSync(const std::string& title, const io::path_t& dir,
+                                                       const io::paths_t& selectedDirectories)
+{
+    UriQuery q("muse://interactive/selectmultipledirectories");
+    q.set("title", title)
+    .set("selectedDirectories", io::pathsToString(selectedDirectories))
+    .set("startDir", dir.toStdString());
+
+    RetVal<Val> result = openSync(q);
+    if (!result.ret) {
+        return selectedDirectories;
+    }
+
+    return io::pathsFromString(result.val.toString());
+}
+
+RetVal<Val> Interactive::openSync(const UriQuery& q)
+{
+    RetVal<Val> rv;
+    QEventLoop loop;
+    bool finished = false;
+    Promise<Val>::Resolve resolve;
+    Promise<Val>::Reject reject;
+    Promise<Val> promise = async::make_promise<Val>([&resolve, &reject](auto res, auto rej) {
+        resolve = res;
+        reject = rej;
+        return Promise<Val>::Result::unchecked();
+    }, PromiseType::AsyncByBody);
+
+    promise.onResolve(this, [&rv, &loop, &finished](const Val& val) {
+        rv = RetVal<Val>::make_ok(val);
+        finished = true;
+        loop.quit();
+    });
+
+    promise.onReject(this, [&rv, &loop, &finished](int code, const std::string& err) {
+        LOGE() << code << " " << err;
+        rv.ret = make_ret(code, err);
+        finished = true;
+        loop.quit();
+    });
+
+    auto func = openFunc(q);
+    func(resolve, reject);
+
+    ContainerMeta openMeta = uriRegister()->meta(q.uri());
+    if (openMeta.type == ContainerMeta::PrimaryPage) {
+        LOGW() << "Primary pages should not open in synchronous mode, please fix this.";
+        return rv;
+    }
+
+    //! NOTE: The dialog may have finished synchronously while opening (e.g. it
+    //! closed itself on load); quit() before exec() is lost, so don't enter the loop.
+    if (finished) {
+        return rv;
+    }
+
+    loop.exec();
+
+    return rv;
+}
+
+Ret Interactive::closeAllDialogsSync()
+{
+    return closeObjectsSync(openDialogs());
+}
+
+#endif // MUSE_MODULE_INTERACTIVE_SYNC_SUPPORTED

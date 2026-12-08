@@ -32,6 +32,8 @@
 #include "async/promise.h"
 #include "progress.h"
 
+#include "muse_framework_config.h"
+
 class QWindow;
 
 namespace muse {
@@ -271,6 +273,7 @@ public:
     //! =================================
     //! NOTE Please don't use this
     //! =================================
+#ifdef MUSE_MODULE_INTERACTIVE_SYNC_SUPPORTED
     [[deprecated("Use question() instead")]]
     virtual Result questionSync(const std::string& contentTitle, const Text& text, const ButtonDatas& buttons,
                                 int defBtn = int(Button::NoButton), const Options& options = {}, const std::string& dialogTitle = {}) = 0;
@@ -313,6 +316,7 @@ public:
 
     [[deprecated("Use closeAllDialogs() instead")]]
     virtual Ret closeAllDialogsSync() = 0;
+#endif
     //! ==============================
 };
 DECLARE_OPERATORS_FOR_FLAGS(IInteractive::Options)

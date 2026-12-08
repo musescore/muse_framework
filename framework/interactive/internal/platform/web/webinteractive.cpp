@@ -95,25 +95,11 @@ IInteractive::ButtonData WebInteractive::buttonData(Button b) const
     return m_origin->buttonData(b);
 }
 
-IInteractive::Result WebInteractive::questionSync(const std::string& contentTitle, const Text& text,
-                                                  const ButtonDatas& buttons, int defBtn,
-                                                  const Options& options, const std::string& dialogTitle)
-{
-    return m_origin->questionSync(contentTitle, text, buttons, defBtn, options, dialogTitle);
-}
-
 async::Promise<IInteractive::Result> WebInteractive::question(const std::string& contentTitle, const Text& text,
                                                               const ButtonDatas& buttons, int defBtn,
                                                               const Options& options, const std::string& dialogTitle)
 {
     return m_origin->question(contentTitle, text, buttons, defBtn, options, dialogTitle);
-}
-
-IInteractive::Result WebInteractive::infoSync(const std::string& contentTitle, const Text& text,
-                                              const ButtonDatas& buttons, int defBtn,
-                                              const Options& options, const std::string& dialogTitle)
-{
-    return m_origin->infoSync(contentTitle, text, buttons, defBtn, options, dialogTitle);
 }
 
 async::Promise<IInteractive::Result> WebInteractive::info(const std::string& contentTitle, const Text& text,
@@ -123,25 +109,11 @@ async::Promise<IInteractive::Result> WebInteractive::info(const std::string& con
     return m_origin->info(contentTitle, text, buttons, defBtn, options, dialogTitle);
 }
 
-IInteractive::Result WebInteractive::warningSync(const std::string& contentTitle, const Text& text,
-                                                 const ButtonDatas& buttons, int defBtn,
-                                                 const Options& options, const std::string& dialogTitle)
-{
-    return m_origin->warningSync(contentTitle, text, buttons, defBtn, options, dialogTitle);
-}
-
 async::Promise<IInteractive::Result> WebInteractive::warning(const std::string& contentTitle, const Text& text,
                                                              const ButtonDatas& buttons, int defBtn,
                                                              const Options& options, const std::string& dialogTitle)
 {
     return m_origin->warning(contentTitle, text, buttons, defBtn, options, dialogTitle);
-}
-
-IInteractive::Result WebInteractive::errorSync(const std::string& contentTitle, const Text& text,
-                                               const ButtonDatas& buttons, int defBtn,
-                                               const Options& options, const std::string& dialogTitle)
-{
-    return m_origin->errorSync(contentTitle, text, buttons, defBtn, options, dialogTitle);
 }
 
 async::Promise<IInteractive::Result> WebInteractive::error(const std::string& contentTitle, const Text& text,
@@ -214,36 +186,6 @@ async::Promise<io::paths_t> WebInteractive::selectOpeningFiles(const std::string
 #endif
 }
 
-io::path_t WebInteractive::selectOpeningFileSync(const std::string& title, const io::path_t& dir, const std::vector<std::string>& filter,
-                                                 const int options)
-{
-#ifdef Q_OS_WASM
-    UNUSED(title);
-    UNUSED(dir);
-    UNUSED(filter);
-    UNUSED(options);
-    NOT_SUPPORTED;
-    return io::path_t();
-#else
-    return m_origin->selectOpeningFileSync(title, dir, filter, options);
-#endif
-}
-
-muse::io::paths_t WebInteractive::selectOpeningFilesSync(const std::string& title, const muse::io::path_t& dir,
-                                                         const std::vector<std::string>& filter, const int options)
-{
-#ifdef Q_OS_WASM
-    UNUSED(title);
-    UNUSED(dir);
-    UNUSED(filter);
-    UNUSED(options);
-    NOT_SUPPORTED;
-    return muse::io::paths_t();
-#else
-    return m_origin->selectOpeningFilesSync(title, dir, filter, options);
-#endif
-}
-
 async::Promise<io::path_t> WebInteractive::selectSavingFile(const std::string& title, const io::path_t& path,
                                                             const std::vector<std::string>& filter, bool confirmOverwrite)
 {
@@ -270,21 +212,6 @@ async::Promise<io::path_t> WebInteractive::selectSavingFile(const std::string& t
     });
 #else
     return m_origin->selectSavingFile(title, path, filter, confirmOverwrite);
-#endif
-}
-
-io::path_t WebInteractive::selectSavingFileSync(const std::string& title, const io::path_t& dir, const std::vector<std::string>& filter,
-                                                bool confirmOverwrite)
-{
-#ifdef Q_OS_WASM
-    UNUSED(title);
-    UNUSED(dir);
-    UNUSED(filter);
-    UNUSED(confirmOverwrite);
-    NOT_SUPPORTED;
-    return io::path_t();
-#else
-    return m_origin->selectSavingFileSync(title, dir, filter, confirmOverwrite);
 #endif
 }
 
@@ -318,32 +245,6 @@ async::Promise<io::paths_t> WebInteractive::selectMultipleDirectories(const std:
 #endif
 }
 
-io::path_t WebInteractive::selectDirectorySync(const std::string& title, const io::path_t& dir)
-{
-#ifdef Q_OS_WASM
-    UNUSED(title);
-    UNUSED(dir);
-    NOT_SUPPORTED;
-    return io::path_t();
-#else
-    return m_origin->selectDirectorySync(title, dir);
-#endif
-}
-
-io::paths_t WebInteractive::selectMultipleDirectoriesSync(const std::string& title, const io::path_t& dir,
-                                                          const io::paths_t& selectedDirectories)
-{
-#ifdef Q_OS_WASM
-    UNUSED(title);
-    UNUSED(dir);
-    UNUSED(selectedDirectories);
-    NOT_SUPPORTED;
-    return io::paths_t();
-#else
-    return m_origin->selectMultipleDirectoriesSync(title, dir, selectedDirectories);
-#endif
-}
-
 muse::async::Promise<muse::Color> WebInteractive::selectColor(const muse::Color& color, const std::string& title, bool allowAlpha)
 {
     return m_origin->selectColor(color, title, allowAlpha);
@@ -352,11 +253,6 @@ muse::async::Promise<muse::Color> WebInteractive::selectColor(const muse::Color&
 bool WebInteractive::isSelectColorOpened() const
 {
     return m_origin->isSelectColorOpened();
-}
-
-RetVal<Val> WebInteractive::openSync(const UriQuery& uri)
-{
-    return m_origin->openSync(uri);
 }
 
 async::Promise<Val> WebInteractive::open(const UriQuery& uri)
@@ -399,11 +295,6 @@ async::Promise<Ret> WebInteractive::closeAllDialogs()
     return m_origin->closeAllDialogs();
 }
 
-Ret WebInteractive::closeAllDialogsSync()
-{
-    return m_origin->closeAllDialogsSync();
-}
-
 ValCh<Uri> WebInteractive::currentUri() const
 {
     return m_origin->currentUri();
@@ -433,3 +324,75 @@ bool WebInteractive::topWindowIsWidget() const
 {
     return m_origin->topWindowIsWidget();
 }
+
+#ifdef MUSE_MODULE_INTERACTIVE_SYNC_SUPPORTED
+IInteractive::Result WebInteractive::questionSync(const std::string&, const Text&, const ButtonDatas&, int, const Options&,
+                                                  const std::string&)
+{
+    NOT_SUPPORTED;
+    return {};
+}
+
+IInteractive::Result WebInteractive::infoSync(const std::string&, const Text&, const ButtonDatas&, int, const Options&, const std::string&)
+{
+    NOT_SUPPORTED;
+    return {};
+}
+
+IInteractive::Result WebInteractive::warningSync(const std::string&, const Text&, const ButtonDatas&, int, const Options&,
+                                                 const std::string&)
+{
+    NOT_SUPPORTED;
+    return {};
+}
+
+IInteractive::Result WebInteractive::errorSync(const std::string&, const Text&, const ButtonDatas&, int, const Options&, const std::string&)
+{
+    NOT_SUPPORTED;
+    return {};
+}
+
+io::path_t WebInteractive::selectOpeningFileSync(const std::string&, const io::path_t&, const std::vector<std::string>&, const int)
+{
+    NOT_SUPPORTED;
+    return {};
+}
+
+muse::io::paths_t WebInteractive::selectOpeningFilesSync(const std::string&, const muse::io::path_t&, const std::vector<std::string>&,
+                                                         const int)
+{
+    NOT_SUPPORTED;
+    return {};
+}
+
+io::path_t WebInteractive::selectSavingFileSync(const std::string&, const io::path_t&, const std::vector<std::string>&, bool)
+{
+    NOT_SUPPORTED;
+    return {};
+}
+
+io::path_t WebInteractive::selectDirectorySync(const std::string&, const io::path_t&)
+{
+    NOT_SUPPORTED;
+    return {};
+}
+
+io::paths_t WebInteractive::selectMultipleDirectoriesSync(const std::string&, const io::path_t&, const io::paths_t&)
+{
+    NOT_SUPPORTED;
+    return {};
+}
+
+RetVal<Val> WebInteractive::openSync(const UriQuery&)
+{
+    NOT_SUPPORTED;
+    return RetVal<Val>(make_ret(Ret::Code::NotImplemented));
+}
+
+Ret WebInteractive::closeAllDialogsSync()
+{
+    NOT_SUPPORTED;
+    return make_ret(Ret::Code::NotImplemented);
+}
+
+#endif // MUSE_MODULE_INTERACTIVE_SYNC_SUPPORTED

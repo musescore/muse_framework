@@ -23,6 +23,8 @@
 
 #include "interactive/iinteractive.h"
 
+#include "muse_framework_config.h"
+
 namespace muse {
 class WebInteractive : public muse::IInteractive
 {
@@ -96,6 +98,7 @@ public:
     //! =================================
     //! NOTE Please don't use this
     //! =================================
+#ifdef MUSE_MODULE_INTERACTIVE_SYNC_SUPPORTED
     [[deprecated("Use question() instead")]]
     Result questionSync(const std::string& contentTitle, const Text& text, const ButtonDatas& buttons, int defBtn = int(Button::NoButton),
                         const Options& options = {}, const std::string& dialogTitle = {}) override;
@@ -136,6 +139,7 @@ public:
 
     [[deprecated("Use closeAllDialogs() instead")]]
     muse::Ret closeAllDialogsSync() override;
+#endif
 
 private:
 

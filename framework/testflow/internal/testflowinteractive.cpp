@@ -36,15 +36,6 @@ std::shared_ptr<IInteractive> TestflowInteractive::realInteractive() const
     return m_real;
 }
 
-IInteractive::Result TestflowInteractive::questionSync(const std::string& contentTitle, const Text& text, const ButtonDatas& buttons,
-                                                       int defBtn, const Options& options, const std::string& dialogTitle)
-{
-    if (m_unattendedDialogs == UnattendedDialogs::Skip) {
-        return skippedResult("QUESTION", contentTitle);
-    }
-    return m_real->questionSync(contentTitle, text, buttons, defBtn, options, dialogTitle);
-}
-
 async::Promise<IInteractive::Result> TestflowInteractive::question(const std::string& contentTitle, const Text& text,
                                                                    const ButtonDatas& buttons, int defBtn,
                                                                    const Options& options, const std::string& dialogTitle)
@@ -60,16 +51,6 @@ IInteractive::ButtonData TestflowInteractive::buttonData(Button b) const
     return m_real->buttonData(b);
 }
 
-IInteractive::Result TestflowInteractive::infoSync(const std::string& contentTitle, const Text& text, const ButtonDatas& buttons,
-                                                   int defBtn,
-                                                   const Options& options, const std::string& dialogTitle)
-{
-    if (m_unattendedDialogs != UnattendedDialogs::Show) {
-        return unattendedMessage("INFO", contentTitle, text);
-    }
-    return m_real->infoSync(contentTitle, text, buttons, defBtn, options, dialogTitle);
-}
-
 async::Promise<IInteractive::Result> TestflowInteractive::info(const std::string& contentTitle, const Text& text,
                                                                const ButtonDatas& buttons, int defBtn,
                                                                const Options& options, const std::string& dialogTitle)
@@ -80,16 +61,6 @@ async::Promise<IInteractive::Result> TestflowInteractive::info(const std::string
     return m_real->info(contentTitle, text, buttons, defBtn, options, dialogTitle);
 }
 
-IInteractive::Result TestflowInteractive::warningSync(const std::string& contentTitle, const Text& text, const ButtonDatas& buttons,
-                                                      int defBtn,
-                                                      const Options& options, const std::string& dialogTitle)
-{
-    if (m_unattendedDialogs != UnattendedDialogs::Show) {
-        return unattendedMessage("WARNING", contentTitle, text);
-    }
-    return m_real->warningSync(contentTitle, text, buttons, defBtn, options, dialogTitle);
-}
-
 async::Promise<IInteractive::Result> TestflowInteractive::warning(const std::string& contentTitle, const Text& text,
                                                                   const ButtonDatas& buttons, int defBtn,
                                                                   const Options& options, const std::string& dialogTitle)
@@ -98,16 +69,6 @@ async::Promise<IInteractive::Result> TestflowInteractive::warning(const std::str
         return resultPromise(unattendedMessage("WARNING", contentTitle, text));
     }
     return m_real->warning(contentTitle, text, buttons, defBtn, options, dialogTitle);
-}
-
-IInteractive::Result TestflowInteractive::errorSync(const std::string& contentTitle, const Text& text, const ButtonDatas& buttons,
-                                                    int defBtn,
-                                                    const Options& options, const std::string& dialogTitle)
-{
-    if (m_unattendedDialogs != UnattendedDialogs::Show) {
-        return unattendedMessage("ERROR", contentTitle, text);
-    }
-    return m_real->errorSync(contentTitle, text, buttons, defBtn, options, dialogTitle);
 }
 
 async::Promise<IInteractive::Result> TestflowInteractive::error(const std::string& contentTitle, const Text& text,
@@ -151,26 +112,6 @@ async::Promise<io::paths_t> TestflowInteractive::selectOpeningFiles(const std::s
     return m_real->selectOpeningFiles(title, dir, filter);
 }
 
-io::path_t TestflowInteractive::selectOpeningFileSync(const std::string& title, const io::path_t& dir,
-                                                      const std::vector<std::string>& filter, const int options)
-{
-    if (m_unattendedDialogs == UnattendedDialogs::Skip) {
-        LOGW() << "[testflow] dialog skipped (select file): " << title;
-        return {};
-    }
-    return m_real->selectOpeningFileSync(title, dir, filter, options);
-}
-
-io::paths_t TestflowInteractive::selectOpeningFilesSync(const std::string& title, const io::path_t& dir,
-                                                        const std::vector<std::string>& filter, const int options)
-{
-    if (m_unattendedDialogs == UnattendedDialogs::Skip) {
-        LOGW() << "[testflow] dialog skipped (select files): " << title;
-        return {};
-    }
-    return m_real->selectOpeningFilesSync(title, dir, filter, options);
-}
-
 async::Promise<io::path_t> TestflowInteractive::selectSavingFile(const std::string& title, const io::path_t& dir,
                                                                  const std::vector<std::string>& filter,
                                                                  bool confirmOverwrite)
@@ -182,18 +123,7 @@ async::Promise<io::path_t> TestflowInteractive::selectSavingFile(const std::stri
             return reject(ret.code(), ret.text());
         });
     }
-    return m_real->selectSavingFile(title, dir, filter, confirmOverwrite);
-}
 
-io::path_t TestflowInteractive::selectSavingFileSync(const std::string& title, const io::path_t& dir,
-                                                     const std::vector<std::string>& filter,
-                                                     bool confirmOverwrite)
-{
-    if (m_unattendedDialogs == UnattendedDialogs::Skip) {
-        LOGW() << "[testflow] dialog skipped (save file): " << title;
-        return {};
-    }
-    // return m_real->selectSavingFile(title, dir, filter, confirmOverwrite);
     QStringList filterList;
     for (const std::string& fileFilter : filter) {
         filterList << QString::fromStdString(fileFilter);
@@ -201,12 +131,29 @@ io::path_t TestflowInteractive::selectSavingFileSync(const std::string& title, c
 
     LOGD() << title << " dir:" << dir << ", filter: " << filterList << ", confirmOverwrite: " << confirmOverwrite;
 
-    if (m_unattendedDialogs == UnattendedDialogs::Show) {
-        m_real->openSync(UriQuery("muse://testflow/selectfile?filePath=" + dir.toStdString()));
+    //! NOTE The test case does not choose a file, the suggested path is accepted
+    m_selectedFilePath = dir;
+
+    if (m_unattendedDialogs != UnattendedDialogs::Show) {
+        return async::make_promise<io::path_t>([dir](auto resolve, auto) {
+            return resolve(dir);
+        });
     }
 
-    m_selectedFilePath = dir;
-    return m_selectedFilePath;
+    //! NOTE Shows the path to the user, the path is accepted when the dialog is closed
+    UriQuery query("muse://testflow/selectfile");
+    query.set("filePath", dir.toStdString());
+    async::Promise<Val> promise = m_real->open(query);
+
+    return async::make_promise<io::path_t>([promise, dir](auto resolve, auto) {
+        async::Promise<Val> mut = promise;
+        mut.onResolve(nullptr, [resolve, dir](const Val&) {
+            (void)resolve(dir);
+        }).onReject(nullptr, [resolve, dir](int, const std::string&) {
+            (void)resolve(dir);
+        });
+        return async::Promise<io::path_t>::Result::unchecked();
+    }, async::PromiseType::AsyncByBody);
 }
 
 async::Promise<io::path_t> TestflowInteractive::selectDirectory(const std::string& title, const io::path_t& dir)
@@ -234,25 +181,6 @@ async::Promise<io::paths_t> TestflowInteractive::selectMultipleDirectories(const
     return m_real->selectMultipleDirectories(title, dir, initialDirectories);
 }
 
-io::path_t TestflowInteractive::selectDirectorySync(const std::string& title, const io::path_t& dir)
-{
-    if (m_unattendedDialogs == UnattendedDialogs::Skip) {
-        LOGW() << "[testflow] dialog skipped (select directory): " << title;
-        return {};
-    }
-    return m_real->selectDirectorySync(title, dir);
-}
-
-io::paths_t TestflowInteractive::selectMultipleDirectoriesSync(const std::string& title, const io::path_t& dir,
-                                                               const io::paths_t& initialDirectories)
-{
-    if (m_unattendedDialogs == UnattendedDialogs::Skip) {
-        LOGW() << "[testflow] dialog skipped (select directories): " << title;
-        return {};
-    }
-    return m_real->selectMultipleDirectoriesSync(title, dir, initialDirectories);
-}
-
 async::Promise<Color> TestflowInteractive::selectColor(const Color& color, const std::string& title, bool allowAlpha)
 {
     if (m_unattendedDialogs == UnattendedDialogs::Skip) {
@@ -268,15 +196,6 @@ async::Promise<Color> TestflowInteractive::selectColor(const Color& color, const
 bool TestflowInteractive::isSelectColorOpened() const
 {
     return m_real->isSelectColorOpened();
-}
-
-RetVal<Val> TestflowInteractive::openSync(const UriQuery& uri)
-{
-    if (m_unattendedDialogs == UnattendedDialogs::Skip && isDialog(uri.uri())) {
-        LOGW() << "[testflow] dialog skipped (open): " << uri.toString();
-        return RetVal<Val>(muse::make_ret(Ret::Code::Cancel));
-    }
-    return m_real->openSync(uri);
 }
 
 async::Promise<Val> TestflowInteractive::open(const UriQuery& uri)
@@ -324,11 +243,6 @@ async::Promise<Ret> TestflowInteractive::close(const Uri& uri)
 async::Promise<Ret> TestflowInteractive::closeAllDialogs()
 {
     return m_real->closeAllDialogs();
-}
-
-Ret TestflowInteractive::closeAllDialogsSync()
-{
-    return m_real->closeAllDialogsSync();
 }
 
 ValCh<Uri> TestflowInteractive::currentUri() const
@@ -405,3 +319,76 @@ IInteractive::Result TestflowInteractive::unattendedMessage(const std::string& t
 
     return skippedResult(type, title);
 }
+
+#ifdef MUSE_MODULE_INTERACTIVE_SYNC_SUPPORTED
+IInteractive::Result TestflowInteractive::questionSync(const std::string&, const Text&, const ButtonDatas&, int, const Options&,
+                                                       const std::string&)
+{
+    NOT_IMPLEMENTED;
+    return {};
+}
+
+IInteractive::Result TestflowInteractive::infoSync(const std::string&, const Text&, const ButtonDatas&, int, const Options&,
+                                                   const std::string&)
+{
+    NOT_IMPLEMENTED;
+    return {};
+}
+
+IInteractive::Result TestflowInteractive::warningSync(const std::string&, const Text&, const ButtonDatas&, int, const Options&,
+                                                      const std::string&)
+{
+    NOT_IMPLEMENTED;
+    return {};
+}
+
+IInteractive::Result TestflowInteractive::errorSync(const std::string&, const Text&, const ButtonDatas&, int, const Options&,
+                                                    const std::string&)
+{
+    NOT_IMPLEMENTED;
+    return {};
+}
+
+io::path_t TestflowInteractive::selectOpeningFileSync(const std::string&, const io::path_t&, const std::vector<std::string>&, const int)
+{
+    NOT_IMPLEMENTED;
+    return {};
+}
+
+io::paths_t TestflowInteractive::selectOpeningFilesSync(const std::string&, const io::path_t&, const std::vector<std::string>&, const int)
+{
+    NOT_IMPLEMENTED;
+    return {};
+}
+
+io::path_t TestflowInteractive::selectSavingFileSync(const std::string&, const io::path_t&, const std::vector<std::string>&, bool)
+{
+    NOT_IMPLEMENTED;
+    return {};
+}
+
+io::path_t TestflowInteractive::selectDirectorySync(const std::string&, const io::path_t&)
+{
+    NOT_IMPLEMENTED;
+    return {};
+}
+
+io::paths_t TestflowInteractive::selectMultipleDirectoriesSync(const std::string&, const io::path_t&, const io::paths_t&)
+{
+    NOT_IMPLEMENTED;
+    return {};
+}
+
+RetVal<Val> TestflowInteractive::openSync(const UriQuery&)
+{
+    NOT_IMPLEMENTED;
+    return RetVal<Val>(make_ret(Ret::Code::NotImplemented));
+}
+
+Ret TestflowInteractive::closeAllDialogsSync()
+{
+    NOT_IMPLEMENTED;
+    return make_ret(Ret::Code::NotImplemented);
+}
+
+#endif // MUSE_MODULE_INTERACTIVE_SYNC_SUPPORTED
