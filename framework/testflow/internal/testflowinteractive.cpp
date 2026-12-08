@@ -182,7 +182,37 @@ async::Promise<io::path_t> TestflowInteractive::selectSavingFile(const std::stri
             return reject(ret.code(), ret.text());
         });
     }
-    return m_real->selectSavingFile(title, dir, filter, confirmOverwrite);
+
+    QStringList filterList;
+    for (const std::string& fileFilter : filter) {
+        filterList << QString::fromStdString(fileFilter);
+    }
+
+    LOGD() << title << " dir:" << dir << ", filter: " << filterList << ", confirmOverwrite: " << confirmOverwrite;
+
+    //! NOTE The test case does not choose a file, the suggested path is accepted (as in selectSavingFileSync)
+    m_selectedFilePath = dir;
+
+    if (m_unattendedDialogs != UnattendedDialogs::Show) {
+        return async::make_promise<io::path_t>([dir](auto resolve, auto) {
+            return resolve(dir);
+        });
+    }
+
+    //! NOTE Shows the path to the user, the path is accepted when the dialog is closed
+    UriQuery query("muse://testflow/selectfile");
+    query.set("filePath", dir.toStdString());
+    async::Promise<Val> promise = m_real->open(query);
+
+    return async::make_promise<io::path_t>([promise, dir](auto resolve, auto) {
+        async::Promise<Val> mut = promise;
+        mut.onResolve(nullptr, [resolve, dir](const Val&) {
+            (void)resolve(dir);
+        }).onReject(nullptr, [resolve, dir](int, const std::string&) {
+            (void)resolve(dir);
+        });
+        return async::Promise<io::path_t>::Result::unchecked();
+    }, async::PromiseType::AsyncByBody);
 }
 
 io::path_t TestflowInteractive::selectSavingFileSync(const std::string& title, const io::path_t& dir,
