@@ -349,11 +349,19 @@ MenuItemList AbstractMenuModel::makeItems(const MenuCommandList& commands)
 {
     MenuItemList list;
     for (const auto& command : commands) {
-        if (command.has_value()) {
-            if (MenuItem* item = makeMenuItem(command.value())) {
-                list.append(item);
-            }
-        } else {
+        if (MenuItem* item = makeMenuItem(command)) {
+            list.append(item);
+        }
+    }
+    return list;
+}
+
+MenuItemList AbstractMenuModel::makeItems(const MenuCommandGroups& commandGroups)
+{
+    MenuItemList list;
+    for (auto it = commandGroups.begin(); it != commandGroups.end(); it++) {
+        list.append(makeItems(*it));
+        if (std::next(it) != commandGroups.end()) {
             list.append(makeSeparator());
         }
     }
