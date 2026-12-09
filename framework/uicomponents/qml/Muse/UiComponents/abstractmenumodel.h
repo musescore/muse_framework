@@ -21,6 +21,8 @@
  */
 #pragma once
 
+#include <vector>
+
 #include <qqmlintegration.h>
 
 #include <QAbstractListModel>
@@ -44,6 +46,9 @@
 #endif
 
 namespace muse::uicomponents {
+using MenuCommandList = std::vector<rcommand::Command>;
+using MenuCommandGroups = std::vector<MenuCommandList>;
+
 class AbstractMenuModel : public QAbstractListModel, public muse::Contextable, public async::Asyncable
 {
     Q_OBJECT
@@ -137,6 +142,18 @@ protected:
 #endif
 
     MenuItem* makeSeparator();
+    /**
+     * Creates a MenuItem for each command in `commands` and returns
+     * a MenuItemList containing the resulting items.
+     */
+    MenuItemList makeItems(const MenuCommandList& commands);
+
+    /**
+     * Creates a MenuItem for each command in each group in `commandGroups`,
+     * inserting a separator item between each group. Returns a MenuItemList
+     * containing the resulting items.
+     */
+    MenuItemList makeItems(const MenuCommandGroups& commandGroups);
 
     bool isIndexValid(int index) const;
 
