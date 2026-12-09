@@ -59,8 +59,8 @@ static const std::vector<CommandInfo> s_commandInfos = {
     },
     CommandInfo {
         DOCK_RESTORE_DEFAULT_LAYOUT_COMMAND,
-        TranslatableString("dock", "Restore default layout"),
-        TranslatableString("dock", "Dock: Restore default layout"),
+        TranslatableString("dock", "Restore the &default layout"),
+        TranslatableString("dock", "Restore the default layout"),
         InputSchema(),
         Decoration(),
         Availability::All

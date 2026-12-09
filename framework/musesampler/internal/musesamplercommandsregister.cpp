@@ -31,16 +31,16 @@ using namespace muse::musesampler;
 static const std::vector<CommandInfo> s_commandInfos = {
     CommandInfo{
         MUSESAMPLER_CHECK_COMMAND,
-        TranslatableString("musesampler", "Check"),
         TranslatableString("musesampler", "Check MuseSampler"),
+        TranslatableString("musesampler", ""),
         InputSchema(),
         Decoration(),
         Availability::All
     },
     CommandInfo{
         MUSESAMPLER_RELOAD_COMMAND,
-        TranslatableString("musesampler", "Reload"),
         TranslatableString("musesampler", "Reload MuseSampler"),
+        TranslatableString("musesampler", ""),
         InputSchema(),
         Decoration(),
         Availability::All
