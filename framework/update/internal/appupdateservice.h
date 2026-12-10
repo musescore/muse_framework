@@ -49,8 +49,7 @@ class AppUpdateService : public IAppUpdateService, public Contextable, public as
     GlobalInject<muse::ui::IUiConfiguration> uiConfiguration;
 
 public:
-    AppUpdateService(const modularity::ContextPtr& iocCtx)
-        : Contextable(iocCtx) {}
+    AppUpdateService(const modularity::ContextPtr& iocCtx);
 
     void init();
 
@@ -109,6 +108,7 @@ private:
     network::INetworkManagerPtr m_networkManager;
     Progress m_updateProgress;
 
+    bool m_isUniversalBuild = false;
     bool m_downloadInProgress = false;
     muse::io::path_t m_preparedPackagePath;
     muse::io::path_t m_preparedPath;

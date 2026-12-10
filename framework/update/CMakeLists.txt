@@ -55,6 +55,12 @@ if (OS_IS_MAC)
         internal/platform/mac/macupdateinstaller.cpp
         internal/platform/mac/macupdateinstaller.h
     )
+
+    # A universal build updates to the universal package
+    list(LENGTH CMAKE_OSX_ARCHITECTURES osx_arch_count)
+    if (osx_arch_count GREATER 1)
+        target_compile_definitions(muse_update PRIVATE MUSE_UPDATE_UNIVERSAL_BUILD)
+    endif()
 elseif (OS_IS_WIN)
     target_sources(muse_update PRIVATE
         internal/platform/win/winupdateinstaller.cpp
