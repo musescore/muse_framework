@@ -31,6 +31,7 @@ FocusScope {
     property alias navigation: navCtrl
 
     property bool checked: false
+    property bool animationEnabled: true
 
     property alias text: label.text
 
@@ -111,6 +112,8 @@ FocusScope {
                 color: "#FFFFFF"
 
                 Behavior on x {
+                    enabled: root.animationEnabled
+
                     NumberAnimation {
                         duration: 100
                         easing.type: Easing.OutCubic
