@@ -87,9 +87,7 @@ public:
 
         const std::thread::id threadId = std::this_thread::get_id();
         std::scoped_lock lock(m_async_mutex);
-        auto it = std::find_if(m_async_connects.begin(), m_async_connects.end(), [c](const ConnectData& d) {
-            return d.connection == c;
-        });
+        auto it = m_async_connects.find(ConnectData { {}, c });
 
         if (it != m_async_connects.end()) {
             assert(it->threadId == threadId && "more than one connection in different threads");
@@ -103,9 +101,7 @@ public:
     void async_disconnect(IConnectable* c)
     {
         std::scoped_lock lock(m_async_mutex);
-        auto it = std::find_if(m_async_connects.begin(), m_async_connects.end(), [c](const ConnectData& d) {
-            return d.connection == c;
-        });
+        auto it = m_async_connects.find(ConnectData { {}, c });
 
         if (it != m_async_connects.end()) {
             m_async_connects.erase(it);
@@ -146,9 +142,7 @@ public:
     const ConnectData& async_connectData(IConnectable* c) const
     {
         std::scoped_lock lock(m_async_mutex);
-        auto it = std::find_if(m_async_connects.begin(), m_async_connects.end(), [c](const ConnectData& d) {
-            return d.connection == c;
-        });
+        auto it = m_async_connects.find(ConnectData { {}, c });
 
         if (it != m_async_connects.end()) {
             return *it;
