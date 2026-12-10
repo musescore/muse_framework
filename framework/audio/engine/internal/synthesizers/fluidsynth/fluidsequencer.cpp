@@ -107,6 +107,13 @@ void FluidSequencer::updateOffStreamEvents(const mpe::PlaybackEventsMap& events)
     updateOffSequenceIterator();
 }
 
+void FluidSequencer::appendTimedOffStreamEvents(const mpe::PlaybackEventsMap& events)
+{
+    EventSequenceMap timedEvents;
+    addPlaybackEvents(timedEvents, events, false /*isMainStream*/);
+    appendTimedOffStreamEventSequences(timedEvents);
+}
+
 muse::async::Channel<channel_t, Program> FluidSequencer::channelAdded() const
 {
     return m_channels.channelAdded;

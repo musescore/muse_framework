@@ -43,12 +43,17 @@ EventAudioNode::EventAudioNode(TrackId trackId, const mpe::PlaybackData& playbac
                                                                        bool) {
             onOffStreamReceived();
         });
+        m_playbackData.timedOffStream.onReceive(this, [onOffStreamReceived](const PlaybackEventsMap&,
+                                                                            bool) {
+            onOffStreamReceived();
+        });
     }
 }
 
 EventAudioNode::~EventAudioNode()
 {
     m_playbackData.offStream.disconnect(this);
+    m_playbackData.timedOffStream.disconnect(this);
 }
 
 void EventAudioNode::onModeChanged(const ProcessMode mode)

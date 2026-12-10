@@ -146,7 +146,8 @@ enum class MsgCode {
     PlaybackStatusStream,
     PlaybackPositionStream,
     InputProcessingProgressStream,
-    SaveSoundTrackProgressStream
+    SaveSoundTrackProgressStream,
+    PlaybackDataTimedOffStream
 };
 
 inline std::string to_string(MsgCode m)
@@ -247,6 +248,7 @@ inline std::string to_string(MsgCode m)
     case MsgCode::PlaybackPositionStream: return "PlaybackPositionStream";
     case MsgCode::InputProcessingProgressStream: return "InputProcessingProgressStream";
     case MsgCode::SaveSoundTrackProgressStream: return "SaveSoundTrackProgressStream";
+    case MsgCode::PlaybackDataTimedOffStream: return "PlaybackDataTimedOffStream";
     }
 
     assert(false && "unknown enum value");

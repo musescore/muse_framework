@@ -426,8 +426,11 @@ async::Promise<TrackId, TrackParams> Playback::addTrack(const TrackName& trackNa
 
         rpc::StreamId mainStreamId = channel()->addSendStream(ctxId(), StreamName::PlaybackDataMainStream, playbackData.mainStream);
         rpc::StreamId offStreamId = channel()->addSendStream(ctxId(), StreamName::PlaybackDataOffStream, playbackData.offStream);
+        rpc::StreamId timedOffStreamId = channel()->addSendStream(ctxId(), StreamName::PlaybackDataTimedOffStream,
+                                                                  playbackData.timedOffStream);
 
-        ByteArray data = RpcPacker::pack(trackName, playbackData, params, mainStreamId, offStreamId);
+        ByteArray data = RpcPacker::pack(trackName, playbackData, params, mainStreamId, offStreamId,
+                                         timedOffStreamId);
 
         Msg msg = rpc::make_request(ctxId(), MsgCode::AddTrackWithPlaybackData, data);
         channel()->send(msg, [resolve, reject](const Msg& res) {

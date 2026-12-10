@@ -347,6 +347,7 @@ using DynamicAutomationLayers = SharedMap<layer_idx_t, DynamicAutomationMap>;
 
 using MainStreamChanges = async::Channel<PlaybackEventsMap, DynamicAutomationLayers>;
 using OffStreamChanges = async::Channel<PlaybackEventsMap, bool /*flushOffstream*/>;
+using TimedOffStreamChanges = async::Channel<PlaybackEventsMap, bool /*flushOffstream*/>;
 
 struct PlaybackData {
     PlaybackEventsMap originEvents;
@@ -355,6 +356,7 @@ struct PlaybackData {
 
     MainStreamChanges mainStream;
     OffStreamChanges offStream;
+    TimedOffStreamChanges timedOffStream;
 
     bool operator==(const PlaybackData& other) const
     {

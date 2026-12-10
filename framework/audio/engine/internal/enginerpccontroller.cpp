@@ -255,7 +255,9 @@ void EngineRpcController::init()
             TrackParams params;
             rpc::StreamId mainStreamId = 0;
             rpc::StreamId offStreamId = 0;
-            IF_ASSERT_FAILED(RpcPacker::unpack(msg.data, trackName, playbackData, params, mainStreamId, offStreamId)) {
+            rpc::StreamId timedOffStreamId = 0;
+            IF_ASSERT_FAILED(RpcPacker::unpack(msg.data, trackName, playbackData, params, mainStreamId,
+                                               offStreamId, timedOffStreamId)) {
                 return make_response(msg, RpcPacker::pack(RetType::make_ret(Err::InvalidRpcData)));
             }
 
@@ -275,8 +277,18 @@ void EngineRpcController::init()
                 m_execOperation->execOperation(OperationType::QuickOperation, func);
             };
 
+            RpcStreamExec timedOffExec = [this](const std::function<void()>& func) {
+                IF_ASSERT_FAILED(m_execOperation) {
+                    func();
+                    return;
+                }
+                m_execOperation->execOperation(OperationType::QuickOperation, func);
+            };
+
             channel()->addReceiveStream(msg.ctxId, StreamName::PlaybackDataMainStream, mainStreamId, playbackData.mainStream, mainExec);
             channel()->addReceiveStream(msg.ctxId, StreamName::PlaybackDataOffStream, offStreamId, playbackData.offStream, offExec);
+            channel()->addReceiveStream(msg.ctxId, StreamName::PlaybackDataTimedOffStream, timedOffStreamId,
+                                        playbackData.timedOffStream, timedOffExec);
 
             auto addTrackAndSendResponse = [this](const Msg& msg, const TrackName& trackName,
                                                   const mpe::PlaybackData& playbackData, const TrackParams& params) {

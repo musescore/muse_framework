@@ -83,6 +83,13 @@ void VstSequencer::updateOffStreamEvents(const mpe::PlaybackEventsMap& events)
     updateOffSequenceIterator();
 }
 
+void VstSequencer::appendTimedOffStreamEvents(const mpe::PlaybackEventsMap& events)
+{
+    EventSequenceMap timedEvents;
+    addPlaybackEvents(timedEvents, events);
+    appendTimedOffStreamEventSequences(timedEvents);
+}
+
 muse::audio::gain_t VstSequencer::currentGain() const
 {
     if (!m_useDynamicEvents) {

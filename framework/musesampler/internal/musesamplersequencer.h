@@ -37,6 +37,7 @@ public:
 private:
     void updateMainStreamEvents(const mpe::PlaybackEventsMap& events, const mpe::DynamicAutomationLayers& dynamics) override;
     void updateOffStreamEvents(const mpe::PlaybackEventsMap& events) override;
+    void appendTimedOffStreamEvents(const mpe::PlaybackEventsMap& events) override;
 
     void clearAllTracks();
     void finalizeAllTracks();
