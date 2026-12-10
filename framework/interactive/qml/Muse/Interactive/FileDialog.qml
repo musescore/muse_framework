@@ -35,8 +35,22 @@ QtPlatform.FileDialog {
 
     function show() {
         //! NOTE `selectedNameFilter` is created on first access
-        root.selectedNameFilter.index = 0
+        root.selectedNameFilter.index = root.nameFilterIndexForFile(root.currentFile.toString())
         root.open()
+    }
+
+    function nameFilterIndexForFile(filePath) {
+        const fileName = filePath.substring(filePath.lastIndexOf("/") + 1)
+        const dotIndex = fileName.lastIndexOf(".")
+        if (dotIndex < 0) {
+            return 0
+        }
+        const pattern = "*" + fileName.substring(dotIndex)
+        const index = Array.from(root.nameFilters).findIndex(function(filter) {
+            const match = filter.match(/\(([^)]*)\)/)
+            return match !== null && match[1].split(/\s+/).includes(pattern)
+        })
+        return Math.max(index, 0)
     }
 
     function appendSuffixIfNeeded(filePath) {
