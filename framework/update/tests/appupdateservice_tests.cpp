@@ -24,6 +24,7 @@
 #include <optional>
 
 #include <QIODevice>
+#include <QStringList>
 #include <QThreadPool>
 
 using ::testing::_;
@@ -58,6 +59,7 @@ public:
     void SetUp() override
     {
         m_service = new AppUpdateService(muse::modularity::globalCtx());
+        m_service->m_isUniversalBuild = false;
 
         m_configuration = std::make_shared<NiceMock<UpdateConfigurationMock> >();
         m_service->configuration.set(m_configuration);
@@ -106,23 +108,36 @@ public:
 
     void makeReleaseInfo()
     {
+        makeReleaseInfo("\"assets\": ["
+                        "{ \"name\": \"MuseScore.dmg\", \"browser_download_url\": \"blabla\", \"size\": 12345 },"
+                        "{ \"name\": \"MuseScore.zip\", \"browser_download_url\": \"blabla\" },"
+                        "{ \"name\": \"MuseScore.msi\", \"browser_download_url\": \"blabla\" },"
+                        "{ \"name\": \"MuseScore.AppImage\", \"browser_download_url\": \"blabla\" },"
+                        "{ \"name\": \"MuseScore-x86_64.AppImage\", \"browser_download_url\": \"blabla\" }"
+                        "],"
+                        "\"assetsNew\": ["
+                        "{ \"name\": \"MuseScore-arm.AppImage\", \"browser_download_url\": \"blabla\" },"
+                        "{ \"name\": \"MuseScore-aarch64.AppImage\", \"browser_download_url\": \"blabla\" }"
+                        "]");
+    }
+
+    static QString assetsJson(const QStringList& names)
+    {
+        QStringList assets;
+        for (const QString& name : names) {
+            assets << QString("{ \"name\": \"%1\", \"browser_download_url\": \"blabla\" }").arg(name);
+        }
+
+        return "\"assets\": [" + assets.join(",") + "]";
+    }
+
+    void makeReleaseInfo(const QString& assets)
+    {
         std::string checkForAppUpdateUrl = "checkForAppUpdateUrl";
         EXPECT_CALL(*m_configuration, checkForAppUpdateUrl())
         .WillOnce(Return(checkForAppUpdateUrl));
 
-        QString releasesNotes = "{"
-                                "\"tag_name\": \"v1000.0\","
-                                "\"assets\": ["
-                                "{ \"name\": \"MuseScore.dmg\", \"browser_download_url\": \"blabla\", \"size\": 12345 },"
-                                "{ \"name\": \"MuseScore.zip\", \"browser_download_url\": \"blabla\" },"
-                                "{ \"name\": \"MuseScore.msi\", \"browser_download_url\": \"blabla\" },"
-                                "{ \"name\": \"MuseScore.AppImage\", \"browser_download_url\": \"blabla\" }"
-                                "],"
-                                "\"assetsNew\": ["
-                                "{ \"name\": \"MuseScore-arm.AppImage\", \"browser_download_url\": \"blabla\" },"
-                                "{ \"name\": \"MuseScore-aarch64.AppImage\", \"browser_download_url\": \"blabla\" }"
-                                "]"
-                                "}";
+        QString releasesNotes = "{\"tag_name\": \"v1000.0\"," + assets + "}";
 
         EXPECT_CALL(*m_networkManager, get(QUrl(QString::fromStdString(checkForAppUpdateUrl)), _, _))
         .WillOnce(testing::Invoke(
@@ -184,6 +199,12 @@ public:
         .WillByDefault(Return(muse::make_ok()));
     }
 
+    //! [GIVEN] The app is a universal macOS build
+    void givenUniversalBuild()
+    {
+        m_service->m_isUniversalBuild = true;
+    }
+
     //! [GIVEN] The release can be installed in-place and nothing is downloaded yet
     void givenInPlaceInstall(uint64_t fileSize = 0)
     {
@@ -215,6 +236,22 @@ public:
     void cleanupStalePackages(const std::string& keepFileName)
     {
         m_service->cleanupStalePackages(keepFileName);
+    }
+
+    //! Check for update and finish the release info requests
+    RetVal<ReleaseInfo> checkForUpdate()
+    {
+        RetVal<ReleaseInfo> retVal;
+        m_service->checkForUpdate().onResolve(this, [&retVal](const RetVal<ReleaseInfo>& res) {
+            retVal = res;
+        });
+
+        async::processMessages();
+
+        m_getReleaseInfoProgress.finish(ProgressResult::make_ok({}));
+        m_getPrevReleasesInfoProgress.finish(ProgressResult::make_ok({}));
+
+        return retVal;
     }
 
     //! Drain background work and queued async calls
@@ -277,7 +314,7 @@ TEST_F(AppUpdateServiceTests, ParseRelease_Linux_x86_64)
 
     //! [THEN] Should return correct release file
     EXPECT_TRUE(retVal.ret);
-    EXPECT_EQ(retVal.val.fileName, "MuseScore.AppImage");
+    EXPECT_EQ(retVal.val.fileName, "MuseScore-x86_64.AppImage");
 }
 
 TEST_F(AppUpdateServiceTests, ParseRelease_Linux_arm)
@@ -385,7 +422,7 @@ TEST_F(AppUpdateServiceTests, ParseRelease_Windows)
     makeReleaseInfo();
     makePreviousReleasesNotes();
 
-    //! [GIVEN] System is Windows, cpuArchitecture isn't important
+    //! [GIVEN] System is Windows, cpuArchitecture is unknown
     ON_CALL(*m_systemInfoMock, productType())
     .WillByDefault(Return(ISystemInfo::ProductType::Windows));
 
@@ -418,7 +455,7 @@ TEST_F(AppUpdateServiceTests, ParseRelease_MacOS)
     makeReleaseInfo();
     makePreviousReleasesNotes();
 
-    //! [GIVEN] System is MacOS, cpuArchitecture isn't important
+    //! [GIVEN] System is MacOS, cpuArchitecture is unknown
     ON_CALL(*m_systemInfoMock, productType())
     .WillByDefault(Return(ISystemInfo::ProductType::MacOS));
 
@@ -444,6 +481,142 @@ TEST_F(AppUpdateServiceTests, ParseRelease_MacOS)
     EXPECT_TRUE(retVal.ret);
     EXPECT_EQ(retVal.val.fileName, "MuseScore.dmg");
     EXPECT_EQ(retVal.val.fileSize, 12345u);
+}
+
+TEST_F(AppUpdateServiceTests, ParseRelease_Windows_x86_64)
+{
+    //! [GIVEN] Release info, the arm64 package first
+    makeReleaseInfo(assetsJson({ "App-win-1000.0-arm64.msi", "App-win-1000.0-x86_64.msi" }));
+    makePreviousReleasesNotes();
+
+    //! [GIVEN] The app is built for Windows x86_64
+    ON_CALL(*m_systemInfoMock, productType())
+    .WillByDefault(Return(ISystemInfo::ProductType::Windows));
+    ON_CALL(*m_systemInfoMock, cpuArchitecture())
+    .WillByDefault(Return(ISystemInfo::CpuArchitecture::x86_64));
+
+    //! [WHEN] Check for update
+    RetVal<ReleaseInfo> retVal = checkForUpdate();
+
+    //! [THEN] The package for the app architecture is chosen
+    EXPECT_TRUE(retVal.ret);
+    EXPECT_EQ(retVal.val.fileName, "App-win-1000.0-x86_64.msi");
+}
+
+TEST_F(AppUpdateServiceTests, ParseRelease_Windows_arm64)
+{
+    //! [GIVEN] Release info, the x86_64 package first
+    makeReleaseInfo(assetsJson({ "App-win-1000.0-x86_64.msi", "App-win-1000.0-arm64.msi" }));
+    makePreviousReleasesNotes();
+
+    //! [GIVEN] The app is built for Windows arm64
+    ON_CALL(*m_systemInfoMock, productType())
+    .WillByDefault(Return(ISystemInfo::ProductType::Windows));
+    ON_CALL(*m_systemInfoMock, cpuArchitecture())
+    .WillByDefault(Return(ISystemInfo::CpuArchitecture::Arm64));
+
+    //! [WHEN] Check for update
+    RetVal<ReleaseInfo> retVal = checkForUpdate();
+
+    //! [THEN] The package for the app architecture is chosen
+    EXPECT_TRUE(retVal.ret);
+    EXPECT_EQ(retVal.val.fileName, "App-win-1000.0-arm64.msi");
+}
+
+TEST_F(AppUpdateServiceTests, ParseRelease_Windows_arm64_NoPackage)
+{
+    //! [GIVEN] Release info without an arm64 package
+    makeReleaseInfo(assetsJson({ "App-win-1000.0-x86_64.msi" }));
+
+    //! [GIVEN] The app is built for Windows arm64
+    ON_CALL(*m_systemInfoMock, productType())
+    .WillByDefault(Return(ISystemInfo::ProductType::Windows));
+    ON_CALL(*m_systemInfoMock, cpuArchitecture())
+    .WillByDefault(Return(ISystemInfo::CpuArchitecture::Arm64));
+
+    //! [WHEN] Check for update
+    RetVal<ReleaseInfo> retVal = checkForUpdate();
+
+    //! [THEN] No package is chosen
+    EXPECT_FALSE(retVal.ret);
+}
+
+TEST_F(AppUpdateServiceTests, ParseRelease_MacOS_arm64)
+{
+    //! [GIVEN] Release info, the universal package first
+    makeReleaseInfo(assetsJson({ "App-macOS-1000.0-universal.dmg", "App-macOS-1000.0-arm64.dmg", "App-macOS-1000.0-x86_64.dmg" }));
+    makePreviousReleasesNotes();
+
+    //! [GIVEN] The app is built for macOS arm64
+    ON_CALL(*m_systemInfoMock, productType())
+    .WillByDefault(Return(ISystemInfo::ProductType::MacOS));
+    ON_CALL(*m_systemInfoMock, cpuArchitecture())
+    .WillByDefault(Return(ISystemInfo::CpuArchitecture::Arm64));
+
+    //! [WHEN] Check for update
+    RetVal<ReleaseInfo> retVal = checkForUpdate();
+
+    //! [THEN] The package for the app architecture is chosen
+    EXPECT_TRUE(retVal.ret);
+    EXPECT_EQ(retVal.val.fileName, "App-macOS-1000.0-arm64.dmg");
+}
+
+TEST_F(AppUpdateServiceTests, ParseRelease_MacOS_arm64_NoPackage)
+{
+    //! [GIVEN] Release info with the universal package only
+    makeReleaseInfo(assetsJson({ "App-macOS-1000.0-universal.dmg" }));
+
+    //! [GIVEN] The app is built for macOS arm64
+    ON_CALL(*m_systemInfoMock, productType())
+    .WillByDefault(Return(ISystemInfo::ProductType::MacOS));
+    ON_CALL(*m_systemInfoMock, cpuArchitecture())
+    .WillByDefault(Return(ISystemInfo::CpuArchitecture::Arm64));
+
+    //! [WHEN] Check for update
+    RetVal<ReleaseInfo> retVal = checkForUpdate();
+
+    //! [THEN] No package is chosen
+    EXPECT_FALSE(retVal.ret);
+}
+
+TEST_F(AppUpdateServiceTests, ParseRelease_MacOS_UniversalBuild)
+{
+    //! [GIVEN] Release info, the arm64 package first
+    makeReleaseInfo(assetsJson({ "App-macOS-1000.0-arm64.dmg", "App-macOS-1000.0-universal.dmg", "App-macOS-1000.0-x86_64.dmg" }));
+    makePreviousReleasesNotes();
+
+    //! [GIVEN] The app is a universal macOS build that runs on arm64
+    givenUniversalBuild();
+    ON_CALL(*m_systemInfoMock, productType())
+    .WillByDefault(Return(ISystemInfo::ProductType::MacOS));
+    ON_CALL(*m_systemInfoMock, cpuArchitecture())
+    .WillByDefault(Return(ISystemInfo::CpuArchitecture::Arm64));
+
+    //! [WHEN] Check for update
+    RetVal<ReleaseInfo> retVal = checkForUpdate();
+
+    //! [THEN] The universal package is chosen
+    EXPECT_TRUE(retVal.ret);
+    EXPECT_EQ(retVal.val.fileName, "App-macOS-1000.0-universal.dmg");
+}
+
+TEST_F(AppUpdateServiceTests, ParseRelease_MacOS_UniversalBuild_NoArchInName)
+{
+    //! [GIVEN] Release info with one package that has no architecture in its name
+    makeReleaseInfo(assetsJson({ "App-1000.0.dmg" }));
+    makePreviousReleasesNotes();
+
+    //! [GIVEN] The app is a universal macOS build
+    givenUniversalBuild();
+    ON_CALL(*m_systemInfoMock, productType())
+    .WillByDefault(Return(ISystemInfo::ProductType::MacOS));
+
+    //! [WHEN] Check for update
+    RetVal<ReleaseInfo> retVal = checkForUpdate();
+
+    //! [THEN] The package is chosen as universal
+    EXPECT_TRUE(retVal.ret);
+    EXPECT_EQ(retVal.val.fileName, "App-1000.0.dmg");
 }
 
 TEST_F(AppUpdateServiceTests, CheckForUpdate_ReleasesNotes)

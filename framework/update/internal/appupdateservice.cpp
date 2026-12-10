@@ -74,15 +74,18 @@ static QDate calculateWeekBeginForDate(const QDate& date)
     return QDate::currentDate().addDays(-diffToWeekBegin);
 }
 
+//! NOTE: Unknown means no architecture in the name, as for the macOS universal package
 static ISystemInfo::CpuArchitecture assetArch(const QString& asset)
 {
-    if (asset.contains("aarch64")) {
+    if (asset.contains("aarch64") || asset.contains("arm64")) {
         return ISystemInfo::CpuArchitecture::Arm64;
     } else if (asset.contains("arm")) {
         return ISystemInfo::CpuArchitecture::Arm;
+    } else if (asset.contains("x86_64")) {
+        return ISystemInfo::CpuArchitecture::x86_64;
     }
 
-    return ISystemInfo::CpuArchitecture::x86_64;
+    return ISystemInfo::CpuArchitecture::Unknown;
 }
 
 static PrevReleasesNotesList parsePreviousReleasesNotes(const QByteArray& json)
@@ -112,6 +115,14 @@ static PrevReleasesNotesList parsePreviousReleasesNotes(const QByteArray& json)
     }
 
     return result;
+}
+
+AppUpdateService::AppUpdateService(const modularity::ContextPtr& iocCtx)
+    : Contextable(iocCtx)
+{
+#ifdef MUSE_UPDATE_UNIVERSAL_BUILD
+    m_isUniversalBuild = true;
+#endif
 }
 
 void AppUpdateService::init()
@@ -587,8 +598,10 @@ std::vector<std::string> AppUpdateService::platformFileSuffixes() const
 QJsonObject AppUpdateService::resolveReleaseAsset(const QJsonObject& release) const
 {
     const std::vector<std::string> fileSuffixes = platformFileSuffixes();
-    ISystemInfo::ProductType productType = systemInfo()->productType();
-    ISystemInfo::CpuArchitecture arch = systemInfo()->cpuArchitecture();
+
+    //! NOTE: A universal build has no single architecture
+    const ISystemInfo::CpuArchitecture arch = m_isUniversalBuild ? ISystemInfo::CpuArchitecture::Unknown
+                                              : systemInfo()->cpuArchitecture();
 
     QJsonArray assets = release.value("assets").toArray();
     for (const QJsonValue& asset : release.value("assetsNew").toArray()) {
@@ -606,13 +619,9 @@ QJsonObject AppUpdateService::resolveReleaseAsset(const QJsonObject& release) co
                 continue;
             }
 
-            if (productType == ISystemInfo::ProductType::Linux) {
-                if (arch != ISystemInfo::CpuArchitecture::Unknown && arch != assetArch(name)) {
-                    continue;
-                }
+            if (assetArch(name) == arch) {
+                return assetObj;
             }
-
-            return assetObj;
         }
     }
 
