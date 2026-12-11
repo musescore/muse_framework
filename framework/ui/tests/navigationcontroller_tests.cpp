@@ -998,6 +998,83 @@ TEST_F(Ui_NavigationControllerTests, PrevPanelCyclesControlsInSinglePanelExclusi
     delete sect;
 }
 
+TEST_F(Ui_NavigationControllerTests, NextPanelCyclesControlsInSingleVerticalPanelExclusiveSection)
+{
+    //! CASE A dialog has a single vertical list: Tab and Shift+Tab move through it
+
+    //! [GIVEN] An exclusive section with one vertical panel of 3 controls in one column
+    Section* sect = make_directed_section(1, 3, NavigationPanel::Vertical);
+    for (size_t i = 0; i < 3; ++i) {
+        sect->panels[0]->controls[i]->control->setRow(static_cast<int>(i));
+        sect->panels[0]->controls[i]->control->setColumn(0);
+    }
+    sect->section->setType(NavigationSection::QmlType::Exclusive);
+    m_controller->reg(sect->section);
+
+    //! [GIVEN] Second control is active
+    sect->panels[0]->controls[1]->control->requestActive();
+
+    //! [WHEN] Tab
+    m_dispatcher->dispatch(NEXT_PANEL_COMMAND);
+
+    //! [THEN] Third control becomes active
+    EXPECT_EQ(m_controller->activeControl(), sect->panels[0]->controls[2]->control);
+
+    //! [WHEN] Tab again
+    m_dispatcher->dispatch(NEXT_PANEL_COMMAND);
+
+    //! [THEN] Wraps to the first control
+    EXPECT_EQ(m_controller->activeControl(), sect->panels[0]->controls[0]->control);
+
+    //! [WHEN] Shift+Tab
+    m_dispatcher->dispatch(PREV_PANEL_COMMAND);
+
+    //! [THEN] Wraps back to the last control
+    EXPECT_EQ(m_controller->activeControl(), sect->panels[0]->controls[2]->control);
+
+    delete sect;
+}
+
+TEST_F(Ui_NavigationControllerTests, NextPanelCyclesControlsInSingleGridPanelExclusiveSection)
+{
+    //! CASE A dialog has a single grid: Tab and Shift+Tab move row by row
+
+    //! [GIVEN] An exclusive section with one panel in both directions, a grid of 2 rows of 2 controls
+    Section* sect = make_directed_section(1, 4, NavigationPanel::Both);
+    for (size_t i = 0; i < 4; ++i) {
+        sect->panels[0]->controls[i]->control->setRow(static_cast<int>(i / 2));
+        sect->panels[0]->controls[i]->control->setColumn(static_cast<int>(i % 2));
+    }
+    sect->section->setType(NavigationSection::QmlType::Exclusive);
+    m_controller->reg(sect->section);
+
+    //! [GIVEN] The last control of the first row is active
+    sect->panels[0]->controls[1]->control->requestActive();
+
+    //! [WHEN] Tab
+    m_dispatcher->dispatch(NEXT_PANEL_COMMAND);
+
+    //! [THEN] The first control of the second row becomes active
+    EXPECT_EQ(m_controller->activeControl(), sect->panels[0]->controls[2]->control);
+
+    //! [WHEN] Shift+Tab
+    m_dispatcher->dispatch(PREV_PANEL_COMMAND);
+
+    //! [THEN] The last control of the first row becomes active again
+    EXPECT_EQ(m_controller->activeControl(), sect->panels[0]->controls[1]->control);
+
+    //! [GIVEN] The last control of the grid is active
+    sect->panels[0]->controls[3]->control->requestActive();
+
+    //! [WHEN] Tab
+    m_dispatcher->dispatch(NEXT_PANEL_COMMAND);
+
+    //! [THEN] Wraps to the first control
+    EXPECT_EQ(m_controller->activeControl(), sect->panels[0]->controls[0]->control);
+
+    delete sect;
+}
+
 TEST_F(Ui_NavigationControllerTests, NextSectionGoesToPrioritySection)
 {
     //! CASE A priority section is activated by the next F6, wherever the navigation is
