@@ -41,6 +41,7 @@ public:
     MOCK_METHOD(io::path_t, userAppDataPath, (), (const, override));
     MOCK_METHOD(io::path_t, userBackupPath, (), (const, override));
     MOCK_METHOD(io::path_t, userDataPath, (), (const, override));
+    MOCK_METHOD(io::path_t, userDataDir, (), (const, override));
     MOCK_METHOD(io::path_t, homePath, (), (const, override));
     MOCK_METHOD(io::path_t, downloadsPath, (), (const, override));
     MOCK_METHOD(io::path_t, documentsPath, (), (const, override));

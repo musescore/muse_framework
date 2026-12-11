@@ -27,6 +27,8 @@
 #include <QQuickPaintedItem>
 
 #include "global/types/version.h"
+#include "global/modularity/ioc.h"
+#include "global/iglobalconfiguration.h"
 #include "uitypes.h"
 
 namespace muse::ui {
@@ -34,6 +36,8 @@ class GraphicsProblemsDetectorLogDest;
 class GraphicsTestObject;
 class GraphicsApiProvider
 {
+    GlobalInject<IGlobalConfiguration> globalConfiguration;
+
 public:
 
     GraphicsApiProvider(const Version& appVersion);

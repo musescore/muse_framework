@@ -25,7 +25,6 @@
 #include <QQuickWindow>
 #include <QSGRendererInterface>
 
-#include "global/internal/globalconfiguration.h"
 #include "global/logger.h"
 
 #include "log.h"
@@ -192,8 +191,7 @@ QString GraphicsApiProvider::apiName(GraphicsApi api)
 
 QString GraphicsApiProvider::dataFilePath() const
 {
-    GlobalConfiguration conf;
-    return conf.userAppDataPath().toQString() + "/required_graphicsapi.dat";
+    return globalConfiguration()->userAppDataPath().toQString() + "/required_graphicsapi.dat";
 }
 
 GraphicsApiProvider::Data GraphicsApiProvider::readData() const
