@@ -25,6 +25,7 @@
 #include <QColorDialog>
 #include <QDialog>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QMetaProperty>
 #include <QMetaType>
@@ -435,15 +436,35 @@ async::Promise<io::path_t> Interactive::selectSavingFile(const std::string& titl
 
 #else
 
-    UriQuery q
-        = makeSelectFileQuery(FileDialogMode::SaveFile, title, dir, filter, !confirmOverwrite ? QFileDialog::DontConfirmOverwrite : 0);
+    UriQuery q = makeSelectFileQuery(FileDialogMode::SaveFile, title, dir, filter, QFileDialog::DontConfirmOverwrite);
 
     async::Promise<Val> promise = openAsync(q);
 
-    return async::make_promise<io::path_t>([promise, this](auto resolve, auto reject) {
+    return async::make_promise<io::path_t>([=, this](auto resolve, auto reject) {
         async::Promise<Val> mut = promise;
-        mut.onResolve(this, [resolve](const Val& val) {
-            (void)resolve(QUrl::fromUserInput(val.toQString()).toLocalFile());
+        mut.onResolve(this, [=, this](const Val& val) {
+            const QString path = QUrl::fromUserInput(val.toQString()).toLocalFile();
+            if (!confirmOverwrite || !QFileInfo::exists(path)) {
+                (void)resolve(path);
+                return;
+            }
+
+            question(muse::qtrc("global", "“%1” already exists").arg(QFileInfo(path).fileName()).toStdString(),
+                     Text(muse::trc("global", "Do you want to replace it?")),
+                     buttonDataList({ Button::No, Button::Yes }), int(Button::No))
+            .onResolve(this, [=, this](const Result& res) {
+                if (res.isButton(Button::Yes)) {
+                    (void)resolve(path);
+                    return;
+                }
+
+                selectSavingFile(title, path, filter, confirmOverwrite)
+                .onResolve(this, [resolve](const io::path_t& newPath) {
+                    (void)resolve(newPath);
+                }).onReject(this, [reject](int code, const std::string& err) {
+                    (void)reject(code, err);
+                });
+            });
         }).onReject(this, [resolve, reject](int code, const std::string& err) {
             (void)reject(code, err);
         });
@@ -1359,15 +1380,23 @@ io::path_t Interactive::selectSavingFileSync(const std::string& title, const io:
     return result;
 #else
 
-    UriQuery q
-        = makeSelectFileQuery(FileDialogMode::SaveFile, title, dir, filter, !confirmOverwrite ? QFileDialog::DontConfirmOverwrite : 0);
+    UriQuery q = makeSelectFileQuery(FileDialogMode::SaveFile, title, dir, filter, QFileDialog::DontConfirmOverwrite);
 
     RetVal<Val> rv = openSync(q);
     if (!rv.ret) {
         return io::path_t();
     }
 
-    return QUrl::fromUserInput(rv.val.toQString()).toLocalFile();
+    const QString path = QUrl::fromUserInput(rv.val.toQString()).toLocalFile();
+    if (!confirmOverwrite || !QFileInfo::exists(path)) {
+        return path;
+    }
+
+    const Result res = questionSync(muse::qtrc("global", "“%1” already exists").arg(QFileInfo(path).fileName()).toStdString(),
+                                    Text(muse::trc("global", "Do you want to replace it?")),
+                                    buttonDataList({ Button::No, Button::Yes }), int(Button::No));
+
+    return res.isButton(Button::Yes) ? io::path_t(path) : selectSavingFileSync(title, path, filter, confirmOverwrite);
 #endif
 }
 
