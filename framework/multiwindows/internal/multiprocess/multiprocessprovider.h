@@ -31,6 +31,7 @@
 #include "ipc/ipclock.h"
 
 #include "modularity/ioc.h"
+#include "global/iglobalconfiguration.h"
 #include "rcommand/icommanddispatcher.h"
 #include "async/asyncable.h"
 #include "async/notification.h"
@@ -41,6 +42,8 @@
 namespace muse::mi {
 class MultiProcessProvider : public IMultiWindowsProvider, public IMultiProcessProvider, public Contextable, public async::Asyncable
 {
+    GlobalInject<IGlobalConfiguration> globalConfiguration;
+
     ContextInject<rcommand::ICommandDispatcher> commandDispatcher = { this };
     ContextInject<IInteractive> interactive = { this };
     ContextInject<muse::ui::IMainWindow> mainWindow = { this };

@@ -78,6 +78,9 @@ public:
     //! Like: user/documents/MuseScore
     virtual io::path_t userDataPath() const = 0;
 
+    //! NOTE The dir that replaces the default user data locations, empty if not set
+    virtual io::path_t userDataDir() const = 0;
+
     //! NOTE System paths
     virtual io::path_t homePath() const = 0;
     virtual io::path_t downloadsPath() const = 0;

@@ -40,11 +40,13 @@
 
 using ::testing::_;
 using ::testing::AnyNumber;
+using ::testing::DoAll;
 using ::testing::ElementsAre;
 using ::testing::Matcher;
 using ::testing::NiceMock;
 using ::testing::Return;
 using ::testing::ReturnRef;
+using ::testing::SaveArg;
 
 using namespace muse;
 using namespace muse::audioplugins;
@@ -669,6 +671,36 @@ TEST_F(AudioPlugins_RegisterAudioPluginsScenarioTest, FailedValidationRecordsErr
 
     // [WHEN] Register the new plugin with validation enabled
     EXPECT_TRUE(m_scenario->registerNewPlugins(paths, /*validate*/ true));
+}
+
+TEST_F(AudioPlugins_RegisterAudioPluginsScenarioTest, ValidationProcessGetsUserDataDir)
+{
+    // [GIVEN] The app keeps its user data in a custom dir
+    const path_t userDataDir = "/some/portable/data";
+    ON_CALL(*m_globalConfiguration, userDataDir())
+    .WillByDefault(Return(userDataDir));
+
+    // [GIVEN] A new plugin
+    path_t pluginPath = "/some/test/path/to/plugin/AAA.vst3";
+    paths_t paths { pluginPath };
+
+    ON_CALL(*m_knownPlugins, load())
+    .WillByDefault(Return(make_ok()));
+    ON_CALL(*m_knownPlugins, registerPlugins(_))
+    .WillByDefault(Return(make_ok()));
+
+    std::vector<std::string> args;
+    EXPECT_CALL(*m_process, execute(m_appPath, _, _, _))
+    .WillOnce(DoAll(SaveArg<1>(&args), Return(-1)));
+
+    // [WHEN] Register the new plugin with validation enabled
+    m_scenario->registerNewPlugins(paths, /*validate*/ true);
+
+    // [THEN] The validation process uses the same user data dir
+    auto it = std::find(args.begin(), args.end(), "--user-data-dir");
+    ASSERT_NE(it, args.end());
+    ASSERT_NE(std::next(it), args.end());
+    EXPECT_EQ(*std::next(it), userDataDir.toStdString());
 }
 
 TEST_F(AudioPlugins_RegisterAudioPluginsScenarioTest, MarkCrashedPluginsAsBroken)

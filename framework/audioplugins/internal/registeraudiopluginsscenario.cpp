@@ -399,6 +399,11 @@ void RegisterAudioPluginsScenario::processPluginsRegistration(const io::paths_t&
             std::vector<std::string> args { "--register-audio-plugin", pluginPathStr, "--register-audio-plugin-out",
                                             resultFile.toStdString() };
 
+            const io::path_t userDataDir = globalConfiguration()->userDataDir();
+            if (!userDataDir.empty()) {
+                args.insert(args.end(), { "--user-data-dir", userDataDir.toStdString() });
+            }
+
             const std::string serverUrl = MUSE_MODULE_AUDIOPLUGINS_CRASHREPORT_URL;
             if (!serverUrl.empty()) {
                 const std::string dumpsDir = (globalConfiguration()->userAppDataPath() + "/logs/dumps-plugin-validation").toStdString();

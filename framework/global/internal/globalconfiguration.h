@@ -53,6 +53,7 @@ public:
     io::path_t userAppDataPath() const override;
     io::path_t userBackupPath() const override;
     io::path_t userDataPath() const override;
+    io::path_t userDataDir() const override;
 
     io::path_t homePath() const override;
     io::path_t downloadsPath() const override;

@@ -262,12 +262,18 @@ bool MultiProcessProvider::openNewWindow(const QStringList& args)
 
     QList<ipc::ID> currentApps = m_ipcChannel->instances();
 
+    QStringList appArgs = args;
+    const io::path_t userDataDir = globalConfiguration()->userDataDir();
+    if (!userDataDir.empty()) {
+        appArgs << "--user-data-dir" << userDataDir.toQString();
+    }
+
     QString appPath = QCoreApplication::applicationFilePath();
-    bool ok = QProcess::startDetached(appPath, args);
+    bool ok = QProcess::startDetached(appPath, appArgs);
     if (ok) {
-        LOGI() << "success start: " << appPath << ", args: " << args;
+        LOGI() << "success start: " << appPath << ", args: " << appArgs;
     } else {
-        LOGE() << "failed start: " << appPath << ", args: " << args;
+        LOGE() << "failed start: " << appPath << ", args: " << appArgs;
         return ok;
     }
 
