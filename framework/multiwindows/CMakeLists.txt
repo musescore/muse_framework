@@ -32,6 +32,8 @@ target_sources(muse_multiwindows PRIVATE
     multiwindowscommands.h
 
     internal/singleinstance.cpp
+    internal/argsforlog.cpp
+    internal/argsforlog.h
     internal/multiwindowscommandscontroller.cpp
     internal/multiwindowscommandscontroller.h
     internal/multiwindowscommandsregister.cpp

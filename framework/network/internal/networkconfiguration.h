@@ -43,6 +43,9 @@ public:
 
     RequestHeaders defaultHeaders(const std::string& userAgentName = {}) const override;
 
+    std::vector<std::string> trustedHosts() const override;
+    std::string trustedHostsUrl() const override;
+
     bool isOffline() const override;
     void setOffline(bool offline) override;
 
@@ -50,6 +53,7 @@ private:
     QString makeUserAgent(const std::string& tplName) const;
 
     Config m_userAgentConfig;
+    Config m_trustedHostsConfig;
     bool m_offline = false;
 };
 }

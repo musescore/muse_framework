@@ -31,6 +31,7 @@
 
 #include "rcommand/commandtypes.h"
 #include "multiwindowscommands.h"
+#include "../argsforlog.h"
 
 #include "log.h"
 
@@ -271,9 +272,9 @@ bool MultiProcessProvider::openNewWindow(const QStringList& args)
     QString appPath = QCoreApplication::applicationFilePath();
     bool ok = QProcess::startDetached(appPath, appArgs);
     if (ok) {
-        LOGI() << "success start: " << appPath << ", args: " << appArgs;
+        LOGI() << "success start: " << appPath << ", args: " << argsForLog(appArgs);
     } else {
-        LOGE() << "failed start: " << appPath << ", args: " << appArgs;
+        LOGE() << "failed start: " << appPath << ", args: " << argsForLog(appArgs);
         return ok;
     }
 

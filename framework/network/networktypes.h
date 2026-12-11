@@ -34,6 +34,8 @@ struct RequestHeaders
     QMap<QNetworkRequest::KnownHeaders, QVariant> knownHeaders;
     QMap<QByteArray, QByteArray> rawHeaders;
 
+    QMap<QNetworkRequest::Attribute, QVariant> attributes;
+
     bool isEmpty() const
     {
         return knownHeaders.isEmpty() && rawHeaders.isEmpty();
