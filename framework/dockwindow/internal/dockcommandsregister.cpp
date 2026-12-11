@@ -29,43 +29,47 @@ using namespace muse;
 using namespace muse::rcommand;
 using namespace muse::dock;
 
-static const std::vector<CommandInfo> s_commandInfos = {
-    CommandInfo {
-        DOCK_SET_OPEN_COMMAND,
-        TranslatableString("dock", "Set Open"),
-        TranslatableString("dock", "Dock: Set Open"),
-        InputSchema({
-            { "dock_name", Arg(DataType::String, u"Dock name") },
-            { "open", Arg(DataType::Bool, u"Open") }
-        }),
-        Decoration(),
-        Availability::Internal
-    },
-    CommandInfo {
-        DOCK_TOGGLE_COMMAND,
-        TranslatableString("dock", "Toggle dock"),
-        TranslatableString("dock", "Dock: Toggle dock"),
-        InputSchema({ { "dock_name", Arg(DataType::String, u"Dock name") } }),
-        Decoration(),
-        Availability::Internal
-    },
-    CommandInfo {
-        DOCK_TOGGLE_FLOATING_COMMAND,
-        TranslatableString("dock", "Toggle dock floating"),
-        TranslatableString("dock", "Dock: Toggle dock floating"),
-        InputSchema({ { "dock_name", Arg(DataType::String, u"Dock name") } }),
-        Decoration(),
-        Availability::Internal
-    },
-    CommandInfo {
-        DOCK_RESTORE_DEFAULT_LAYOUT_COMMAND,
-        TranslatableString("dock", "Restore the &default layout"),
-        TranslatableString("dock", "Restore the default layout"),
-        InputSchema(),
-        Decoration(),
-        Availability::All
-    }
-};
+static const std::vector<CommandInfo>& s_commandInfos()
+{
+    static const std::vector<CommandInfo> infos = {
+        CommandInfo {
+            DOCK_SET_OPEN_COMMAND,
+            TranslatableString("dock", "Set Open"),
+            TranslatableString("dock", "Dock: Set Open"),
+            InputSchema({
+                { "dock_name", Arg(DataType::String, u"Dock name") },
+                { "open", Arg(DataType::Bool, u"Open") }
+            }),
+            Decoration(),
+            Availability::Internal
+        },
+        CommandInfo {
+            DOCK_TOGGLE_COMMAND,
+            TranslatableString("dock", "Toggle dock"),
+            TranslatableString("dock", "Dock: Toggle dock"),
+            InputSchema({ { "dock_name", Arg(DataType::String, u"Dock name") } }),
+            Decoration(),
+            Availability::Internal
+        },
+        CommandInfo {
+            DOCK_TOGGLE_FLOATING_COMMAND,
+            TranslatableString("dock", "Toggle dock floating"),
+            TranslatableString("dock", "Dock: Toggle dock floating"),
+            InputSchema({ { "dock_name", Arg(DataType::String, u"Dock name") } }),
+            Decoration(),
+            Availability::Internal
+        },
+        CommandInfo {
+            DOCK_RESTORE_DEFAULT_LAYOUT_COMMAND,
+            TranslatableString("dock", "Restore the &default layout"),
+            TranslatableString("dock", "Restore the default layout"),
+            InputSchema(),
+            Decoration(),
+            Availability::All
+        }
+    };
+    return infos;
+}
 
 std::string DockCommandsRegister::moduleName() const
 {
@@ -76,8 +80,8 @@ const std::vector<muse::rcommand::Command>& DockCommandsRegister::commandList() 
 {
     static std::vector<muse::rcommand::Command> commands;
     if (commands.empty()) {
-        commands.reserve(s_commandInfos.size());
-        for (const auto& info : s_commandInfos) {
+        commands.reserve(s_commandInfos().size());
+        for (const auto& info : s_commandInfos()) {
             commands.push_back(info.command);
         }
     }
@@ -86,5 +90,5 @@ const std::vector<muse::rcommand::Command>& DockCommandsRegister::commandList() 
 
 const std::vector<CommandInfo>& DockCommandsRegister::commandInfoList() const
 {
-    return s_commandInfos;
+    return s_commandInfos();
 }

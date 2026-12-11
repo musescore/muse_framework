@@ -28,16 +28,20 @@ using namespace muse;
 using namespace muse::rcommand;
 using namespace muse::extensions;
 
-static const std::vector<CommandInfo> s_commandInfos = {
-    CommandInfo{
-        OPEN_APIDUMP_COMMAND,
-        TranslatableString("extensions", "Show API dump"),
-        TranslatableString("extensions", "Show API dump"),
-        InputSchema(),
-        Decoration(),
-        Availability::Internal
-    },
-};
+static const std::vector<CommandInfo>& s_commandInfos()
+{
+    static const std::vector<CommandInfo> infos = {
+        CommandInfo{
+            OPEN_APIDUMP_COMMAND,
+            TranslatableString("extensions", "Show API dump"),
+            TranslatableString("extensions", "Show API dump"),
+            InputSchema(),
+            Decoration(),
+            Availability::Internal
+        },
+    };
+    return infos;
+}
 
 std::string ExtensionsCommandsRegister::moduleName() const
 {
@@ -60,8 +64,8 @@ void ExtensionsCommandsRegister::reload()
 
     const auto manifests = extensionsRegister()->manifestList();
 
-    m_commandInfos.reserve(manifests.size() + s_commandInfos.size());
-    m_commandInfos.insert(m_commandInfos.end(), s_commandInfos.begin(), s_commandInfos.end());
+    m_commandInfos.reserve(manifests.size() + s_commandInfos().size());
+    m_commandInfos.insert(m_commandInfos.end(), s_commandInfos().begin(), s_commandInfos().end());
 
     for (const auto& manifest : manifests) {
         for (const auto& action : manifest.actions) {

@@ -28,16 +28,20 @@ using namespace muse;
 using namespace muse::rcommand;
 using namespace muse::mi;
 
-static const std::vector<CommandInfo> s_commandInfos = {
-    CommandInfo{
-        MULTIWINDOWS_DEV_SHOW_INFO_COMMAND,
-        TranslatableString("multiwindows", "Multiinstances"),
-        TranslatableString("multiwindows", "Show multiwindows info"),
-        InputSchema(),
-        Decoration(),
-        Availability::Internal
-    },
-};
+static const std::vector<CommandInfo>& s_commandInfos()
+{
+    static const std::vector<CommandInfo> infos = {
+        CommandInfo{
+            MULTIWINDOWS_DEV_SHOW_INFO_COMMAND,
+            TranslatableString("multiwindows", "Multiinstances"),
+            TranslatableString("multiwindows", "Show multiwindows info"),
+            InputSchema(),
+            Decoration(),
+            Availability::Internal
+        },
+    };
+    return infos;
+}
 
 std::string MultiWindowsCommandsRegister::moduleName() const
 {
@@ -48,8 +52,8 @@ const std::vector<muse::rcommand::Command>& MultiWindowsCommandsRegister::comman
 {
     static std::vector<muse::rcommand::Command> commands;
     if (commands.empty()) {
-        commands.reserve(s_commandInfos.size());
-        for (const auto& info : s_commandInfos) {
+        commands.reserve(s_commandInfos().size());
+        for (const auto& info : s_commandInfos()) {
             commands.push_back(info.command);
         }
     }
@@ -58,5 +62,5 @@ const std::vector<muse::rcommand::Command>& MultiWindowsCommandsRegister::comman
 
 const std::vector<CommandInfo>& MultiWindowsCommandsRegister::commandInfoList() const
 {
-    return s_commandInfos;
+    return s_commandInfos();
 }

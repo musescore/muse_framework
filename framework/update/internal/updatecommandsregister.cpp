@@ -28,16 +28,20 @@ using namespace muse;
 using namespace muse::rcommand;
 using namespace muse::update;
 
-static const std::vector<CommandInfo> s_commandInfos = {
-    CommandInfo{
-        UPDATE_CHECK_COMMAND,
-        TranslatableString("update", "Check for update"),
-        TranslatableString("update", "Check for update"),
-        InputSchema(),
-        Decoration(),
-        Availability::All
-    },
-};
+static const std::vector<CommandInfo>& s_commandInfos()
+{
+    static const std::vector<CommandInfo> infos = {
+        CommandInfo{
+            UPDATE_CHECK_COMMAND,
+            TranslatableString("update", "Check for update"),
+            TranslatableString("update", "Check for update"),
+            InputSchema(),
+            Decoration(),
+            Availability::All
+        },
+    };
+    return infos;
+}
 
 std::string UpdateCommandsRegister::moduleName() const
 {
@@ -48,8 +52,8 @@ const std::vector<muse::rcommand::Command>& UpdateCommandsRegister::commandList(
 {
     static std::vector<muse::rcommand::Command> commands;
     if (commands.empty()) {
-        commands.reserve(s_commandInfos.size());
-        for (const auto& info : s_commandInfos) {
+        commands.reserve(s_commandInfos().size());
+        for (const auto& info : s_commandInfos()) {
             commands.push_back(info.command);
         }
     }
@@ -58,5 +62,5 @@ const std::vector<muse::rcommand::Command>& UpdateCommandsRegister::commandList(
 
 const std::vector<CommandInfo>& UpdateCommandsRegister::commandInfoList() const
 {
-    return s_commandInfos;
+    return s_commandInfos();
 }
