@@ -19,11 +19,14 @@
 
 #include "rcommandmodule.h"
 
-#include "interactive/iinteractiveuriregister.h"
-
 #include "internal/commandsregister.h"
 #include "internal/commandsstate.h"
 #include "internal/commanddispatcher.h"
+
+#include "muse_framework_config.h"
+#ifdef MUSE_MODULE_RCOMMAND_UI
+#include "interactive/iinteractiveuriregister.h"
+#endif
 
 using namespace muse;
 using namespace muse::rcommand;
@@ -42,10 +45,12 @@ void RCommandModule::registerExports()
 
 void RCommandModule::resolveImports()
 {
+#ifdef MUSE_MODULE_RCOMMAND_UI
     auto ir = globalIoc()->resolve<muse::interactive::IInteractiveUriRegister>(mname);
     if (ir) {
         ir->registerQmlUri(Uri("muse://diagnostics/rcommand/list"), "Muse.RCommand", "CommandListDialog");
     }
+#endif
 }
 
 modularity::IContextSetup* RCommandModule::newContext(const muse::modularity::ContextPtr& ctx) const
