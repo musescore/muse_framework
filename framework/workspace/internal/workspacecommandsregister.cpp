@@ -28,34 +28,38 @@ using namespace muse;
 using namespace muse::rcommand;
 using namespace muse::workspace;
 
-static const std::vector<CommandInfo> s_commandInfos = {
-    CommandInfo{
-        WORKSPACE_SELECT_COMMAND,
-        TranslatableString("workspace", "Select workspace"),
-        TranslatableString("workspace", "Select workspace"),
-        InputSchema({
-            { "name", Arg(DataType::String, u"Workspace name") }
-        }),
-        Decoration(),
-        Availability::Internal
-    },
-    CommandInfo{
-        WORKSPACES_CONFIGURE_COMMAND,
-        TranslatableString("workspace", "Edit workspaces…"),
-        TranslatableString("workspace", "Edit workspaces"),
-        InputSchema(),
-        Decoration(ui::IconCode::Code::EDIT),
-        Availability::All
-    },
-    CommandInfo{
-        WORKSPACE_CREATE_COMMAND,
-        TranslatableString("workspace", "Create new workspace"),
-        TranslatableString("workspace", "Create new workspace"),
-        InputSchema(),
-        Decoration(ui::IconCode::Code::PLUS),
-        Availability::All
-    },
-};
+static const std::vector<CommandInfo>& s_commandInfos()
+{
+    static const std::vector<CommandInfo> infos = {
+        CommandInfo{
+            WORKSPACE_SELECT_COMMAND,
+            TranslatableString("workspace", "Select workspace"),
+            TranslatableString("workspace", "Select workspace"),
+            InputSchema({
+                { "name", Arg(DataType::String, u"Workspace name") }
+            }),
+            Decoration(),
+            Availability::Internal
+        },
+        CommandInfo{
+            WORKSPACES_CONFIGURE_COMMAND,
+            TranslatableString("workspace", "Edit workspaces…"),
+            TranslatableString("workspace", "Edit workspaces"),
+            InputSchema(),
+            Decoration(ui::IconCode::Code::EDIT),
+            Availability::All
+        },
+        CommandInfo{
+            WORKSPACE_CREATE_COMMAND,
+            TranslatableString("workspace", "Create new workspace"),
+            TranslatableString("workspace", "Create new workspace"),
+            InputSchema(),
+            Decoration(ui::IconCode::Code::PLUS),
+            Availability::All
+        },
+    };
+    return infos;
+}
 
 std::string WorkspaceCommandsRegister::moduleName() const
 {
@@ -66,8 +70,8 @@ const std::vector<muse::rcommand::Command>& WorkspaceCommandsRegister::commandLi
 {
     static std::vector<muse::rcommand::Command> commands;
     if (commands.empty()) {
-        commands.reserve(s_commandInfos.size());
-        for (const auto& info : s_commandInfos) {
+        commands.reserve(s_commandInfos().size());
+        for (const auto& info : s_commandInfos()) {
             commands.push_back(info.command);
         }
     }
@@ -76,5 +80,5 @@ const std::vector<muse::rcommand::Command>& WorkspaceCommandsRegister::commandLi
 
 const std::vector<CommandInfo>& WorkspaceCommandsRegister::commandInfoList() const
 {
-    return s_commandInfos;
+    return s_commandInfos();
 }
