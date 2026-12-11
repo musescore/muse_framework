@@ -264,6 +264,19 @@ QNetworkRequest NetworkManager::prepareRequest(const QUrl& url, const RequestHea
         request.setRawHeader(it.key(), it.value());
     }
 
+    for (auto it = headers.attributes.cbegin(); it != headers.attributes.cend(); ++it) {
+        //! NOTE Nothing here answers redirectAllowed(), so with this policy the reply would never finish.
+        //! Redirects are not followed then: the caller wanted to check each of them
+        if (it.key() == QNetworkRequest::RedirectPolicyAttribute
+            && it.value().toInt() == QNetworkRequest::UserVerifiedRedirectPolicy) {
+            LOGE() << "UserVerifiedRedirectPolicy is not supported, redirects are not followed";
+            request.setAttribute(it.key(), QNetworkRequest::ManualRedirectPolicy);
+            continue;
+        }
+
+        request.setAttribute(it.key(), it.value());
+    }
+
     return request;
 }
 
