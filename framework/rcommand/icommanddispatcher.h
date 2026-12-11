@@ -107,32 +107,74 @@ public:
     }
 
     template<TypedCommand C>
+    requires NoOutput<C> && HasInput<C>
     void onRequest(Commandable* client, std::function<Ret(const C&)> callback)
     {
         onRequest(client, C::id, CallBack([callback](const Request& request) {
             C command;
-            if constexpr (HasInput<C>) {
-                ConvertParamsResult res = fromInputParams(request.params, command);
-                if (!res) {
-                    return make_response(request, res.ret);
-                }
+            ConvertParamsResult res = fromInputParams(request.params, command);
+            if (!res) {
+                return make_response(request, res.ret);
             }
             return make_response(request, callback(command));
         }));
     }
 
-    template<HasOutput C>
+    template<TypedCommand C>
+    requires NoOutput<C> && HasInput<C>
+    void onRequest(Commandable* client, std::function<async::Promise<Ret>(const C&)> callback)
+    {
+        onRequest(client, C::id, AsyncCallBack([callback](const Request& request, const OnResponse& onResponse) {
+            C command;
+            ConvertParamsResult res = fromInputParams(request.params, command);
+            if (!res) {
+                onResponse(make_response(request, res.ret));
+                return;
+            }
+
+            answerWhenResolved(request, callback(command), onResponse);
+        }));
+    }
+
+    template<TypedCommand C>
+    requires NoOutput<C> && NoInput<C>
+    void onRequest(Commandable* client, std::function<Ret()> callback)
+    {
+        onRequest(client, C::id, CallBack([callback](const Request& request) {
+            return make_response(request, callback());
+        }));
+    }
+
+    template<TypedCommand C>
+    requires NoOutput<C> && NoInput<C>
+    void onRequest(Commandable* client, std::function<async::Promise<Ret>()> callback)
+    {
+        onRequest(client, C::id, AsyncCallBack([callback](const Request& request, const OnResponse& onResponse) {
+            answerWhenResolved(request, callback(), onResponse);
+        }));
+    }
+
+    template<TypedCommand C>
+    requires HasOutput<C> && HasInput<C>
     void onRequest(Commandable* client, std::function<RetVal<typename C::Output>(const C&)> callback)
     {
         onRequest(client, C::id, CallBack([callback](const Request& request) {
             C command;
-            if constexpr (HasInput<C>) {
-                ConvertParamsResult res = fromInputParams(request.params, command);
-                if (!res) {
-                    return make_response(request, res.ret);
-                }
+            ConvertParamsResult res = fromInputParams(request.params, command);
+            if (!res) {
+                return make_response(request, res.ret);
             }
             RetVal<typename C::Output> rv = callback(command);
+            return make_response(request, rv.ret, toOutputParams<C>(rv.val));
+        }));
+    }
+
+    template<TypedCommand C>
+    requires HasOutput<C> && NoInput<C>
+    void onRequest(Commandable* client, std::function<RetVal<typename C::Output>()> callback)
+    {
+        onRequest(client, C::id, CallBack([callback](const Request& request) {
+            RetVal<typename C::Output> rv = callback();
             return make_response(request, rv.ret, toOutputParams<C>(rv.val));
         }));
     }
@@ -144,6 +186,12 @@ private:
         retPromise.onResolve(nullptr, [request, onResponse](const Ret& ret) {
             onResponse(make_response(request, ret));
         });
+
+        if (retPromise.hasReject()) {
+            retPromise.onReject(nullptr, [request, onResponse](int e, const std::string& text) {
+                onResponse(make_response(request, muse::make_ret(e, text)));
+            });
+        }
     }
 };
 }

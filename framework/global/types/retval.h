@@ -29,8 +29,8 @@
 namespace muse {
 template<typename T>
 struct RetVal {
-    Ret ret;
-    T val;
+    Ret ret = {};
+    T val = {};
 
     RetVal() = default;
     RetVal(const Ret& r)
@@ -67,9 +67,9 @@ struct RetVal {
 
 template<typename T1, typename T2>
 struct RetVal2 {
-    Ret ret;
-    T1 val1;
-    T2 val2;
+    Ret ret = {};
+    T1 val1 = {};
+    T2 val2 = {};
 
     static RetVal2<T1, T2> make_ok(const T1& v1, const T2& v2)
     {
@@ -98,9 +98,9 @@ struct RetVal2 {
 
 template<typename T>
 struct RetValCh {
-    Ret ret;
-    T val;
-    async::Channel<T> ch;
+    Ret ret = {};
+    T val = {};
+    async::Channel<T> ch = {};
     RetValCh() = default;
     RetValCh(const Ret& r)
         : ret(r) {}
@@ -108,22 +108,22 @@ struct RetValCh {
 
 template<typename T>
 struct RetCh {
-    Ret ret;
-    async::Channel<T> ch;
+    Ret ret = {};
+    async::Channel<T> ch = {};
 };
 
 template<typename T>
 struct ValCh {
-    T val = T();
-    async::Channel<T> ch;
+    T val = {};
+    async::Channel<T> ch = {};
 
     void set(const T& v) { val = v; ch.send(v); }
 };
 
 template<typename T>
 struct ValNt {
-    T val = T();
-    async::Notification notification;
+    T val = {};
+    async::Notification notification = {};
 
     void set(const T& v) { val = v; notification.notify(); }
 };
