@@ -264,6 +264,17 @@ QNetworkRequest NetworkManager::prepareRequest(const QUrl& url, const RequestHea
         request.setRawHeader(it.key(), it.value());
     }
 
+    for (auto it = headers.attributes.cbegin(); it != headers.attributes.cend(); ++it) {
+        //! NOTE Nothing here answers redirectAllowed(), so with this policy the reply would never finish
+        if (it.key() == QNetworkRequest::RedirectPolicyAttribute
+            && it.value().toInt() == QNetworkRequest::UserVerifiedRedirectPolicy) {
+            LOGE() << "UserVerifiedRedirectPolicy is not supported, the default redirect policy is used";
+            continue;
+        }
+
+        request.setAttribute(it.key(), it.value());
+    }
+
     return request;
 }
 
