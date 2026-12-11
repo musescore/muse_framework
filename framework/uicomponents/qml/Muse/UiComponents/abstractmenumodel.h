@@ -21,14 +21,13 @@
  */
 #pragma once
 
-#include <vector>
-
 #include <qqmlintegration.h>
 
 #include <QAbstractListModel>
 
 #include "async/asyncable.h"
 #include "menuitem.h"
+#include "menucommandtypes.h"
 
 #include "modularity/ioc.h"
 #include "rcommand/commandtypes.h"
@@ -46,9 +45,6 @@
 #endif
 
 namespace muse::uicomponents {
-using MenuCommandList = std::vector<rcommand::Command>;
-using MenuCommandGroups = std::vector<MenuCommandList>;
-
 class AbstractMenuModel : public QAbstractListModel, public muse::Contextable, public async::Asyncable
 {
     Q_OBJECT

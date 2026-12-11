@@ -68,6 +68,7 @@ qt_add_qml_module(muse_uicomponents_qml
         internal/tableviewlistcell.h
         itemmultiselectionmodel.cpp
         itemmultiselectionmodel.h
+        menucommandtypes.h
         menuitem.cpp
         menuitem.h
         menuview.cpp
