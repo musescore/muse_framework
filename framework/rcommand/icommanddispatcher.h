@@ -121,6 +121,39 @@ public:
         }));
     }
 
+    template<TypedCommand C>
+    void onRequest(Commandable* client, std::function<async::Promise<Ret>(const C&)> callback)
+    {
+        onRequest(client, C::id, AsyncCallBack([callback](const Request& request, const OnResponse& onResponse) {
+            C command;
+            if constexpr (HasInput<C>) {
+                ConvertParamsResult res = fromInputParams(request.params, command);
+                if (!res) {
+                    onResponse(make_response(request, res.ret));
+                    return;
+                }
+            }
+
+            answerWhenResolved(request, callback(command), onResponse);
+        }));
+    }
+
+    template<TypedCommand C>
+    void onRequest(Commandable* client, std::function<Ret()> callback)
+    {
+        onRequest(client, C::id, CallBack([callback](const Request& request) {
+            return make_response(request, callback());
+        }));
+    }
+
+    template<TypedCommand C>
+    void onRequest(Commandable* client, std::function<async::Promise<Ret>()> callback)
+    {
+        onRequest(client, C::id, AsyncCallBack([callback](const Request& request, const OnResponse& onResponse) {
+            answerWhenResolved(request, callback(), onResponse);
+        }));
+    }
+
     template<HasOutput C>
     void onRequest(Commandable* client, std::function<RetVal<typename C::Output>(const C&)> callback)
     {
@@ -133,6 +166,22 @@ public:
                 }
             }
             RetVal<typename C::Output> rv = callback(command);
+            return make_response(request, rv.ret, toOutputParams<C>(rv.val));
+        }));
+    }
+
+    template<HasOutput C>
+    void onRequest(Commandable* client, std::function<RetVal<typename C::Output>()> callback)
+    {
+        onRequest(client, C::id, CallBack([callback](const Request& request) {
+            C command;
+            if constexpr (HasInput<C>) {
+                ConvertParamsResult res = fromInputParams(request.params, command);
+                if (!res) {
+                    return make_response(request, res.ret);
+                }
+            }
+            RetVal<typename C::Output> rv = callback();
             return make_response(request, rv.ret, toOutputParams<C>(rv.val));
         }));
     }
