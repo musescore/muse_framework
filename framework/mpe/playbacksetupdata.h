@@ -132,7 +132,7 @@ struct PlaybackSetupData
             return false;
         }
 
-        if (id == ID_STRINGS.at(SoundId::Undefined)) {
+        if (id == ID_STRINGS().at(SoundId::Undefined)) {
             return false;
         }
 
@@ -184,13 +184,21 @@ struct PlaybackSetupData
     }
 };
 
-static const PlaybackSetupData GENERIC_SETUP_DATA = {
-    SoundId::Last,
-    SoundCategory::Last,
-    { SoundSubCategory::Last }
-};
+inline const PlaybackSetupData& GENERIC_SETUP_DATA()
+{
+    static const PlaybackSetupData data = {
+        SoundId::Last,
+        SoundCategory::Last,
+        { SoundSubCategory::Last }
+    };
+    return data;
+}
 
-static const String GENERIC_SETUP_DATA_STRING = GENERIC_SETUP_DATA.toString();
+inline const String& GENERIC_SETUP_DATA_STRING()
+{
+    static const String str = GENERIC_SETUP_DATA().toString();
+    return str;
+}
 }
 
 #endif // MUSE_MPE_PLAYBACKSETUPDATA_H
