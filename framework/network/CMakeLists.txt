@@ -29,6 +29,7 @@ target_sources(muse_network PRIVATE
     inetworkmanagercreator.h
     inetworkconfiguration.h
     inetworkinformation.h
+    itrustedhostsservice.h
     offlinenetworkreply.h
 
     internal/networkmanager.cpp
@@ -39,6 +40,8 @@ target_sources(muse_network PRIVATE
     internal/networkconfiguration.h
     internal/networkinformation.cpp
     internal/networkinformation.h
+    internal/trustedhostsservice.cpp
+    internal/trustedhostsservice.h
 )
 
 target_link_libraries(muse_network PUBLIC Qt::Network)

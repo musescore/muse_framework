@@ -29,6 +29,9 @@ class NetworkConfigurationStub : public INetworkConfiguration
 public:
     RequestHeaders defaultHeaders(const std::string& userAgentName = {}) const override;
 
+    std::vector<std::string> trustedHosts() const override;
+    std::string trustedHostsUrl() const override;
+
     bool isOffline() const override;
     void setOffline(bool offline) override;
 

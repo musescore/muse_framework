@@ -28,6 +28,16 @@ RequestHeaders NetworkConfigurationStub::defaultHeaders(const std::string&) cons
     return {};
 }
 
+std::vector<std::string> NetworkConfigurationStub::trustedHosts() const
+{
+    return {};
+}
+
+std::string NetworkConfigurationStub::trustedHostsUrl() const
+{
+    return {};
+}
+
 bool NetworkConfigurationStub::isOffline() const
 {
     return m_offline;

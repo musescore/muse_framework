@@ -29,6 +29,7 @@ using namespace muse::network;
 void NetworkConfiguration::init()
 {
     m_userAgentConfig = ConfigReader::read(":/configs/user_agent.cfg");
+    m_trustedHostsConfig = ConfigReader::read(":/configs/trusted_hosts.cfg");
 }
 
 RequestHeaders NetworkConfiguration::defaultHeaders(const std::string& userAgentName) const
@@ -38,6 +39,24 @@ RequestHeaders NetworkConfiguration::defaultHeaders(const std::string& userAgent
     headers.knownHeaders[QNetworkRequest::UserAgentHeader] = makeUserAgent(userAgentName);
 
     return headers;
+}
+
+std::vector<std::string> NetworkConfiguration::trustedHosts() const
+{
+    const ValList hostList = m_trustedHostsConfig.value("hosts").toList();
+
+    std::vector<std::string> hosts;
+    hosts.reserve(hostList.size());
+    for (const Val& host : hostList) {
+        hosts.push_back(host.toString());
+    }
+
+    return hosts;
+}
+
+std::string NetworkConfiguration::trustedHostsUrl() const
+{
+    return m_trustedHostsConfig.value("hosts_url").toString();
 }
 
 bool NetworkConfiguration::isOffline() const

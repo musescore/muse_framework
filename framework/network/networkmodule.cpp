@@ -25,6 +25,7 @@
 #include "internal/networkmanagercreator.h"
 #include "internal/networkconfiguration.h"
 #include "internal/networkinformation.h"
+#include "internal/trustedhostsservice.h"
 
 #include "global/api/iapiregister.h"
 
@@ -53,6 +54,8 @@ void NetworkModule::registerExports()
     globalIoc()->registerExport<INetworkManagerCreator>(moduleName(), new NetworkManagerCreator());
     globalIoc()->registerExport<INetworkConfiguration>(moduleName(), m_configuration);
     globalIoc()->registerExport<INetworkInformation>(moduleName(), new NetworkInformation());
+    globalIoc()->registerExport<ITrustedHostsService>(moduleName(),
+                                                      std::make_shared<TrustedHostsService>(muse::modularity::globalCtx()));
 }
 
 void NetworkModule::registerApi()
