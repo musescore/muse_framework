@@ -28,7 +28,9 @@
  #include "ui/imainwindow.h"
  #include "rcommand/icommanddispatcher.h"
 
+ #include "types/string.h"
  #include "multiwindowscommands.h"
+ #include "../masksecrets.h"
 
  #include "log.h"
 
@@ -150,7 +152,7 @@ void SingleProcessProvider::activateWindowWithoutProject(const QStringList& args
 
 bool SingleProcessProvider::openNewWindow(const QStringList& args)
 {
-    LOGDA() << args;
+    LOGDA() << maskSecrets(StringList(args).toStdStringList());
 
     application()->setupNewContext(args);
 
