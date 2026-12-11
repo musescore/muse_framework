@@ -29,6 +29,7 @@
  #include "rcommand/icommanddispatcher.h"
 
  #include "multiwindowscommands.h"
+ #include "../argsforlog.h"
 
  #include "log.h"
 
@@ -150,7 +151,7 @@ void SingleProcessProvider::activateWindowWithoutProject(const QStringList& args
 
 bool SingleProcessProvider::openNewWindow(const QStringList& args)
 {
-    LOGDA() << args;
+    LOGDA() << argsForLog(args);
 
     application()->setupNewContext(args);
 

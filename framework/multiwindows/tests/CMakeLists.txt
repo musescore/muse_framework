@@ -23,6 +23,7 @@ set(MODULE_TEST muse_multiwindows_tests)
 set(MODULE_TEST_SRC
     ${CMAKE_CURRENT_LIST_DIR}/mocks/multiwindowsprovidermock.h
     ${CMAKE_CURRENT_LIST_DIR}/environment.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/argsforlog_tests.cpp
 )
 
 set(MODULE_TEST_LINK

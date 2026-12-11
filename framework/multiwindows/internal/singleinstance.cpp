@@ -27,6 +27,7 @@
 
 #include "multiprocess/ipc/ipc.h"
 #include "multiprocess/ipc/ipclock.h"
+#include "argsforlog.h"
 
 #include "log.h"
 
@@ -169,7 +170,7 @@ void SingleInstanceListener::onNewConnection()
             socket->flush();
 
             LOGI() << "received activation from second instance";
-            LOGD() << "args: " << msg.args;
+            LOGD() << "args: " << argsForLog(msg.args);
             channel.send(msg.args);
         });
     };
