@@ -1,6 +1,7 @@
 #pragma once
 
 #include "audioworkgroup.h"
+#include "ftzdazguard.h"
 #include "concurrency/threadutils.h"
 #include "runtime.h"
 #include "concurrentqueue.h"
@@ -52,6 +53,10 @@ public:
                 worker->m_thread = std::make_unique<std::thread>(
                     [this, workerPtr, workerIndex, name] {
                     muse::runtime::setThreadName(name + "_" + std::to_string(workerIndex));
+
+                    // Track tasks (synths, track FX) run here, not on the driver thread, so they need their own guard
+                    FtzDazGuard ftzDazGuard;
+
                     AudioWorkgroupToken workgroupToken;
                     for (;;) {
                         Task task;

@@ -26,6 +26,7 @@
 
 #include "audio/common/audiosanitizer.h"
 #include "audio/common/audioerrors.h"
+#include "audio/common/ftzdazguard.h"
 
 #include "audiocontext.h"
 
@@ -203,6 +204,9 @@ samples_t AudioEngine::fillSilent(float* buffer, samples_t samplesPerChannel)
 
 samples_t AudioEngine::process(float* buffer, samples_t samplesPerChannel)
 {
+    // The driver owns this thread, so turn FTZ/DAZ on only for this call and restore it afterwards
+    FtzDazGuard ftzDazGuard;
+
     m_processing = true;
     DEFER {
         m_processing = false;

@@ -28,6 +28,11 @@ using namespace muse::audio::engine;
 static constexpr volume_dbfs_t MINIMUM_OPERABLE_DBFS_LEVEL = volume_dbfs_t::make(-100.f);
 static constexpr volume_dbfs_t PRESSURE_MINIMAL_VALUABLE_DIFF = volume_dbfs_t::make(2.5f);
 
+//! Peaks below this count as silence. A recursive effect (e.g. a reverb tail) can settle into a tiny
+//! nonzero limit cycle that never decays to exactly 0, which would keep the mixer processing it forever.
+//! -150 dBFS is below the 24-bit noise floor (about -144 dBFS), so nothing that could reach a DAC is dropped.
+static constexpr float SILENCE_THRESHOLD_LINEAR = 3.1622776e-8f; // -150 dBFS
+
 bool SignalNode::isSilent() const
 {
     return m_isSilent;
@@ -65,7 +70,7 @@ void SignalNode::doSelfProcess(float* buffer, samples_t samplesPerChannel)
     m_isSilent = true;
     for (audioch_t ch = 0; ch < channelsCount; ++ch) {
         float peak = m_channelPeaks[ch];
-        if (peak > 0.f) {
+        if (peak > SILENCE_THRESHOLD_LINEAR) {
             m_isSilent = false;
         }
         updateSignalValue(ch, peak);

@@ -44,6 +44,7 @@ target_sources(muse_audio_common PRIVATE
     workmode.cpp
     workmode.h
     alignmentbuffer.h
+    ftzdazguard.h
 
     # Rpc
     rpc/irpcchannel.h
