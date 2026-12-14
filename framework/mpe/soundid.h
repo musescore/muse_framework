@@ -348,6 +348,7 @@ enum class SoundSubCategory
     Agogo,
     Marching,
     Show_Style,
+    FiveLine,
     Opera,
     China,
 
@@ -833,6 +834,7 @@ inline const std::unordered_map<SoundSubCategory, String>& SUBCATEGORY_STRINGS()
         { SoundSubCategory::Agogo, String(u"agogo") },
         { SoundSubCategory::Marching, String(u"marching") },
         { SoundSubCategory::Show_Style, String(u"show_style") },
+        { SoundSubCategory::FiveLine, String(u"five_line") },
         { SoundSubCategory::Opera, String(u"opera") },
         { SoundSubCategory::China, String(u"china") },
 
