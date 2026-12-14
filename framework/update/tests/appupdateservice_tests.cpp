@@ -43,6 +43,7 @@ using ::testing::Return;
 #include "mocks/updateinstallermock.h"
 
 #include "update/internal/appupdateservice.h"
+#include "update/updatemodule.h"
 #include "update/updateerrors.h"
 
 #include "async/processevents.h"
@@ -52,13 +53,25 @@ using namespace muse::update;
 using namespace muse::async;
 using namespace muse::network;
 
+TEST(UpdateModuleTests, ServiceIsAvailableBeforeTheFirstWindowOpens)
+{
+    UpdateModule module;
+    module.registerExports();
+
+    EXPECT_NE(module.globalIoc()->resolve<IAppUpdateService>("update"), nullptr);
+
+    module.globalIoc()->unregister<IAppUpdateService>("update");
+    module.globalIoc()->unregister<IUpdateInstaller>("update");
+    module.globalIoc()->unregister<IUpdateConfiguration>("update");
+}
+
 namespace muse::update {
 class AppUpdateServiceTests : public ::testing::Test, public ::async::Asyncable
 {
 public:
     void SetUp() override
     {
-        m_service = new AppUpdateService(muse::modularity::globalCtx());
+        m_service = new AppUpdateService();
         m_service->m_isUniversalBuild = false;
 
         m_configuration = std::make_shared<NiceMock<UpdateConfigurationMock> >();

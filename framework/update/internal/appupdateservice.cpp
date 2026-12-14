@@ -117,8 +117,7 @@ static PrevReleasesNotesList parsePreviousReleasesNotes(const QByteArray& json)
     return result;
 }
 
-AppUpdateService::AppUpdateService(const modularity::ContextPtr& iocCtx)
-    : Contextable(iocCtx)
+AppUpdateService::AppUpdateService()
 {
 #ifdef MUSE_UPDATE_UNIVERSAL_BUILD
     m_isUniversalBuild = true;

@@ -41,6 +41,7 @@ std::string UpdateModule::moduleName() const
 void UpdateModule::registerExports()
 {
     globalIoc()->registerExport<IUpdateConfiguration>(mname, new UpdateConfigurationStub());
+    globalIoc()->registerExport<IAppUpdateService>(mname, std::make_shared<AppUpdateServiceStub>());
 }
 
 IContextSetup* UpdateModule::newContext(const muse::modularity::ContextPtr& ctx) const
@@ -50,6 +51,5 @@ IContextSetup* UpdateModule::newContext(const muse::modularity::ContextPtr& ctx)
 
 void UpdateContext::registerExports()
 {
-    ioc()->registerExport<IAppUpdateService>(mname, std::make_shared<AppUpdateServiceStub>());
     ioc()->registerExport<IAppUpdateScenario>(mname, std::make_shared<AppUpdateScenarioStub>());
 }

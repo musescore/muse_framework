@@ -32,7 +32,7 @@
 #include "iappupdateservice.h"
 
 namespace muse::update {
-class AppUpdateModel : public QObject, public Contextable, public async::Asyncable
+class AppUpdateModel : public QObject, public async::Asyncable
 {
     Q_OBJECT
 
@@ -43,7 +43,7 @@ class AppUpdateModel : public QObject, public Contextable, public async::Asyncab
     QML_ELEMENT
 
     GlobalInject<IApplication> application;
-    ContextInject<IAppUpdateService> service = { this };
+    GlobalInject<IAppUpdateService> service;
 
 public:
     explicit AppUpdateModel(QObject* parent = nullptr);
