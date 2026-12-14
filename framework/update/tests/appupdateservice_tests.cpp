@@ -664,6 +664,35 @@ TEST_F(AppUpdateServiceTests, CheckForUpdate_ReleasesNotes)
     EXPECT_EQ(retVal.val.previousReleasesNotes, expectedReleasesNotes);
 }
 
+TEST_F(AppUpdateServiceTests, CheckForUpdate_ConcurrentChecksShareOneRequest)
+{
+    makeReleaseInfo();
+    makePreviousReleasesNotes();
+    muse::async::Asyncable other;
+    std::optional<RetVal<ReleaseInfo> > first;
+    m_service->checkForUpdate().onResolve(&other, [&first](const RetVal<ReleaseInfo>& res) {
+        first = res;
+    });
+    async::processMessages();
+
+    const auto second = checkForUpdate();
+    ASSERT_TRUE(first.has_value());
+    EXPECT_TRUE(first->ret);
+    EXPECT_TRUE(second.ret);
+    EXPECT_EQ(first->val.fileName, second.val.fileName);
+}
+
+TEST_F(AppUpdateServiceTests, CheckForUpdate_CanRetryAfterNetworkError)
+{
+    EXPECT_CALL(*m_networkManager, get(_, _, _))
+    .WillOnce(Return(RetVal<Progress>::make_ret(Err::NetworkError)));
+    EXPECT_EQ(checkForUpdate().ret.code(), static_cast<int>(Err::NetworkError));
+
+    makeReleaseInfo();
+    makePreviousReleasesNotes();
+    EXPECT_TRUE(checkForUpdate().ret);
+}
+
 TEST_F(AppUpdateServiceTests, DownloadRelease_FreshDownload_NoRangeHeader)
 {
     //! [GIVEN] An available release and no partial download on disk
@@ -750,6 +779,9 @@ TEST_F(AppUpdateServiceTests, DownloadRelease_AlreadyInProgress_AttachesToIt)
     RetVal<Progress> first = m_service->downloadRelease();
     EXPECT_TRUE(first.ret);
 
+    const auto check = checkForUpdate();
+    EXPECT_EQ(check.val.fileName, "MuseScore.dmg");
+
     //! [WHEN] A second download is requested while the first is in progress
     RetVal<Progress> second = m_service->downloadRelease();
 
@@ -766,6 +798,8 @@ TEST_F(AppUpdateServiceTests, DownloadRelease_AlreadyInProgress_AttachesToIt)
 
     RetVal<Progress> third = m_service->downloadRelease();
     EXPECT_TRUE(third.ret);
+    EXPECT_TRUE(third.val.isStarted());
+    EXPECT_FALSE(first.val.isStarted());
 }
 
 TEST_F(AppUpdateServiceTests, DownloadRelease_RangeNotHonoured_DiscardsPartial)
@@ -1123,6 +1157,7 @@ TEST_F(AppUpdateServiceTests, DownloadRelease_CanceledWhilePreparing_DropsPrepar
     //! [WHEN] The release is removed while it is being prepared
     async::processMessages();
     m_service->removeDownloadedRelease();
+    EXPECT_EQ(m_service->downloadRelease().ret.code(), static_cast<int>(Ret::Code::Cancel));
     pump();
 
     //! [THEN] Only the cancellation is reported, and nothing is prepared

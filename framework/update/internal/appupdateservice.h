@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <optional>
+
 #include "update/iappupdateservice.h"
 #include "global/modularity/ioc.h"
 #include "global/async/asyncable.h"
@@ -104,6 +106,7 @@ private:
 
     void clear();
 
+    std::optional<async::Promise<RetVal<ReleaseInfo> > > m_pendingCheck;
     RetVal<ReleaseInfo> m_lastCheckResult;
     network::INetworkManagerPtr m_networkManager;
     Progress m_updateProgress;

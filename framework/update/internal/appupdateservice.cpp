@@ -146,7 +146,15 @@ void AppUpdateService::init()
 
 Promise<RetVal<ReleaseInfo> > AppUpdateService::checkForUpdate()
 {
-    return Promise<RetVal<ReleaseInfo> >([this](auto resolve, auto) {
+    if (m_pendingCheck) {
+        return *m_pendingCheck;
+    }
+
+    m_pendingCheck.emplace([this](auto resolve, auto) {
+        if (m_downloadInProgress) {
+            return resolve(m_lastCheckResult);
+        }
+
         clear();
 
         if (!m_networkManager) {
@@ -238,6 +246,11 @@ Promise<RetVal<ReleaseInfo> > AppUpdateService::checkForUpdate()
 
         return Promise<RetVal<ReleaseInfo> >::dummy_result();
     });
+
+    m_pendingCheck->onResolve(this, [this](const RetVal<ReleaseInfo>&) {
+        m_pendingCheck.reset();
+    });
+    return *m_pendingCheck;
 }
 
 const RetVal<ReleaseInfo>& AppUpdateService::lastCheckResult() const
@@ -248,6 +261,9 @@ const RetVal<ReleaseInfo>& AppUpdateService::lastCheckResult() const
 RetVal<Progress> AppUpdateService::downloadRelease()
 {
     if (m_downloadInProgress) {
+        if (m_updateProgress.isCanceled()) {
+            return RetVal<Progress>::make_ret(Ret::Code::Cancel);
+        }
         return RetVal<Progress>::make_ok(m_updateProgress);
     }
 
@@ -266,7 +282,7 @@ RetVal<Progress> AppUpdateService::downloadRelease()
 
     const path_t finalPath = packagesDir() + "/" + info.fileName;
 
-    m_updateProgress.canceled().disconnect(this);
+    m_updateProgress = Progress();
 
     //! NOTE: Already downloaded (e.g. in a previous session), only the preparation is left
     if (fileSystem()->exists(finalPath)) {
@@ -314,10 +330,8 @@ RetVal<Progress> AppUpdateService::downloadRelease()
 
     m_updateProgress.start();
 
-    m_updateProgress.canceled().onNotify(this, [this, downloadProgress]() {
-        Progress mutProgress = downloadProgress.val;
-        mutProgress.cancel();
-        m_updateProgress.canceled().disconnect(this);
+    m_updateProgress.canceled().onNotify(this, [progress = downloadProgress.val]() mutable {
+        progress.cancel();
     }, Asyncable::Mode::SetReplace);
 
     downloadProgress.val.progressChanged().onReceive(this, [this, offset](int64_t current, int64_t total, const std::string& msg) {
@@ -331,6 +345,7 @@ RetVal<Progress> AppUpdateService::downloadRelease()
     }, Asyncable::Mode::SetReplace);
 
     downloadProgress.val.finished().onReceive(this, [this, finalPath, partialPath, offset](const ProgressResult& res) {
+        m_updateProgress.canceled().disconnect(this);
         if (!res.ret) {
             //! NOTE: Keep the partial file so the next attempt can resume from it.
             m_downloadInProgress = false;
@@ -359,7 +374,6 @@ RetVal<Progress> AppUpdateService::downloadRelease()
             return;
         }
 
-        m_updateProgress.canceled().disconnect(this);
         prepareUpdate(finalPath);
     }, Asyncable::Mode::SetReplace);
 
