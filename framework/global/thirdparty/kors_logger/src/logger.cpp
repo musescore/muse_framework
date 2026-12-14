@@ -349,6 +349,7 @@ void Logger::setupDefault()
     clearDests();
     addDest(new ConsoleLogDest(LogLayout("${time} | ${type|5} | ${thread|15} | ${tag|15} | ${message}")));
 
+    std::lock_guard locker(m_mutex);
     m_level = Level::Normal;
 
     m_types.clear();
@@ -388,11 +389,13 @@ bool Logger::isType(const Type& type) const
 void Logger::addDest(LogDest* dest)
 {
     assert(dest);
+    std::lock_guard locker(m_mutex);
     m_dests.push_back(dest);
 }
 
 void Logger::removeDest(LogDest* dest)
 {
+    std::lock_guard locker(m_mutex);
     m_dests.erase(std::remove(m_dests.begin(), m_dests.end(), dest), m_dests.end());
 }
 
@@ -403,14 +406,20 @@ std::vector<LogDest*> Logger::dests() const
 
 void Logger::clearDests()
 {
-    for (LogDest* d : m_dests) {
+    std::vector<LogDest*> dests;
+    {
+        std::lock_guard locker(m_mutex);
+        dests.swap(m_dests);
+    }
+
+    for (LogDest* d : dests) {
         delete d;
     }
-    m_dests.clear();
 }
 
 void Logger::setLevel(const Level level)
 {
+    std::lock_guard locker(m_mutex);
     m_level = level;
 }
 
@@ -426,11 +435,13 @@ std::vector<Type> Logger::types() const
 
 void Logger::setTypes(const std::vector<Type>& types)
 {
+    std::lock_guard locker(m_mutex);
     m_types = types;
 }
 
 void Logger::setType(const Type& type, bool enb)
 {
+    std::lock_guard locker(m_mutex);
     if (enb) {
         if (!isType(type)) {
             m_types.push_back(type);
