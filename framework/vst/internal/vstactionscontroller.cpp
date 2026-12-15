@@ -39,24 +39,24 @@ static const char16_t* VST_EDITOR_URI = u"muse://vst/editor?instanceId=%1&modal=
 void VstActionsController::init()
 {
     auto cd = commandDispatcher();
-    cd->onRequest(this, VST_USE_OLDVIEW_COMMAND, [this]() { useView(false); return muse::make_ok(); });
-    cd->onRequest(this, VST_USE_NEWVIEW_COMMAND, [this]() { useView(true); return muse::make_ok(); });
-    cd->onRequest(this, VST_OPEN_FX_EDITOR_COMMAND, [this](const rcommand::Params& params) { return fxEditor(params); });
-    cd->onRequest(this, VST_OPEN_INSTRUMENT_EDITOR_COMMAND, [this](const rcommand::Params& params) { return instEditor(params); });
+    cd->onRequest<UseOldViewCommand>(this, [this]() { useView(false); return muse::make_ok(); });
+    cd->onRequest<UseNewViewCommand>(this, [this]() { useView(true); return muse::make_ok(); });
+    cd->onRequest<OpenFxEditorCommand>(this, [this](const OpenFxEditorCommand& command) { return fxEditor(command); });
+    cd->onRequest<OpenInstrumentEditorCommand>(this, [this](const OpenInstrumentEditorCommand& command) { return instEditor(command); });
 
     // compat
     {
         using namespace muse::rcommand;
         static const std::vector<ActionToCommand> actionToCommands = {
-            { "vst-use-oldview", VST_USE_OLDVIEW_COMMAND, {} },
-            { "vst-use-newview", VST_USE_NEWVIEW_COMMAND, {} }
+            { "vst-use-oldview", UseOldViewCommand::id, {} },
+            { "vst-use-newview", UseNewViewCommand::id, {} }
         };
 
         rcommand::registerActionToCommand(this, actionToCommands, commandDispatcher(), dispatcher());
 
         static const std::vector<std::pair<actions::ActionQuery, Command> > actionQueryToCommands = {
-            { actions::ActionQuery("action://vst/fx_editor"), VST_OPEN_FX_EDITOR_COMMAND },
-            { actions::ActionQuery("action://vst/instrument_editor"), VST_OPEN_INSTRUMENT_EDITOR_COMMAND }
+            { actions::ActionQuery("action://vst/fx_editor"), OpenFxEditorCommand::id },
+            { actions::ActionQuery("action://vst/instrument_editor"), OpenInstrumentEditorCommand::id }
         };
 
         for (const auto& [actionQuery, command] : actionQueryToCommands) {
@@ -69,7 +69,7 @@ void VstActionsController::init()
     }
 }
 
-muse::Ret VstActionsController::fxEditor(const rcommand::Params& params)
+muse::Ret VstActionsController::fxEditor(const OpenFxEditorCommand& command)
 {
 #ifdef Q_OS_LINUX
     if (!isUsedNewView()) {
@@ -78,33 +78,28 @@ muse::Ret VstActionsController::fxEditor(const rcommand::Params& params)
     }
 #endif
 
-    std::string resourceId = params.at("resourceId").toString();
-    IF_ASSERT_FAILED(!resourceId.empty()) {
+    IF_ASSERT_FAILED(!command.resourceId.empty()) {
         LOGE() << "not set resourceId";
         return make_ret(Ret::Code::BadArgs);
     }
 
-    int trackId = params.at("trackId", Val(-1)).toInt();
-    int chainOrder = params.at("chainOrder", Val(0)).toInt();
-    std::string operation = params.at("operation", Val("open")).toString();
+    auto instance = instancesRegister()->fxPlugin(command.resourceId, command.trackId, command.chainOrder);
 
-    auto instance = instancesRegister()->fxPlugin(resourceId, trackId, chainOrder);
-
-    if (operation == "close" && !instance) {
+    if (command.operation == "close" && !instance) {
         return make_ret(Ret::Code::BadArgs);
     }
 
     IF_ASSERT_FAILED(instance) {
-        LOGE() << "not found instance, resourceId: " << resourceId
-               << ", trackId: " << trackId << ", chainOrder: " << chainOrder;
+        LOGE() << "not found instance, resourceId: " << command.resourceId
+               << ", trackId: " << command.trackId << ", chainOrder: " << command.chainOrder;
         return make_ret(Ret::Code::BadArgs);
     }
 
-    editorOperation(operation, instance->id());
+    editorOperation(command.operation, instance->id());
     return make_ok();
 }
 
-muse::Ret VstActionsController::instEditor(const rcommand::Params& params)
+muse::Ret VstActionsController::instEditor(const OpenInstrumentEditorCommand& command)
 {
 #ifdef Q_OS_LINUX
     if (!isUsedNewView()) {
@@ -113,29 +108,24 @@ muse::Ret VstActionsController::instEditor(const rcommand::Params& params)
     }
 #endif
 
-    std::string resourceId = params.at("resourceId").toString();
-    IF_ASSERT_FAILED(!resourceId.empty()) {
+    IF_ASSERT_FAILED(!command.resourceId.empty()) {
         LOGE() << "not set resourceId";
         return make_ret(Ret::Code::BadArgs);
     }
 
-    int trackId = params.at("trackId", Val(-1)).toInt();
+    auto instance = instancesRegister()->instrumentPlugin(command.resourceId, command.trackId);
 
-    auto instance = instancesRegister()->instrumentPlugin(resourceId, trackId);
-
-    std::string operation = params.at("operation", Val("open")).toString();
-
-    if (operation == "close" && !instance) {
+    if (command.operation == "close" && !instance) {
         return make_ret(Ret::Code::BadArgs);
     }
 
     IF_ASSERT_FAILED(instance) {
-        LOGE() << "not found instance, resourceId: " << resourceId
-               << ", trackId: " << trackId;
+        LOGE() << "not found instance, resourceId: " << command.resourceId
+               << ", trackId: " << command.trackId;
         return make_ret(Ret::Code::BadArgs);
     }
 
-    editorOperation(operation, instance->id());
+    editorOperation(command.operation, instance->id());
     return make_ok();
 }
 

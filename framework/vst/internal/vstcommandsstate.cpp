@@ -68,9 +68,9 @@ CommandState VstCommandsState::commandState(const Command& command) const
 {
     bool isNewView = configuration()->usedVstView() == "newview";
 
-    if (command == VST_USE_OLDVIEW_COMMAND) {
+    if (command == UseOldViewCommand::id) {
         return CommandState(true, !isNewView);
-    } else if (command == VST_USE_NEWVIEW_COMMAND) {
+    } else if (command == UseNewViewCommand::id) {
         return CommandState(true, isNewView);
     }
 

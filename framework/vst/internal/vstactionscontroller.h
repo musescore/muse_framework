@@ -31,6 +31,7 @@
 #include "interactive/iinteractiveuriregister.h"
 #include "../ivstinstancesregister.h"
 #include "../ivstconfiguration.h"
+#include "../vstcommands.h"
 #include "types/ret.h"
 
 namespace muse::vst {
@@ -51,8 +52,8 @@ public:
 
     void init();
 
-    muse::Ret fxEditor(const rcommand::Params& params);
-    muse::Ret instEditor(const rcommand::Params& params);
+    muse::Ret fxEditor(const OpenFxEditorCommand& command);
+    muse::Ret instEditor(const OpenInstrumentEditorCommand& command);
 
     void editorOperation(const std::string& operation, int instanceId);
 
