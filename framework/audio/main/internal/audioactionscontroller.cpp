@@ -29,8 +29,8 @@ using namespace muse::audio;
 
 void AudioActionsController::init()
 {
-    dispatcher()->onRequest(this, AUDIO_DEV_USE_DRIVER_MODE_COMMAND, [this]() { setMode(workmode::DriverMode); return muse::make_ok(); });
-    dispatcher()->onRequest(this, AUDIO_DEV_USE_HYBRID_MODE_COMMAND, [this]() { setMode(workmode::HybridMode); return muse::make_ok(); });
+    dispatcher()->onRequest<UseDriverModeCommand>(this, [this]() { setMode(workmode::DriverMode); return muse::make_ok(); });
+    dispatcher()->onRequest<UseHybridModeCommand>(this, [this]() { setMode(workmode::HybridMode); return muse::make_ok(); });
 }
 
 void AudioActionsController::setMode(workmode::Mode m)

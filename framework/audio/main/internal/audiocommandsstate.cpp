@@ -74,9 +74,9 @@ void AudioCommandsState::updateCommandStates(const std::vector<Command>& command
 
 CommandState AudioCommandsState::commandState(const Command& command) const
 {
-    if (command == AUDIO_DEV_USE_DRIVER_MODE_COMMAND) {
+    if (command == UseDriverModeCommand::id) {
         return CommandState(true, m_controller->mode() == workmode::DriverMode);
-    } else if (command == AUDIO_DEV_USE_HYBRID_MODE_COMMAND) {
+    } else if (command == UseHybridModeCommand::id) {
         return CommandState(true, m_controller->mode() == workmode::HybridMode);
     }
     return CommandState(true, false);

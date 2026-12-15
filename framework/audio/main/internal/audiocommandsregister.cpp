@@ -20,10 +20,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
- #include "audiocommandsregister.h"
+#include "audiocommandsregister.h"
 
- #include "../audiocommands.h"
-#include "rcommand/commandtypes.h"
+#include "../audiocommands.h"
 
 using namespace muse;
 using namespace muse::rcommand;
@@ -32,22 +31,8 @@ using namespace muse::audio;
 static const std::vector<CommandInfo>& s_commandInfos()
 {
     static const std::vector<CommandInfo> infos = {
-        CommandInfo{
-            AUDIO_DEV_USE_DRIVER_MODE_COMMAND,
-            TranslatableString::untranslatable("Use Driver Mode"),
-            TranslatableString::untranslatable("Use Driver Mode (developer mode)"),
-            InputSchema(),
-            Decoration(rcommand::Checkable::Yes),
-            Availability::Internal
-        },
-        CommandInfo{
-            AUDIO_DEV_USE_HYBRID_MODE_COMMAND,
-            TranslatableString::untranslatable("Use Hybrid Mode"),
-            TranslatableString::untranslatable("Use Hybrid Mode (developer mode)"),
-            InputSchema(),
-            Decoration(rcommand::Checkable::Yes),
-            Availability::Internal
-        },
+        makeCommandInfo<UseDriverModeCommand>(),
+        makeCommandInfo<UseHybridModeCommand>(),
     };
     return infos;
 }
