@@ -22,9 +22,29 @@
 
 #pragma once
 
-#include "rcommand/commandtypes.h"
+#include "rcommand/typedcommand.h"
 
 namespace muse::audio {
-inline static const muse::rcommand::Command AUDIO_DEV_USE_DRIVER_MODE_COMMAND("command://audio/dev/use-driver-mode");
-inline static const muse::rcommand::Command AUDIO_DEV_USE_HYBRID_MODE_COMMAND("command://audio/dev/use-hybrid-mode");
+using muse::MnemonicString;
+using muse::TranslatableString;
+using muse::rcommand::Command;
+using muse::rcommand::Availability;
+using muse::rcommand::Checkable;
+using muse::rcommand::Decoration;
+
+struct UseDriverModeCommand {
+    cprop_decl id = Command("command://audio/dev/use-driver-mode");
+    cprop_decl title = MnemonicString(TranslatableString::untranslatable("Use Driver Mode"));
+    cprop_decl description = TranslatableString::untranslatable("Use Driver Mode (developer mode)");
+    cprop_decl decoration = Decoration(Checkable::Yes);
+    cprop_decl availabilities = Availability::Internal;
+};
+
+struct UseHybridModeCommand {
+    cprop_decl id = Command("command://audio/dev/use-hybrid-mode");
+    cprop_decl title = MnemonicString(TranslatableString::untranslatable("Use Hybrid Mode"));
+    cprop_decl description = TranslatableString::untranslatable("Use Hybrid Mode (developer mode)");
+    cprop_decl decoration = Decoration(Checkable::Yes);
+    cprop_decl availabilities = Availability::Internal;
+};
 }

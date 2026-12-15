@@ -20,13 +20,63 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
- #pragma once
+#pragma once
 
- #include "rcommand/commandtypes.h"
+#include "rcommand/typedcommand.h"
 
 namespace muse::dock {
-inline static const muse::rcommand::Command DOCK_SET_OPEN_COMMAND("command://dock/set-open");
-inline static const muse::rcommand::Command DOCK_TOGGLE_COMMAND("command://dock/toggle");
-inline static const muse::rcommand::Command DOCK_TOGGLE_FLOATING_COMMAND("command://dock/toggle-floating");
-inline static const muse::rcommand::Command DOCK_RESTORE_DEFAULT_LAYOUT_COMMAND("command://dock/restore-default-layout");
+using muse::MnemonicString;
+using muse::TranslatableString;
+using muse::rcommand::Command;
+using muse::rcommand::FieldsScheme;
+using muse::rcommand::Field;
+using muse::rcommand::Availability;
+
+struct SetOpenCommand {
+    cprop_decl id = Command("command://dock/set-open");
+    cprop_decl title = MnemonicString("dock", "Set Open");
+    cprop_decl description = TranslatableString("dock", "Dock: Set Open");
+    cprop_decl availabilities = Availability::Internal;
+
+    std::string dockName;
+    bool open = false;
+
+    cprop_decl input = FieldsScheme {
+        Field{ "dock_name", &SetOpenCommand::dockName, "Dock name" },
+        Field{ "open", &SetOpenCommand::open, "Open" },
+    };
+};
+
+struct ToggleCommand {
+    cprop_decl id = Command("command://dock/toggle");
+    cprop_decl title = MnemonicString("dock", "Toggle dock");
+    cprop_decl description = TranslatableString("dock", "Dock: Toggle dock");
+    cprop_decl availabilities = Availability::Internal;
+
+    std::string dockName;
+
+    cprop_decl input = FieldsScheme {
+        Field{ "dock_name", &ToggleCommand::dockName, "Dock name" },
+    };
+};
+
+struct ToggleFloatingCommand {
+    cprop_decl id = Command("command://dock/toggle-floating");
+    cprop_decl title = MnemonicString("dock", "Toggle dock floating");
+    cprop_decl description = TranslatableString("dock", "Dock: Toggle dock floating");
+    cprop_decl availabilities = Availability::Internal;
+
+    std::string dockName;
+
+    cprop_decl input = FieldsScheme {
+        Field{ "dock_name", &ToggleFloatingCommand::dockName, "Dock name" },
+    };
+};
+
+struct RestoreDefaultLayoutCommand {
+    cprop_decl id = Command("command://dock/restore-default-layout");
+    cprop_decl title = MnemonicString("dock", "Restore the &default layout");
+    cprop_decl description = TranslatableString("dock", "Restore the default layout");
+    cprop_decl availabilities = Availability::All;
+};
 }

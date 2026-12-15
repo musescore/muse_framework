@@ -66,9 +66,9 @@ void MuseSamplerCommandsState::updateCommandStates(const std::vector<Command>& c
 
 CommandState MuseSamplerCommandsState::commandState(const Command& command) const
 {
-    if (command == MUSESAMPLER_CHECK_COMMAND) {
+    if (command == CheckCommand::id) {
         return CommandState(true, false);
-    } else if (command == MUSESAMPLER_RELOAD_COMMAND) {
+    } else if (command == ReloadCommand::id) {
         return CommandState(true, false);
     }
 

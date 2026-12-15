@@ -97,17 +97,17 @@ void ShortcutOverrideModel::loadDisallowedOverrides()
 
     //! NOTE: navigation shortcuts cannot be overridden...
     static const std::vector<Command> commands {
-        NEXT_SECTION_COMMAND,
-        PREV_SECTION_COMMAND,
-        NEXT_PANEL_COMMAND,
-        PREV_PANEL_COMMAND,
-        NEXT_TAB_COMMAND,
-        PREV_TAB_COMMAND,
-        TRIGGER_CONTROL_COMMAND,
-        FIRST_CONTROL_COMMAND,
-        LAST_CONTROL_COMMAND,
-        NEXTROW_CONTROL_COMMAND,
-        PREVROW_CONTROL_COMMAND
+        NextSectionCommand::id,
+        PrevSectionCommand::id,
+        NextPanelCommand::id,
+        PrevPanelCommand::id,
+        NextTabCommand::id,
+        PrevTabCommand::id,
+        TriggerControlCommand::id,
+        FirstControlCommand::id,
+        LastControlCommand::id,
+        NextRowControlCommand::id,
+        PrevRowControlCommand::id
     };
 
     for (const Command& command : commands) {
@@ -116,14 +116,14 @@ void ShortcutOverrideModel::loadDisallowedOverrides()
 
     if (!m_directionKeysForOverride.testFlag(DirectionKey::LeftRight)) {
         // We don't want to override left/right - dispatch navigation instead...
-        m_notAllowedForOverrideShortcuts.push_back(shortcutsRegister()->shortcut(LEFT_COMMAND));
-        m_notAllowedForOverrideShortcuts.push_back(shortcutsRegister()->shortcut(RIGHT_COMMAND));
+        m_notAllowedForOverrideShortcuts.push_back(shortcutsRegister()->shortcut(LeftCommand::id));
+        m_notAllowedForOverrideShortcuts.push_back(shortcutsRegister()->shortcut(RightCommand::id));
     }
 
     if (!m_directionKeysForOverride.testFlag(DirectionKey::UpDown)) {
         // We don't want to override up/down - dispatch navigation instead...
-        m_notAllowedForOverrideShortcuts.push_back(shortcutsRegister()->shortcut(UP_COMMAND));
-        m_notAllowedForOverrideShortcuts.push_back(shortcutsRegister()->shortcut(DOWN_COMMAND));
+        m_notAllowedForOverrideShortcuts.push_back(shortcutsRegister()->shortcut(UpCommand::id));
+        m_notAllowedForOverrideShortcuts.push_back(shortcutsRegister()->shortcut(DownCommand::id));
     }
 }
 

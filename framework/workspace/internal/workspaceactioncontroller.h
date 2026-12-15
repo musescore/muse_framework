@@ -31,6 +31,7 @@
 #include "rcommand/icommanddispatcher.h"
 #include "iworkspaceconfiguration.h"
 #include "iworkspacemanager.h"
+#include "../workspacecommands.h"
 
 namespace muse::workspace {
 class WorkspaceActionController : public Contextable, public actions::Actionable, public rcommand::Commandable
@@ -48,7 +49,7 @@ public:
     void init();
 
 private:
-    muse::Ret selectWorkspace(const muse::rcommand::Params& params);
+    muse::Ret selectWorkspace(const SelectWorkspaceCommand& command);
     void openWorkspacesConfigure();
     void createNewWorkspace();
 };

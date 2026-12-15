@@ -22,8 +22,18 @@
 
 #pragma once
 
-#include "rcommand/commandtypes.h"
+#include "rcommand/typedcommand.h"
 
 namespace muse::testflow {
-inline static const muse::rcommand::Command TESTFLOW_OPEN_SCRIPTS_COMMAND("command://testflow/open-scripts");
+using muse::MnemonicString;
+using muse::TranslatableString;
+using muse::rcommand::Command;
+using muse::rcommand::Availability;
+
+struct OpenScriptsCommand {
+    cprop_decl id = Command("command://testflow/open-scripts");
+    cprop_decl title = MnemonicString("testflow", "Show scripts");
+    cprop_decl description = TranslatableString("testflow", "Show scripts…");
+    cprop_decl availabilities = Availability::Internal;
+};
 }

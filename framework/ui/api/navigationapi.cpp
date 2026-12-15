@@ -43,37 +43,37 @@ NavigationApi::~NavigationApi()
 
 void NavigationApi::nextPanel()
 {
-    dispatcher()->dispatch(NEXT_PANEL_COMMAND);
+    dispatcher()->dispatch(NextPanelCommand {});
 }
 
 void NavigationApi::prevPanel()
 {
-    dispatcher()->dispatch(PREV_PANEL_COMMAND);
+    dispatcher()->dispatch(PrevPanelCommand {});
 }
 
 void NavigationApi::right()
 {
-    dispatcher()->dispatch(RIGHT_COMMAND);
+    dispatcher()->dispatch(RightCommand {});
 }
 
 void NavigationApi::left()
 {
-    dispatcher()->dispatch(LEFT_COMMAND);
+    dispatcher()->dispatch(LeftCommand {});
 }
 
 void NavigationApi::up()
 {
-    dispatcher()->dispatch(UP_COMMAND);
+    dispatcher()->dispatch(UpCommand {});
 }
 
 void NavigationApi::down()
 {
-    dispatcher()->dispatch(DOWN_COMMAND);
+    dispatcher()->dispatch(DownCommand {});
 }
 
 void NavigationApi::escape()
 {
-    dispatcher()->dispatch(ESCAPE_COMMAND);
+    dispatcher()->dispatch(EscapeCommand {});
 }
 
 static constexpr int WAIT_POLL_INTERVAL_MSEC = 50;
@@ -164,7 +164,7 @@ bool NavigationApi::goToControl(const QString& section, const QString& panel, co
 
 void NavigationApi::trigger()
 {
-    dispatcher()->dispatch(TRIGGER_CONTROL_COMMAND);
+    dispatcher()->dispatch(TriggerControlCommand {});
 }
 
 bool NavigationApi::triggerControl(const QString& section, const QString& panel, const QJSValue& controlNameOrIndex,

@@ -31,32 +31,9 @@ using namespace muse::workspace;
 static const std::vector<CommandInfo>& s_commandInfos()
 {
     static const std::vector<CommandInfo> infos = {
-        CommandInfo{
-            WORKSPACE_SELECT_COMMAND,
-            TranslatableString("workspace", "Select workspace"),
-            TranslatableString("workspace", "Select workspace"),
-            InputSchema({
-                { "name", Arg(DataType::String, u"Workspace name") }
-            }),
-            Decoration(),
-            Availability::Internal
-        },
-        CommandInfo{
-            WORKSPACES_CONFIGURE_COMMAND,
-            TranslatableString("workspace", "Edit workspaces…"),
-            TranslatableString("workspace", "Edit workspaces"),
-            InputSchema(),
-            Decoration(ui::IconCode::Code::EDIT),
-            Availability::All
-        },
-        CommandInfo{
-            WORKSPACE_CREATE_COMMAND,
-            TranslatableString("workspace", "Create new workspace"),
-            TranslatableString("workspace", "Create new workspace"),
-            InputSchema(),
-            Decoration(ui::IconCode::Code::PLUS),
-            Availability::All
-        },
+        makeCommandInfo<SelectWorkspaceCommand>(),
+        makeCommandInfo<ConfigureWorkspacesCommand>(),
+        makeCommandInfo<CreateWorkspaceCommand>(),
     };
     return infos;
 }

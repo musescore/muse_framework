@@ -33,7 +33,7 @@ static const muse::UriQuery SHOW_SCRIPTS_URI("muse://diagnostics/testflow/script
 
 void TestflowActionsController::init()
 {
-    commandDispatcher()->onRequest(this, TESTFLOW_OPEN_SCRIPTS_COMMAND, [this]() {
+    commandDispatcher()->onRequest<OpenScriptsCommand>(this, [this]() {
         showScripts();
         return muse::make_ok();
     });
@@ -42,7 +42,7 @@ void TestflowActionsController::init()
     {
         using namespace muse::rcommand;
         static const std::vector<ActionToCommand> actionToCommands = {
-            { "testflow-show-scripts", TESTFLOW_OPEN_SCRIPTS_COMMAND, {} },
+            { "testflow-show-scripts", OpenScriptsCommand::id, {} },
         };
 
         rcommand::registerActionToCommand(this, actionToCommands, commandDispatcher(), dispatcher());

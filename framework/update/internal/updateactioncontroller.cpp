@@ -29,7 +29,7 @@ using namespace muse::update;
 
 void UpdateActionController::init()
 {
-    commandDispatcher()->onRequest(this, UPDATE_CHECK_COMMAND, [this]() {
+    commandDispatcher()->onRequest<CheckForUpdateCommand>(this, [this]() {
         checkForAppUpdate();
         return muse::make_ok();
     });
@@ -38,7 +38,7 @@ void UpdateActionController::init()
     {
         using namespace muse::rcommand;
         static const std::vector<ActionToCommand> actionToCommands = {
-            { "check-update", UPDATE_CHECK_COMMAND, {} },
+            { "check-update", CheckForUpdateCommand::id, {} },
         };
 
         rcommand::registerActionToCommand(this, actionToCommands, commandDispatcher(), dispatcher());

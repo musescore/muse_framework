@@ -20,9 +20,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
- #include "musesamplercommandsregister.h"
+#include "musesamplercommandsregister.h"
 
- #include "../musesamplercommands.h"
+#include "../musesamplercommands.h"
 
 using namespace muse;
 using namespace muse::rcommand;
@@ -31,22 +31,8 @@ using namespace muse::musesampler;
 static const std::vector<CommandInfo>& s_commandInfos()
 {
     static const std::vector<CommandInfo> infos = {
-        CommandInfo{
-            MUSESAMPLER_CHECK_COMMAND,
-            TranslatableString("musesampler", "Check MuseSampler"),
-            TranslatableString("musesampler", ""),
-            InputSchema(),
-            Decoration(),
-            Availability::All
-        },
-        CommandInfo{
-            MUSESAMPLER_RELOAD_COMMAND,
-            TranslatableString("musesampler", "Reload MuseSampler"),
-            TranslatableString("musesampler", ""),
-            InputSchema(),
-            Decoration(),
-            Availability::All
-        },
+        makeCommandInfo<CheckCommand>(),
+        makeCommandInfo<ReloadCommand>(),
     };
     return infos;
 }

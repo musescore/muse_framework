@@ -61,12 +61,15 @@ public:
             items << makeSeparator();
         }
 
-        MenuItem* closeDockItem = makeMenuItem(DOCK_SET_OPEN_COMMAND, TranslatableString("appshell/dock", "Close"));
-        closeDockItem->setParams({ { "dock_name", Val(m_panel->objectName().toStdString()) }, { "open", Val(false) } });
+        MenuItem* closeDockItem = makeMenuItem(SetOpenCommand {
+            .dockName = m_panel->objectName().toStdString(),
+            .open = false
+        }, TranslatableString("appshell/dock", "Close"));
         items << closeDockItem;
 
-        MenuItem* toggleFloatingItem = makeMenuItem(DOCK_TOGGLE_FLOATING_COMMAND, toggleFloatingActionTitle());
-        toggleFloatingItem->setParams({ { "dock_name", Val(m_panel->objectName().toStdString()) } });
+        MenuItem* toggleFloatingItem = makeMenuItem(ToggleFloatingCommand {
+            .dockName = m_panel->objectName().toStdString()
+        }, toggleFloatingActionTitle());
         items << toggleFloatingItem;
 
         setItems(items);
@@ -76,7 +79,7 @@ public:
     {
         // my items
         rcommand::Command cmd(itemId.toStdString());
-        if (cmd == DOCK_SET_OPEN_COMMAND || cmd == DOCK_TOGGLE_FLOATING_COMMAND) {
+        if (cmd == SetOpenCommand::id || cmd == ToggleFloatingCommand::id) {
             AbstractMenuModel::handleMenuItem(itemId);
             return;
         }
@@ -123,7 +126,7 @@ private:
     void listenFloatingChanged()
     {
         connect(m_panel, &DockPanelView::floatingChanged, this, [this]() {
-            MenuItem& item = findItem(DOCK_TOGGLE_FLOATING_COMMAND);
+            MenuItem& item = findItem(ToggleFloatingCommand::id);
             item.setTitle(toggleFloatingActionTitle());
         });
     }

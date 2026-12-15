@@ -33,28 +33,27 @@ using namespace muse::rcommand;
 
 void WorkspaceActionController::init()
 {
-    commandDispatcher()->onRequest(this, WORKSPACE_SELECT_COMMAND, [this](const rcommand::Params& params) {
-        return selectWorkspace(params);
+    commandDispatcher()->onRequest<SelectWorkspaceCommand>(this, [this](const SelectWorkspaceCommand& command) {
+        return selectWorkspace(command);
     });
-    commandDispatcher()->onRequest(this, WORKSPACES_CONFIGURE_COMMAND, [this]() { openWorkspacesConfigure(); return muse::make_ok(); });
-    commandDispatcher()->onRequest(this, WORKSPACE_CREATE_COMMAND, [this]() { createNewWorkspace(); return muse::make_ok(); });
+    commandDispatcher()->onRequest<ConfigureWorkspacesCommand>(this, [this]() { openWorkspacesConfigure(); return muse::make_ok(); });
+    commandDispatcher()->onRequest<CreateWorkspaceCommand>(this, [this]() { createNewWorkspace(); return muse::make_ok(); });
 
     // compat
     {
         static const std::vector<ActionToCommand> actionToCommands = {
-            { "select-workspace", WORKSPACE_SELECT_COMMAND, make_conv({ { "name", param<std::string> } }) },
-            { "configure-workspaces", WORKSPACES_CONFIGURE_COMMAND, {} },
-            { "create-workspace", WORKSPACE_CREATE_COMMAND, {} }
+            { "select-workspace", SelectWorkspaceCommand::id, make_conv({ { "name", param<std::string> } }) },
+            { "configure-workspaces", ConfigureWorkspacesCommand::id, {} },
+            { "create-workspace", CreateWorkspaceCommand::id, {} }
         };
 
         rcommand::registerActionToCommand(this, actionToCommands, commandDispatcher(), dispatcher());
     }
 }
 
-muse::Ret WorkspaceActionController::selectWorkspace(const muse::rcommand::Params& params)
+muse::Ret WorkspaceActionController::selectWorkspace(const SelectWorkspaceCommand& command)
 {
-    std::string selectedWorkspace = params.at("name").toString();
-    manager()->changeCurrentWorkspace(selectedWorkspace);
+    manager()->changeCurrentWorkspace(command.name);
     return muse::make_ok();
 }
 

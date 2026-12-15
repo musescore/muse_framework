@@ -282,46 +282,46 @@ static T* findByIndex(const std::set<T*>& set, const INavigation::Index& idx)
 void NavigationController::init()
 {
     auto d = dispatcher();
-    d->onRequest(this, ESCAPE_COMMAND, [this]() { onEscape(); return muse::make_ok(); });
+    d->onRequest<EscapeCommand>(this, [this]() { onEscape(); return muse::make_ok(); });
 
-    d->onRequest(this, NEXT_SECTION_COMMAND, [this]() { navigateTo(NavigationType::NextSection); return muse::make_ok(); });
-    d->onRequest(this, PREV_SECTION_COMMAND, [this]() { navigateTo(NavigationType::PrevSection); return muse::make_ok(); });
-    d->onRequest(this, NEXT_PANEL_COMMAND, [this]() { navigateTo(NavigationType::NextPanel); return muse::make_ok(); });
-    d->onRequest(this, PREV_PANEL_COMMAND, [this]() { navigateTo(NavigationType::PrevPanel); return muse::make_ok(); });
-    d->onRequest(this, NEXT_TAB_COMMAND, [this]() { navigateTo(NavigationType::NextPanel); return muse::make_ok(); });
-    d->onRequest(this, PREV_TAB_COMMAND, [this]() { navigateTo(NavigationType::PrevPanel); return muse::make_ok(); });
+    d->onRequest<NextSectionCommand>(this, [this]() { navigateTo(NavigationType::NextSection); return muse::make_ok(); });
+    d->onRequest<PrevSectionCommand>(this, [this]() { navigateTo(NavigationType::PrevSection); return muse::make_ok(); });
+    d->onRequest<NextPanelCommand>(this, [this]() { navigateTo(NavigationType::NextPanel); return muse::make_ok(); });
+    d->onRequest<PrevPanelCommand>(this, [this]() { navigateTo(NavigationType::PrevPanel); return muse::make_ok(); });
+    d->onRequest<NextTabCommand>(this, [this]() { navigateTo(NavigationType::NextPanel); return muse::make_ok(); });
+    d->onRequest<PrevTabCommand>(this, [this]() { navigateTo(NavigationType::PrevPanel); return muse::make_ok(); });
 
-    d->onRequest(this, RIGHT_COMMAND, [this]() { navigateTo(NavigationType::Right); return muse::make_ok(); });
-    d->onRequest(this, LEFT_COMMAND, [this]() { navigateTo(NavigationType::Left); return muse::make_ok(); });
-    d->onRequest(this, UP_COMMAND, [this]() { navigateTo(NavigationType::Up); return muse::make_ok(); });
-    d->onRequest(this, DOWN_COMMAND, [this]() { navigateTo(NavigationType::Down); return muse::make_ok(); });
+    d->onRequest<RightCommand>(this, [this]() { navigateTo(NavigationType::Right); return muse::make_ok(); });
+    d->onRequest<LeftCommand>(this, [this]() { navigateTo(NavigationType::Left); return muse::make_ok(); });
+    d->onRequest<UpCommand>(this, [this]() { navigateTo(NavigationType::Up); return muse::make_ok(); });
+    d->onRequest<DownCommand>(this, [this]() { navigateTo(NavigationType::Down); return muse::make_ok(); });
 
-    d->onRequest(this, FIRST_CONTROL_COMMAND, [this]() { navigateTo(NavigationType::FirstControl); return muse::make_ok(); });
-    d->onRequest(this, LAST_CONTROL_COMMAND, [this]() { navigateTo(NavigationType::LastControl); return muse::make_ok(); });
-    d->onRequest(this, NEXTROW_CONTROL_COMMAND, [this]() { navigateTo(NavigationType::NextRowControl); return muse::make_ok(); });
-    d->onRequest(this, PREVROW_CONTROL_COMMAND, [this]() { navigateTo(NavigationType::PrevRowControl); return muse::make_ok(); });
+    d->onRequest<FirstControlCommand>(this, [this]() { navigateTo(NavigationType::FirstControl); return muse::make_ok(); });
+    d->onRequest<LastControlCommand>(this, [this]() { navigateTo(NavigationType::LastControl); return muse::make_ok(); });
+    d->onRequest<NextRowControlCommand>(this, [this]() { navigateTo(NavigationType::NextRowControl); return muse::make_ok(); });
+    d->onRequest<PrevRowControlCommand>(this, [this]() { navigateTo(NavigationType::PrevRowControl); return muse::make_ok(); });
 
-    d->onRequest(this, TRIGGER_CONTROL_COMMAND, [this]() { doTriggerControl(); return muse::make_ok(); });
+    d->onRequest<TriggerControlCommand>(this, [this]() { doTriggerControl(); return muse::make_ok(); });
 
     // compat
     {
         static const std::map<std::string, rcommand::Command> compatActionToCommand = {
-            { "nav-next-section", NEXT_SECTION_COMMAND },
-            { "nav-prev-section", PREV_SECTION_COMMAND },
-            { "nav-next-panel", NEXT_PANEL_COMMAND },
-            { "nav-prev-panel", PREV_PANEL_COMMAND },
-            { "nav-next-tab", NEXT_PANEL_COMMAND },
-            { "nav-prev-tab", PREV_PANEL_COMMAND },
-            { "nav-trigger-control", TRIGGER_CONTROL_COMMAND },
-            { "nav-right", RIGHT_COMMAND },
-            { "nav-left", LEFT_COMMAND },
-            { "nav-up", UP_COMMAND },
-            { "nav-down", DOWN_COMMAND },
-            { "nav-escape", ESCAPE_COMMAND },
-            { "nav-first-control", FIRST_CONTROL_COMMAND },
-            { "nav-last-control", LAST_CONTROL_COMMAND },
-            { "nav-nextrow-control", NEXTROW_CONTROL_COMMAND },
-            { "nav-prevrow-control", PREVROW_CONTROL_COMMAND },
+            { "nav-next-section", NextSectionCommand::id },
+            { "nav-prev-section", PrevSectionCommand::id },
+            { "nav-next-panel", NextPanelCommand::id },
+            { "nav-prev-panel", PrevPanelCommand::id },
+            { "nav-next-tab", NextPanelCommand::id },
+            { "nav-prev-tab", PrevPanelCommand::id },
+            { "nav-trigger-control", TriggerControlCommand::id },
+            { "nav-right", RightCommand::id },
+            { "nav-left", LeftCommand::id },
+            { "nav-up", UpCommand::id },
+            { "nav-down", DownCommand::id },
+            { "nav-escape", EscapeCommand::id },
+            { "nav-first-control", FirstControlCommand::id },
+            { "nav-last-control", LastControlCommand::id },
+            { "nav-nextrow-control", NextRowControlCommand::id },
+            { "nav-prevrow-control", PrevRowControlCommand::id },
         };
 
         auto ad = actionsDispatcher();
