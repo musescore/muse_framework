@@ -22,9 +22,25 @@
 
 #pragma once
 
-#include "rcommand/commandtypes.h"
+#include "rcommand/typedcommand.h"
 
 namespace muse::musesampler {
-inline static const muse::rcommand::Command MUSESAMPLER_CHECK_COMMAND("command://musesampler/check");
-inline static const muse::rcommand::Command MUSESAMPLER_RELOAD_COMMAND("command://musesampler/reload");
+using muse::MnemonicString;
+using muse::TranslatableString;
+using muse::rcommand::Command;
+using muse::rcommand::Availability;
+
+struct CheckCommand {
+    cprop_decl id = Command("command://musesampler/check");
+    cprop_decl title = MnemonicString("musesampler", "Check MuseSampler");
+    cprop_decl description = TranslatableString("musesampler", "");
+    cprop_decl availabilities = Availability::All;
+};
+
+struct ReloadCommand {
+    cprop_decl id = Command("command://musesampler/reload");
+    cprop_decl title = MnemonicString("musesampler", "Reload MuseSampler");
+    cprop_decl description = TranslatableString("musesampler", "");
+    cprop_decl availabilities = Availability::All;
+};
 }

@@ -61,19 +61,19 @@ static CommandQuery toggleConv(const Command& command, const ActionData& args)
 void DockWindowActionsController::init()
 {
     auto cd = commandsDispatcher();
-    cd->onRequest(this, DOCK_SET_OPEN_COMMAND, [this](const rcommand::Params& params) { return setDockOpen(params); });
-    cd->onRequest(this, DOCK_TOGGLE_COMMAND, [this](const rcommand::Params& params) { return toggleOpened(params); });
-    cd->onRequest(this, DOCK_TOGGLE_FLOATING_COMMAND, [this](const rcommand::Params& params) { return toggleFloating(params); });
-    cd->onRequest(this, DOCK_RESTORE_DEFAULT_LAYOUT_COMMAND, [this]() { return restoreDefaultLayout(); });
+    cd->onRequest<SetOpenCommand>(this, [this](const SetOpenCommand& command) { return setDockOpen(command); });
+    cd->onRequest<ToggleCommand>(this, [this](const ToggleCommand& command) { return toggleOpened(command); });
+    cd->onRequest<ToggleFloatingCommand>(this, [this](const ToggleFloatingCommand& command) { return toggleFloating(command); });
+    cd->onRequest<RestoreDefaultLayoutCommand>(this, [this]() { return restoreDefaultLayout(); });
 
 #ifdef MUSE_MODULE_ACTIONS_SUPPORT
     // compat
     {
         static std::vector<ActionToCommand> actionsToCommands = {
-            { "dock-set-open", DOCK_SET_OPEN_COMMAND, setOpenConv },
-            { "dock-toggle", DOCK_TOGGLE_COMMAND, toggleConv },
-            { "dock-toggle-floating", DOCK_TOGGLE_FLOATING_COMMAND, toggleConv },
-            { "dock-restore-default-layout", DOCK_RESTORE_DEFAULT_LAYOUT_COMMAND, {} },
+            { "dock-set-open", SetOpenCommand::id, setOpenConv },
+            { "dock-toggle", ToggleCommand::id, toggleConv },
+            { "dock-toggle-floating", ToggleFloatingCommand::id, toggleConv },
+            { "dock-restore-default-layout", RestoreDefaultLayoutCommand::id, {} },
         };
 
         rcommand::registerActionToCommand(this, actionsToCommands, commandsDispatcher(), dispatcher());
@@ -81,38 +81,21 @@ void DockWindowActionsController::init()
 #endif
 }
 
-muse::Ret DockWindowActionsController::setDockOpen(const rcommand::Params& params)
+muse::Ret DockWindowActionsController::setDockOpen(const SetOpenCommand& command)
 {
-    if (!(params.contains("dock_name") && params.contains("open"))) {
-        return muse::make_ret(Ret::Code::BadArgs);
-    }
-
-    QString dockName = QString::fromStdString(params.at("dock_name").toString());
-    bool open = params.at("open").toBool();
-
-    window()->setDockOpen(dockName, open);
+    window()->setDockOpen(QString::fromStdString(command.dockName), command.open);
     return muse::make_ok();
 }
 
-muse::Ret DockWindowActionsController::toggleOpened(const rcommand::Params& params)
+muse::Ret DockWindowActionsController::toggleOpened(const ToggleCommand& command)
 {
-    if (!params.contains("dock_name")) {
-        return muse::make_ret(Ret::Code::BadArgs);
-    }
-
-    QString dockName = QString::fromStdString(params.at("dock_name").toString());
-    window()->toggleDock(dockName);
+    window()->toggleDock(QString::fromStdString(command.dockName));
     return muse::make_ok();
 }
 
-muse::Ret DockWindowActionsController::toggleFloating(const rcommand::Params& params)
+muse::Ret DockWindowActionsController::toggleFloating(const ToggleFloatingCommand& command)
 {
-    if (!params.contains("dock_name")) {
-        return muse::make_ret(Ret::Code::BadArgs);
-    }
-
-    QString dockName = QString::fromStdString(params.at("dock_name").toString());
-    window()->toggleDockFloating(dockName);
+    window()->toggleDockFloating(QString::fromStdString(command.dockName));
     return muse::make_ok();
 }
 

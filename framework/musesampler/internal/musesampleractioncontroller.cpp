@@ -35,15 +35,15 @@ void MuseSamplerActionController::init(std::weak_ptr<MuseSamplerResolver> resolv
 {
     m_museSamplerResolver = resolver;
 
-    commandDispatcher()->onRequest(this, MUSESAMPLER_CHECK_COMMAND, [this]() { checkMuseSampler(); return muse::make_ok(); });
-    commandDispatcher()->onRequest(this, MUSESAMPLER_RELOAD_COMMAND, [this]() { reloadMuseSampler(); return muse::make_ok(); });
+    commandDispatcher()->onRequest<CheckCommand>(this, [this]() { checkMuseSampler(); return muse::make_ok(); });
+    commandDispatcher()->onRequest<ReloadCommand>(this, [this]() { reloadMuseSampler(); return muse::make_ok(); });
 
     // compat
     {
         using namespace muse::rcommand;
         static const std::vector<ActionToCommand> actionToCommands = {
-            { "musesampler-check", MUSESAMPLER_CHECK_COMMAND, {} },
-            { "musesampler-reload", MUSESAMPLER_RELOAD_COMMAND, {} }
+            { "musesampler-check", CheckCommand::id, {} },
+            { "musesampler-reload", ReloadCommand::id, {} }
         };
 
         rcommand::registerActionToCommand(this, actionToCommands, commandDispatcher(), dispatcher());

@@ -28,6 +28,7 @@
 
 #include "modularity/ioc.h"
 #include "rcommand/icommanddispatcher.h"
+#include "../dockcommands.h"
 #include "../idockwindowprovider.h"
 
 #include "muse_framework_config.h"
@@ -56,9 +57,9 @@ public:
     void init();
 
 private:
-    muse::Ret setDockOpen(const rcommand::Params& params);
-    muse::Ret toggleOpened(const rcommand::Params& params);
-    muse::Ret toggleFloating(const rcommand::Params& params);
+    muse::Ret setDockOpen(const SetOpenCommand& command);
+    muse::Ret toggleOpened(const ToggleCommand& command);
+    muse::Ret toggleFloating(const ToggleFloatingCommand& command);
 
     muse::Ret restoreDefaultLayout();
 
