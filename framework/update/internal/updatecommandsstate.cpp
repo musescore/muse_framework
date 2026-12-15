@@ -66,7 +66,7 @@ void UpdateCommandsState::updateCommandStates(const std::vector<Command>& comman
 
 CommandState UpdateCommandsState::commandState(const Command& command) const
 {
-    if (command == UPDATE_CHECK_COMMAND) {
+    if (command == CheckForUpdateCommand::id) {
         return CommandState(true, false);
     }
 

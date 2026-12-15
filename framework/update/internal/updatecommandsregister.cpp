@@ -31,14 +31,7 @@ using namespace muse::update;
 static const std::vector<CommandInfo>& s_commandInfos()
 {
     static const std::vector<CommandInfo> infos = {
-        CommandInfo{
-            UPDATE_CHECK_COMMAND,
-            TranslatableString("update", "Check for update"),
-            TranslatableString("update", "Check for update"),
-            InputSchema(),
-            Decoration(),
-            Availability::All
-        },
+        makeCommandInfo<CheckForUpdateCommand>(),
     };
     return infos;
 }

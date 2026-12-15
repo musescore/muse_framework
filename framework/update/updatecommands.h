@@ -22,8 +22,18 @@
 
 #pragma once
 
-#include "rcommand/commandtypes.h"
+#include "rcommand/typedcommand.h"
 
 namespace muse::update {
-inline static const muse::rcommand::Command UPDATE_CHECK_COMMAND("command://update/check");
+using muse::MnemonicString;
+using muse::TranslatableString;
+using muse::rcommand::Command;
+using muse::rcommand::Availability;
+
+struct CheckForUpdateCommand {
+    cprop_decl id = Command("command://update/check");
+    cprop_decl title = MnemonicString("update", "Check for update");
+    cprop_decl description = TranslatableString("update", "Check for update");
+    cprop_decl availabilities = Availability::All;
+};
 }
