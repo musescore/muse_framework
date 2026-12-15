@@ -192,9 +192,14 @@ public:
         return *this;
     }
 
+    bool hasReject() const
+    {
+        return m_data->rejectCh != nullptr;
+    }
+
     Promise<T...>& onReject(const Asyncable* receiver, std::function<void(int, const std::string&)> callback)
     {
-        bool has_reject = m_data->rejectCh != nullptr;
+        bool has_reject = this->hasReject();
         assert(has_reject && "This promise has no rejection");
         if (has_reject) {
             m_data->rejectCh->onReceive(receiver,

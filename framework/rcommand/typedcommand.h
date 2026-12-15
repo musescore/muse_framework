@@ -70,10 +70,16 @@ concept HasInput = TypedCommand<C> && requires(const C& c) {
 };
 
 template<typename C>
+concept NoInput = TypedCommand<C> && !HasInput<C>;
+
+template<typename C>
 concept HasOutput = TypedCommand<C> && requires(const C& c) {
     typename C::Output;
     c.output;
 };
+
+template<typename C>
+concept NoOutput = TypedCommand<C> && !HasOutput<C>;
 
 template<typename C>
 concept HasDecoration = TypedCommand<C> && requires(const C& c) {
