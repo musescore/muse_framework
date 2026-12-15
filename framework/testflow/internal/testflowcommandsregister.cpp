@@ -31,14 +31,7 @@ using namespace muse::testflow;
 static const std::vector<CommandInfo>& s_commandInfos()
 {
     static const std::vector<CommandInfo> infos = {
-        CommandInfo{
-            TESTFLOW_OPEN_SCRIPTS_COMMAND,
-            TranslatableString("testflow", "Show scripts"),
-            TranslatableString("testflow", "Show scripts…"),
-            InputSchema(),
-            Decoration(),
-            Availability::Internal
-        },
+        makeCommandInfo<OpenScriptsCommand>(),
     };
     return infos;
 }

@@ -66,7 +66,7 @@ void TestflowCommandsState::updateCommandStates(const std::vector<Command>& comm
 
 CommandState TestflowCommandsState::commandState(const Command& command) const
 {
-    if (command == TESTFLOW_OPEN_SCRIPTS_COMMAND) {
+    if (command == OpenScriptsCommand::id) {
         return CommandState(true, false);
     }
 
