@@ -66,9 +66,9 @@ void WorkspaceCommandsState::updateCommandStates(const std::vector<Command>& com
 
 CommandState WorkspaceCommandsState::commandState(const Command& command) const
 {
-    if (command == WORKSPACE_SELECT_COMMAND
-        || command == WORKSPACES_CONFIGURE_COMMAND
-        || command == WORKSPACE_CREATE_COMMAND) {
+    if (command == SelectWorkspaceCommand::id
+        || command == ConfigureWorkspacesCommand::id
+        || command == CreateWorkspaceCommand::id) {
         return CommandState(true, false);
     }
 

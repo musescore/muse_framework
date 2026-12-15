@@ -50,22 +50,22 @@ void WorkspacesMenuModel::load()
     std::sort(workspaces.begin(), workspaces.end(), WorkspaceUtils::workspaceLessThan);
 
     for (const IWorkspacePtr& workspace : workspaces) {
-        MenuItem* item = new MenuItem(commandsRegister()->commandInfo(WORKSPACE_SELECT_COMMAND), this);
+        MenuItem* item = new MenuItem(commandsRegister()->commandInfo(SelectWorkspaceCommand::id), this);
         item->setTitle(TranslatableString::untranslatable(String::fromStdString(workspace->name())));
         item->setSelectable(true);
         item->setSelected(workspace == currentWorkspace);
         item->setChecked(item->selected());
 
-        rcommand::CommandQuery query(WORKSPACE_SELECT_COMMAND);
-        query.addParam("name", Val(workspace->name()));
-        item->setCommandQuery(query);
+        SelectWorkspaceCommand selectCommand;
+        selectCommand.name = workspace->name();
+        item->setCommandQuery(rcommand::make_query(selectCommand.id, rcommand::toInputParams(selectCommand)));
 
         items << item;
     }
 
     items << makeSeparator()
-          << makeMenuItem(WORKSPACES_CONFIGURE_COMMAND)
-          << makeMenuItem(WORKSPACE_CREATE_COMMAND);
+          << makeMenuItem(ConfigureWorkspacesCommand::id)
+          << makeMenuItem(CreateWorkspaceCommand::id);
 
     workspacesManager()->currentWorkspaceChanged().onNotify(this, [this]() {
         load();
