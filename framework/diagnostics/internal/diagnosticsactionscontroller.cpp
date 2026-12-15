@@ -48,27 +48,27 @@ static const muse::UriQuery RCOMMAND_LIST_URI("muse://diagnostics/rcommand/list?
 void DiagnosticsActionsController::init()
 {
     auto cd = commandDispatcher();
-    cd->onRequest(this, DIAGNOSTICS_SAVE_FILES_COMMAND, [this]() { saveDiagnosticFiles(); return muse::make_ok(); });
-    cd->onRequest(this, DIAGNOSTICS_SHOW_PATHS_COMMAND, [this]() { openUri(SYSTEM_PATHS_URI); return muse::make_ok(); });
-    cd->onRequest(this, DIAGNOSTICS_SHOW_GRAPHICSINFO_COMMAND, [this]() { openUri(GRAPHICSINFO_URI); return muse::make_ok(); });
-    cd->onRequest(this, DIAGNOSTICS_SHOW_PROFILER_COMMAND, [this]() { openUri(PROFILER_URI); return muse::make_ok(); });
-    cd->onRequest(this, DIAGNOSTICS_SHOW_NAVIGATION_TREE_COMMAND, [this]() { openUri(NAVIGATION_TREE_URI); return muse::make_ok(); });
-    cd->onRequest(this, DIAGNOSTICS_SHOW_ACCESSIBLE_TREE_COMMAND, [this]() { openUri(ACCESSIBLE_TREE_URI); return muse::make_ok(); });
-    cd->onRequest(this, DIAGNOSTICS_DUMP_ACCESSIBLE_TREE_COMMAND, []() { DiagnosticAccessibleModel().dumpTree(); return muse::make_ok(); });
-    cd->onRequest(this, DIAGNOSTICS_SHOW_ENGRAVING_ELEMENTS_COMMAND, [this]() {
+    cd->onRequest<SaveFilesCommand>(this, [this]() { saveDiagnosticFiles(); return muse::make_ok(); });
+    cd->onRequest<ShowPathsCommand>(this, [this]() { openUri(SYSTEM_PATHS_URI); return muse::make_ok(); });
+    cd->onRequest<ShowGraphicsInfoCommand>(this, [this]() { openUri(GRAPHICSINFO_URI); return muse::make_ok(); });
+    cd->onRequest<ShowProfilerCommand>(this, [this]() { openUri(PROFILER_URI); return muse::make_ok(); });
+    cd->onRequest<ShowNavigationTreeCommand>(this, [this]() { openUri(NAVIGATION_TREE_URI); return muse::make_ok(); });
+    cd->onRequest<ShowAccessibleTreeCommand>(this, [this]() { openUri(ACCESSIBLE_TREE_URI); return muse::make_ok(); });
+    cd->onRequest<DumpAccessibleTreeCommand>(this, []() { DiagnosticAccessibleModel().dumpTree(); return muse::make_ok(); });
+    cd->onRequest<ShowEngravingElementsCommand>(this, [this]() {
         openUri(ENGRAVING_ELEMENTS_URI, false);
         return muse::make_ok();
     });
-    cd->onRequest(this, DIAGNOSTICS_SHOW_ENGRAVING_UNDOSTACK_COMMAND, [this]() {
+    cd->onRequest<ShowEngravingUndoStackCommand>(this, [this]() {
         openUri(ENGRAVING_UNDOSTACK_URI, false);
         return muse::make_ok();
     });
-    cd->onRequest(this, DIAGNOSTICS_SHOW_ENGRAVING_STYLE_COMMAND, [this]() {
+    cd->onRequest<ShowEngravingStyleCommand>(this, [this]() {
         openUri(ENGRAVING_STYLE_URI, false);
         return muse::make_ok();
     });
-    cd->onRequest(this, DIAGNOSTICS_SHOW_ACTIONS_COMMAND, [this]() { openUri(ACTIONS_LIST_URI); return muse::make_ok(); });
-    cd->onRequest(this, DIAGNOSTICS_SHOW_RCOMMANDS_COMMAND, [this]() {
+    cd->onRequest<ShowActionsCommand>(this, [this]() { openUri(ACTIONS_LIST_URI); return muse::make_ok(); });
+    cd->onRequest<ShowRCommandsCommand>(this, [this]() {
         openUri(RCOMMAND_LIST_URI);
         commandDispatcher()->dispatch(rcommand::Command("command://shortcuts/migrate")); // TODO: remove this after migration
         return muse::make_ok();
