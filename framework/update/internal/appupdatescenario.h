@@ -43,9 +43,10 @@ class AppUpdateScenario : public IAppUpdateScenario, public Contextable, public 
     GlobalInject<IUpdateConfiguration> configuration;
     GlobalInject<network::INetworkInformation> networkInformation;
     GlobalInject<toast::IToastService> toastService;
+    GlobalInject<IAppUpdateService> service;
+
     ContextInject<IInteractive> interactive = { this };
     ContextInject<rcommand::ICommandDispatcher> commandDispatcher = { this };
-    ContextInject<IAppUpdateService> service = { this };
 
 public:
     AppUpdateScenario(const modularity::ContextPtr& iocCtx)

@@ -61,6 +61,7 @@ std::string UpdateModule::moduleName() const
 void UpdateModule::registerExports()
 {
     m_configuration = std::make_shared<UpdateConfiguration>(globalCtx());
+    m_appUpdateService = std::make_shared<AppUpdateService>();
 
 #if defined(Q_OS_MAC)
     m_updateInstaller = std::make_shared<MacUpdateInstaller>(globalCtx());
@@ -74,6 +75,7 @@ void UpdateModule::registerExports()
 
     globalIoc()->registerExport<IUpdateConfiguration>(mname, m_configuration);
     globalIoc()->registerExport<IUpdateInstaller>(mname, m_updateInstaller);
+    globalIoc()->registerExport<IAppUpdateService>(mname, m_appUpdateService);
 }
 
 void UpdateModule::resolveImports()
@@ -93,6 +95,7 @@ void UpdateModule::resolveImports()
 void UpdateModule::onInit(const IApplication::RunMode&)
 {
     m_configuration->init();
+    m_appUpdateService->init();
 
 #if defined(Q_OS_WIN)
     std::static_pointer_cast<WinUpdateInstaller>(m_updateInstaller)->importHelperLog();
@@ -109,11 +112,9 @@ IContextSetup* UpdateModule::newContext(const muse::modularity::ContextPtr& ctx)
 void UpdateContext::registerExports()
 {
     m_appUpdateScenario = std::make_shared<AppUpdateScenario>(iocContext());
-    m_appUpdateService = std::make_shared<AppUpdateService>(iocContext());
     m_actionController = std::make_shared<UpdateActionController>(iocContext());
 
     ioc()->registerExport<IAppUpdateScenario>(mname, m_appUpdateScenario);
-    ioc()->registerExport<IAppUpdateService>(mname, m_appUpdateService);
 }
 
 void UpdateContext::resolveImports()
@@ -126,7 +127,6 @@ void UpdateContext::resolveImports()
 
 void UpdateContext::onInit(const IApplication::RunMode&)
 {
-    m_appUpdateService->init();
     m_actionController->init();
 }
 

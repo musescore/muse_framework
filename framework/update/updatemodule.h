@@ -45,6 +45,7 @@ public:
 private:
     std::shared_ptr<UpdateConfiguration> m_configuration;
     std::shared_ptr<IUpdateInstaller> m_updateInstaller;
+    std::shared_ptr<AppUpdateService> m_appUpdateService;
 };
 
 class UpdateContext : public modularity::IContextSetup
@@ -60,7 +61,6 @@ public:
 
 private:
     std::shared_ptr<AppUpdateScenario> m_appUpdateScenario;
-    std::shared_ptr<AppUpdateService> m_appUpdateService;
     std::shared_ptr<UpdateActionController> m_actionController;
 };
 }

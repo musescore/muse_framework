@@ -28,7 +28,7 @@
 using namespace muse::update;
 
 AppUpdateModel::AppUpdateModel(QObject* parent)
-    : QObject(parent), Contextable(muse::iocCtxForQmlObject(this))
+    : QObject(parent)
 {
     setProgressTitle(muse::qtrc("update", "Updating %1").arg(application()->title().toQString()));
 }

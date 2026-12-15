@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <optional>
+
 #include "update/iappupdateservice.h"
 #include "global/modularity/ioc.h"
 #include "global/async/asyncable.h"
@@ -37,7 +39,7 @@
 #include "update/iupdateinstaller.h"
 
 namespace muse::update {
-class AppUpdateService : public IAppUpdateService, public Contextable, public async::Asyncable
+class AppUpdateService : public IAppUpdateService, public async::Asyncable
 {
     GlobalInject<io::IFileSystem> fileSystem;
     GlobalInject<ISystemInfo> systemInfo;
@@ -49,7 +51,7 @@ class AppUpdateService : public IAppUpdateService, public Contextable, public as
     GlobalInject<muse::ui::IUiConfiguration> uiConfiguration;
 
 public:
-    AppUpdateService(const modularity::ContextPtr& iocCtx);
+    AppUpdateService();
 
     void init();
 
@@ -104,6 +106,7 @@ private:
 
     void clear();
 
+    std::optional<async::Promise<RetVal<ReleaseInfo> > > m_pendingCheck;
     RetVal<ReleaseInfo> m_lastCheckResult;
     network::INetworkManagerPtr m_networkManager;
     Progress m_updateProgress;
