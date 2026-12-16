@@ -107,6 +107,8 @@ public:
     Q_INVOKABLE void setSelectedPointsIndices(const QVector<int>& indices);
     Q_INVOKABLE void clearSelectedPoints();
 
+    Q_INVOKABLE int pointIndexAtPx(const QPointF& px) const;
+
     PolylinePointStyle* standardPointStyle();
     PolylinePointStyle* ghostPointStyle();
     PolylinePointStyle* selectedPointStyle();
@@ -239,7 +241,6 @@ private:
     QVector<QPointF> polylinePx() const;
     bool isNearLinePx(const QPointF& px) const;
     GhostPoint ghostPointToPolylinePx(const QPointF& px) const;
-    int pointIndexAtPx(const QPointF& px) const;
 
     void updateCursor();
     void resetGestureState();
