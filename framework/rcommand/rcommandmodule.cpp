@@ -22,6 +22,7 @@
 #include "internal/commandsregister.h"
 #include "internal/commandsstate.h"
 #include "internal/commanddispatcher.h"
+#include "internal/compatactionsmapping.h"
 
 #include "muse_framework_config.h"
 #ifdef MUSE_MODULE_RCOMMAND_UI
@@ -41,6 +42,7 @@ std::string RCommandModule::moduleName() const
 void RCommandModule::registerExports()
 {
     globalIoc()->registerExport<ICommandsRegister>(mname, new CommandsRegister());
+    globalIoc()->registerExport<ICompatActionsMapping>(mname, new CompatActionsMapping());
 }
 
 void RCommandModule::resolveImports()

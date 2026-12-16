@@ -32,9 +32,6 @@ public:
     MOCK_METHOD(QString, currentKeyboardLayout, (), (const, override));
     MOCK_METHOD(void, setCurrentKeyboardLayout, (const QString&), (override));
 
-    MOCK_METHOD(io::path_t, shortcutsUserAppDataPath, (), (const, override));
-    MOCK_METHOD(io::path_t, shortcutsAppDataPath, (), (const, override));
-
     MOCK_METHOD(std::string, defaultShortcutsName, (), (const, override));
     MOCK_METHOD(std::vector<std::string>, availableShortcutsPresets, (), (const, override));
 

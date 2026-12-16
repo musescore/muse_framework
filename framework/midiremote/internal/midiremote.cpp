@@ -184,7 +184,17 @@ MidiControlsMapping MidiRemote::readMidiMapping(XmlStreamReader& reader) const
         const std::string tag(reader.name());
 
         if (tag == MAPPING_ACTION_CODE_TAG) {
-            midiMapping.command = rcommand::Command(reader.readText().toStdString());
+            const std::string code = reader.readText().toStdString();
+            const rcommand::Command command(code);
+            if (command.scheme() == rcommand::COMMAND_SCHEME) {
+                midiMapping.command = command;
+            } else {
+                std::optional<rcommand::CompatAction> action = compatActionsMapping()->compatAction(code);
+                if (!action) {
+                    LOGW() << "No command found for the legacy action: " << code;
+                }
+                midiMapping.command = action ? action->command : command;
+            }
         } else if (tag == MAPPING_EVENT_TYPE_TAG) {
             midiMapping.event.type = static_cast<RemoteEventType>(reader.readInt());
         } else if (tag == MAPPING_EVENT_VALUE_TAG) {

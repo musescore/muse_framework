@@ -33,8 +33,8 @@
 
 #include "muse_framework_config.h"
 
-#ifdef MUSE_MODULE_DIAGNOSTICS
-#include "diagnostics/idiagnosticspathsregister.h"
+#ifdef MUSE_MODULE_SHORTCUTS_LEGACY_MIGRATION
+#include "internal/legacyshortcutsmigrator.h"
 #endif
 
 using namespace muse::shortcuts;
@@ -70,15 +70,13 @@ void ShortcutsModule::registerApi()
 void ShortcutsModule::onInit(const IApplication::RunMode&)
 {
     m_configuration->init();
-    m_commandShortcutsRegister->init();
 
-#ifdef MUSE_MODULE_DIAGNOSTICS
-    auto pr = globalIoc()->resolve<muse::diagnostics::IDiagnosticsPathsRegister>(mname);
-    if (pr) {
-        pr->reg("shortcutsUserAppDataPath", m_configuration->shortcutsUserAppDataPath());
-        pr->reg("shortcutsAppDataPath", m_configuration->shortcutsAppDataPath());
-    }
+#ifdef MUSE_MODULE_SHORTCUTS_LEGACY_MIGRATION
+    // must run before the shortcuts are read
+    LegacyShortcutsMigrator().migrateIfNeed();
 #endif
+
+    m_commandShortcutsRegister->init();
 }
 
 IContextSetup* ShortcutsModule::newContext(const modularity::ContextPtr& ctx) const

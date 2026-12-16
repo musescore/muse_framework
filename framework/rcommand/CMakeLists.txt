@@ -30,6 +30,7 @@ target_sources(muse_rcommand PRIVATE
     enumcontract.h
     typedcommand.h
     actiontocommand.h
+    icompatactionsmapping.h
 
     internal/commanddispatcher.cpp
     internal/commanddispatcher.h
@@ -37,6 +38,8 @@ target_sources(muse_rcommand PRIVATE
     internal/commandsregister.h
     internal/commandsstate.cpp
     internal/commandsstate.h
+    internal/compatactionsmapping.cpp
+    internal/compatactionsmapping.h
 )
 
 if (MUSE_MODULE_RCOMMAND_QML)

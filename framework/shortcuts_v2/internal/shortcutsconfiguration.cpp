@@ -58,20 +58,6 @@ void ShortcutsConfiguration::setCurrentKeyboardLayout(const QString& layout)
     return;
 }
 
-io::path_t ShortcutsConfiguration::shortcutsUserAppDataPath() const
-{
-    return globalConfiguration()->userAppDataPath() + "/shortcuts.xml";
-}
-
-io::path_t ShortcutsConfiguration::shortcutsAppDataPath() const
-{
-#if defined(Q_OS_MACOS)
-    return m_config.value("shortcuts_mac").toPath();
-#else
-    return m_config.value("shortcuts").toPath();
-#endif
-}
-
 std::string ShortcutsConfiguration::defaultShortcutsName() const
 {
 #if defined(Q_OS_MACOS)
