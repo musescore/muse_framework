@@ -162,6 +162,22 @@ static T* findNearestEnabled(const std::set<T*>& set, const INavigation::Index& 
                 }
             }
         } break;
+        case MoveDirection::Next: {
+            const auto key = std::make_pair(v->index().row, v->index().column);
+            if (key > std::make_pair(currentIndex.row, currentIndex.column)) {
+                if (!ret || key < std::make_pair(ret->index().row, ret->index().column)) {
+                    ret = v;
+                }
+            }
+        } break;
+        case MoveDirection::Prev: {
+            const auto key = std::make_pair(v->index().row, v->index().column);
+            if (key < std::make_pair(currentIndex.row, currentIndex.column)) {
+                if (!ret || key > std::make_pair(ret->index().row, ret->index().column)) {
+                    ret = v;
+                }
+            }
+        } break;
         }
     }
 
@@ -924,10 +940,16 @@ void NavigationController::goToNextPanel()
         return;
     }
 
+    INavigationPanel* nextPanel = nextEnabled(activeSec->panels(), activePanel->index());
+    if (!nextPanel && activeSec->type() == INavigationSection::Type::Exclusive
+        && firstEnabled(activeSec->panels()) == activePanel) {
+        goToControl(MoveDirection::Next, activePanel);
+        return;
+    }
+
     saveLastActiveControl(activeSec);
     doDeactivatePanel(activePanel);
 
-    INavigationPanel* nextPanel = nextEnabled(activeSec->panels(), activePanel->index());
     if (nextPanel) {
         doActivatePanel(nextPanel);
         m_navigationChanged.notify();
@@ -972,10 +994,16 @@ void NavigationController::goToPrevPanel()
         return;
     }
 
+    INavigationPanel* prevPanel = prevEnabled(activeSec->panels(), activePanel->index());
+    if (!prevPanel && activeSec->type() == INavigationSection::Type::Exclusive
+        && lastEnabled(activeSec->panels()) == activePanel) {
+        goToControl(MoveDirection::Prev, activePanel);
+        return;
+    }
+
     saveLastActiveControl(activeSec);
     doDeactivatePanel(activePanel);
 
-    INavigationPanel* prevPanel = prevEnabled(activeSec->panels(), activePanel->index());
     if (prevPanel) {
         doActivatePanel(prevPanel);
         m_navigationChanged.notify();
@@ -1252,6 +1280,22 @@ void NavigationController::goToControl(MoveDirection direction, INavigationPanel
     case MoveDirection::Last: {
         toControl = lastEnabled(activePanel->controls());
     } break;
+    case MoveDirection::Next: {
+        if (activeControl) {
+            toControl = nextEnabled(activePanel->controls(), activeControl->index(), MoveDirection::Next);
+        }
+        if (!toControl) {
+            toControl = firstEnabled(activePanel->controls());
+        }
+    } break;
+    case MoveDirection::Prev: {
+        if (activeControl) {
+            toControl = prevEnabled(activePanel->controls(), activeControl->index(), MoveDirection::Prev);
+        }
+        if (!toControl) {
+            toControl = lastEnabled(activePanel->controls());
+        }
+    } break;
     case MoveDirection::Right: {
         if (!activeControl) { // no any active
             toControl = firstEnabled(activePanel->controls(), INavigation::Index(), MoveDirection::Right);
@@ -1269,6 +1313,9 @@ void NavigationController::goToControl(MoveDirection direction, INavigationPanel
                 INavigation::Index index = activeControl->index();
                 index.column = -1;
                 toControl = firstEnabled(activePanel->controls(), index, MoveDirection::Right); // the first to be the next
+                if (toControl == activeControl) {
+                    toControl = nullptr;
+                }
 
                 if (!toControl && tryOtherOrientation) {
                     index = activeControl->index();
@@ -1295,6 +1342,9 @@ void NavigationController::goToControl(MoveDirection direction, INavigationPanel
                 INavigation::Index index = activeControl->index();
                 index.row = -1;
                 toControl = firstEnabled(activePanel->controls(), index, MoveDirection::Down); // the first to be the next
+                if (toControl == activeControl) {
+                    toControl = nullptr;
+                }
 
                 if (!toControl && tryOtherOrientation) {
                     index = activeControl->index();
@@ -1321,6 +1371,9 @@ void NavigationController::goToControl(MoveDirection direction, INavigationPanel
                 INavigation::Index index = activeControl->index();
                 index.column = std::numeric_limits<int>::max();
                 toControl = lastEnabled(activePanel->controls(), index, MoveDirection::Left); // the last to be the next
+                if (toControl == activeControl) {
+                    toControl = nullptr;
+                }
 
                 if (!toControl && tryOtherOrientation) {
                     index = activeControl->index();
@@ -1347,6 +1400,9 @@ void NavigationController::goToControl(MoveDirection direction, INavigationPanel
                 INavigation::Index index = activeControl->index();
                 index.row = std::numeric_limits<int>::max();
                 toControl = lastEnabled(activePanel->controls(), index, MoveDirection::Up); // the last to be the next
+                if (toControl == activeControl) {
+                    toControl = nullptr;
+                }
 
                 if (!toControl && tryOtherOrientation) {
                     index = activeControl->index();
