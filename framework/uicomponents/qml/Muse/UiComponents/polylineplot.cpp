@@ -389,6 +389,20 @@ void PolylinePlot::setSnapThresholdPx(qreal v)
     emit snapThresholdPxChanged();
 }
 
+bool PolylinePlot::doubleClickDeleteEnabled() const
+{
+    return m_doubleClickDeleteEnabled;
+}
+
+void PolylinePlot::setDoubleClickDeleteEnabled(bool v)
+{
+    if (m_doubleClickDeleteEnabled == v) {
+        return;
+    }
+    m_doubleClickDeleteEnabled = v;
+    emit doubleClickDeleteEnabledChanged();
+}
+
 QVector<QPointF> PolylinePlot::points() const
 {
     return m_points;
@@ -1560,7 +1574,7 @@ void PolylinePlot::mouseReleaseEvent(QMouseEvent* e)
 
 void PolylinePlot::mouseDoubleClickEvent(QMouseEvent* e)
 {
-    if (e->button() != Qt::LeftButton) {
+    if (!m_doubleClickDeleteEnabled || e->button() != Qt::LeftButton) {
         e->ignore();
         return;
     }
