@@ -861,7 +861,7 @@ TEST_F(Ui_NavigationControllerTests, UpWrapsToLastOnSingleRowHorizontalPanel)
     sect->panels[0]->controls[0]->control->requestActive();
 
     //! [WHEN] Navigate up
-    m_dispatcher->dispatch(UP_COMMAND);
+    m_dispatcher->dispatch(UpCommand::id);
 
     //! [THEN] Last control becomes active
     EXPECT_EQ(m_controller->activeControl(), sect->panels[0]->controls[2]->control);
@@ -884,7 +884,7 @@ TEST_F(Ui_NavigationControllerTests, DownWrapsToFirstOnSingleRowHorizontalPanel)
     sect->panels[0]->controls[2]->control->requestActive();
 
     //! [WHEN] Navigate down
-    m_dispatcher->dispatch(DOWN_COMMAND);
+    m_dispatcher->dispatch(DownCommand::id);
 
     //! [THEN] First control becomes active
     EXPECT_EQ(m_controller->activeControl(), sect->panels[0]->controls[0]->control);
@@ -907,7 +907,7 @@ TEST_F(Ui_NavigationControllerTests, LeftWrapsToLastOnSingleColumnVerticalPanel)
     sect->panels[0]->controls[0]->control->requestActive();
 
     //! [WHEN] Navigate left
-    m_dispatcher->dispatch(LEFT_COMMAND);
+    m_dispatcher->dispatch(LeftCommand::id);
 
     //! [THEN] Last control becomes active
     EXPECT_EQ(m_controller->activeControl(), sect->panels[0]->controls[2]->control);
@@ -930,7 +930,7 @@ TEST_F(Ui_NavigationControllerTests, RightWrapsToFirstOnSingleColumnVerticalPane
     sect->panels[0]->controls[2]->control->requestActive();
 
     //! [WHEN] Navigate right
-    m_dispatcher->dispatch(RIGHT_COMMAND);
+    m_dispatcher->dispatch(RightCommand::id);
 
     //! [THEN] First control becomes active
     EXPECT_EQ(m_controller->activeControl(), sect->panels[0]->controls[0]->control);
@@ -954,13 +954,13 @@ TEST_F(Ui_NavigationControllerTests, NextPanelCyclesControlsInSinglePanelExclusi
     sect->panels[0]->controls[1]->control->requestActive();
 
     //! [WHEN] Send action `nav-next-panel` (usually Tab)
-    m_dispatcher->dispatch(NEXT_PANEL_COMMAND);
+    m_dispatcher->dispatch(NextPanelCommand::id);
 
     //! [THEN] Third control becomes active
     EXPECT_EQ(m_controller->activeControl(), sect->panels[0]->controls[2]->control);
 
     //! [WHEN] Tab again
-    m_dispatcher->dispatch(NEXT_PANEL_COMMAND);
+    m_dispatcher->dispatch(NextPanelCommand::id);
 
     //! [THEN] Wraps to the first control
     EXPECT_EQ(m_controller->activeControl(), sect->panels[0]->controls[0]->control);
@@ -984,13 +984,13 @@ TEST_F(Ui_NavigationControllerTests, PrevPanelCyclesControlsInSinglePanelExclusi
     sect->panels[0]->controls[1]->control->requestActive();
 
     //! [WHEN] Send action `nav-prev-panel` (usually Shift+Tab)
-    m_dispatcher->dispatch(PREV_PANEL_COMMAND);
+    m_dispatcher->dispatch(PrevPanelCommand::id);
 
     //! [THEN] First control becomes active
     EXPECT_EQ(m_controller->activeControl(), sect->panels[0]->controls[0]->control);
 
     //! [WHEN] Shift+Tab again
-    m_dispatcher->dispatch(PREV_PANEL_COMMAND);
+    m_dispatcher->dispatch(PrevPanelCommand::id);
 
     //! [THEN] Wraps to the last control
     EXPECT_EQ(m_controller->activeControl(), sect->panels[0]->controls[2]->control);
@@ -1015,19 +1015,19 @@ TEST_F(Ui_NavigationControllerTests, NextPanelCyclesControlsInSingleVerticalPane
     sect->panels[0]->controls[1]->control->requestActive();
 
     //! [WHEN] Tab
-    m_dispatcher->dispatch(NEXT_PANEL_COMMAND);
+    m_dispatcher->dispatch(NextPanelCommand::id);
 
     //! [THEN] Third control becomes active
     EXPECT_EQ(m_controller->activeControl(), sect->panels[0]->controls[2]->control);
 
     //! [WHEN] Tab again
-    m_dispatcher->dispatch(NEXT_PANEL_COMMAND);
+    m_dispatcher->dispatch(NextPanelCommand::id);
 
     //! [THEN] Wraps to the first control
     EXPECT_EQ(m_controller->activeControl(), sect->panels[0]->controls[0]->control);
 
     //! [WHEN] Shift+Tab
-    m_dispatcher->dispatch(PREV_PANEL_COMMAND);
+    m_dispatcher->dispatch(PrevPanelCommand::id);
 
     //! [THEN] Wraps back to the last control
     EXPECT_EQ(m_controller->activeControl(), sect->panels[0]->controls[2]->control);
@@ -1052,13 +1052,13 @@ TEST_F(Ui_NavigationControllerTests, NextPanelCyclesControlsInSingleGridPanelExc
     sect->panels[0]->controls[1]->control->requestActive();
 
     //! [WHEN] Tab
-    m_dispatcher->dispatch(NEXT_PANEL_COMMAND);
+    m_dispatcher->dispatch(NextPanelCommand::id);
 
     //! [THEN] The first control of the second row becomes active
     EXPECT_EQ(m_controller->activeControl(), sect->panels[0]->controls[2]->control);
 
     //! [WHEN] Shift+Tab
-    m_dispatcher->dispatch(PREV_PANEL_COMMAND);
+    m_dispatcher->dispatch(PrevPanelCommand::id);
 
     //! [THEN] The last control of the first row becomes active again
     EXPECT_EQ(m_controller->activeControl(), sect->panels[0]->controls[1]->control);
@@ -1067,7 +1067,7 @@ TEST_F(Ui_NavigationControllerTests, NextPanelCyclesControlsInSingleGridPanelExc
     sect->panels[0]->controls[3]->control->requestActive();
 
     //! [WHEN] Tab
-    m_dispatcher->dispatch(NEXT_PANEL_COMMAND);
+    m_dispatcher->dispatch(NextPanelCommand::id);
 
     //! [THEN] Wraps to the first control
     EXPECT_EQ(m_controller->activeControl(), sect->panels[0]->controls[0]->control);
