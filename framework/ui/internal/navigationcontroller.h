@@ -56,9 +56,7 @@ public:
         Right,
         Left,
         Up,
-        Down,
-        Next,
-        Prev
+        Down
     };
 
     void reg(INavigationSection* section) override;
