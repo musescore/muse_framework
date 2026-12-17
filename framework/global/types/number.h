@@ -188,6 +188,9 @@ inline number_t<T> divide(const number_t<T>& dividend, const number_t<T>& diviso
     }
     return dividend / divisor;
 }
+
+template<typename T> struct is_number_t : std::false_type {};
+template<typename T> struct is_number_t<number_t<T> > : std::true_type {};
 }
 
 template<typename T>
