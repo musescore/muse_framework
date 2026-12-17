@@ -29,6 +29,7 @@
 
 #include "rcommand/typedcommand.h"
 #include "rcommand/enumcontract.h"
+#include "rcommand/objectcontract.h"
 
 using namespace muse;
 using namespace muse::rcommand;
@@ -58,6 +59,35 @@ namespace muse::rcommand {
 DECLARE_ENUM_CONTRACT(TestEnumContract);
 }
 
+struct SomeData {
+    bool bVal = false;
+    int iVal = 0;
+};
+
+struct SomeDataContract {
+    inline static const auto schema = FieldsScheme {
+        Field("b_val", &SomeData::bVal, "Boolean value"),
+        Field("i_val", &SomeData::iVal, "Integer value", -100, 100),
+    };
+};
+
+namespace muse::rcommand {
+DECLARE_OBJECT_CONTRACT(SomeDataContract);
+}
+
+//! A command whose input object is wrapped in `required_t`
+struct RequiredObjectCommand {
+    static const inline auto id = muse::rcommand::Command("command://rcommand/required-object");
+    static const inline auto title = MnemonicString("action", "Required object");
+    static const inline auto description = TranslatableString("action", "Required nested object");
+
+    muse::required_t<SomeData> nested;
+
+    static const inline auto input = FieldsScheme {
+        Field("nested", &RequiredObjectCommand::nested, "Nested data"),
+    };
+};
+
 struct TestCommand {
     static const inline auto id = muse::rcommand::Command("command://rcommand/test");
     static const inline auto title = MnemonicString("action", "Test command");
@@ -83,6 +113,7 @@ struct TestCommand {
         double dVal = 0.0;
         std::string sVal = "";
         TestEnum eVal = TestEnum::Value1;
+        SomeData nestedData;
     };
 
     static const inline auto input = FieldsScheme {
@@ -108,6 +139,7 @@ struct TestCommand {
         Field("d_val", &O::dVal, "Double value", Presence::Optional),
         Field("s_val", &O::sVal, "String value", Presence::Optional),
         Field("e_val", &O::eVal, "Enum value", Presence::Optional),
+        Field("nested_data", &O::nestedData, "Nested data", Presence::Optional),
     };
 };
 
@@ -250,7 +282,7 @@ TEST_F(RCommand_TypedCommandTests, TypedCommand_OutputSchema)
     const OutputSchema schema = outputSchema<TestCommand>();
 
     //! CHECK schema
-    EXPECT_EQ(schema.args.size(), 9);
+    EXPECT_EQ(schema.args.size(), 10);
 
     EXPECT_EQ(schema.args.at("b_val").dataType, DataType::Bool);
     EXPECT_EQ(schema.args.at("b_val").description.str.toStdString(), std::string("Boolean value"));
@@ -282,6 +314,19 @@ TEST_F(RCommand_TypedCommandTests, TypedCommand_OutputSchema)
 
     EXPECT_EQ(schema.args.at("e_val").dataType, DataType::Enum);
     EXPECT_EQ(schema.args.at("e_val").description.str.toStdString(), std::string("Enum value"));
+
+    EXPECT_EQ(schema.args.at("nested_data").dataType, DataType::Object);
+    EXPECT_EQ(schema.args.at("nested_data").description.str.toStdString(), std::string("Nested data"));
+    EXPECT_EQ(schema.args.at("nested_data").presence, Presence::Optional);
+    ASSERT_TRUE(schema.args.at("nested_data").object);
+    const ArgsSchema& nested = *schema.args.at("nested_data").object;
+    EXPECT_EQ(nested.args.size(), 2);
+    EXPECT_EQ(nested.args.at("b_val").dataType, DataType::Bool);
+    EXPECT_EQ(nested.args.at("b_val").presence, Presence::Required);
+    EXPECT_EQ(nested.args.at("i_val").dataType, DataType::Int);
+    EXPECT_EQ(nested.args.at("i_val").presence, Presence::Required);
+    EXPECT_EQ(nested.args.at("i_val").min->toInt(), -100);
+    EXPECT_EQ(nested.args.at("i_val").max->toInt(), 100);
 }
 
 TEST_F(RCommand_TypedCommandTests, TypedCommand_Concepts)
@@ -318,7 +363,7 @@ TEST_F(RCommand_TypedCommandTests, MakeCommandInfo_TakesEverythingFromTheStruct)
     //! CHECK
     EXPECT_EQ(info.command, TestCommand::id);
     EXPECT_EQ(info.inputSchema.args.size(), 9);
-    EXPECT_EQ(info.outputSchema.args.size(), 9);
+    EXPECT_EQ(info.outputSchema.args.size(), 10);
     EXPECT_EQ(info.decoration.checkable, Checkable::No);
 
     //! DO make the info of a command without parameters
@@ -493,6 +538,129 @@ TEST_F(RCommand_TypedCommandTests, FromInputParams_AcceptsValuesOnTheBounds)
     EXPECT_EQ(result.fVal, 100.0f);
 }
 
+TEST_F(RCommand_TypedCommandTests, Output_NestedObjectRoundTrip)
+{
+    //! GIVEN An output with a nested object
+    TestCommand::Output original;
+    original.bVal = true;
+    original.iVal = 4;
+    original.nestedData.bVal = true;
+    original.nestedData.iVal = 7;
+
+    //! DO convert to params and back
+    const Params params = toOutputParams<TestCommand>(original);
+    const ValMap nested = params.at("nested_data").toMap();
+    EXPECT_EQ(nested.at("b_val").toBool(), true);
+    EXPECT_EQ(nested.at("i_val").toInt(), 7);
+
+    const std::optional<SomeData> decoded = internal::fromVal<SomeData>(params.at("nested_data"));
+    ASSERT_TRUE(decoded.has_value());
+    EXPECT_EQ(decoded->bVal, true);
+    EXPECT_EQ(decoded->iVal, 7);
+
+    TestCommand::Output result;
+    ASSERT_TRUE(fromOutputParams<TestCommand>(params, result));
+
+    //! CHECK
+    EXPECT_EQ(result.bVal, true);
+    EXPECT_EQ(result.iVal, 4);
+    EXPECT_EQ(result.nestedData.bVal, true);
+    EXPECT_EQ(result.nestedData.iVal, 7);
+}
+
+TEST_F(RCommand_TypedCommandTests, Output_NestedObject_AbsentOptionalStaysUntouched)
+{
+    //! GIVEN Params without the optional nested object
+    Params params = toOutputParams<TestCommand>(TestCommand::Output {});
+    params.erase("nested_data");
+
+    //! DO convert
+    TestCommand::Output result;
+    result.nestedData.bVal = true;
+    result.nestedData.iVal = 5;
+    ASSERT_TRUE(fromOutputParams<TestCommand>(params, result));
+
+    //! CHECK the absent object is left as it was
+    EXPECT_TRUE(result.nestedData.bVal);
+    EXPECT_EQ(result.nestedData.iVal, 5);
+}
+
+TEST_F(RCommand_TypedCommandTests, Output_NestedObject_RejectsValueOutsideInnerBounds)
+{
+    //! GIVEN A nested i_val above the schema maximum
+    Params params = toOutputParams<TestCommand>(TestCommand::Output {});
+    ValMap nested = params.at("nested_data").toMap();
+    nested["i_val"] = Val(101);
+    params.set("nested_data", Val(nested));
+
+    //! DO convert
+    TestCommand::Output result;
+    const ConvertParamsResult res = fromOutputParams<TestCommand>(params, result);
+
+    //! CHECK the inner field is named under the object key
+    EXPECT_FALSE(res);
+    EXPECT_EQ(res.invalidParams, std::vector<std::string>({ "nested_data.i_val" }));
+}
+
+TEST_F(RCommand_TypedCommandTests, Output_NestedObject_RejectsUnknownInnerKey)
+{
+    //! GIVEN A nested map with a key outside the schema
+    Params params = toOutputParams<TestCommand>(TestCommand::Output {});
+    ValMap nested = params.at("nested_data").toMap();
+    nested["extra"] = Val(1);
+    params.set("nested_data", Val(nested));
+
+    //! DO convert
+    TestCommand::Output result;
+    const ConvertParamsResult res = fromOutputParams<TestCommand>(params, result);
+
+    //! CHECK
+    EXPECT_FALSE(res);
+    EXPECT_EQ(res.unknownParams, std::vector<std::string>({ "nested_data.extra" }));
+}
+
+TEST_F(RCommand_TypedCommandTests, RequiredObject_RoundTripAndSchema)
+{
+    //! GIVEN A required_t object
+    RequiredObjectCommand original;
+    original.nested = SomeData { true, 7 };
+
+    //! DO convert to params and back
+    const Params params = toInputParams(original);
+    RequiredObjectCommand result;
+    ASSERT_TRUE(fromInputParams(params, result));
+
+    //! CHECK the wrapper holds the parsed object
+    EXPECT_EQ(result.nested.value.bVal, true);
+    EXPECT_EQ(result.nested.value.iVal, 7);
+
+    //! CHECK the published schema lists the underlying fields
+    const InputSchema schema = inputSchema<RequiredObjectCommand>();
+    ASSERT_TRUE(schema.args.at("nested").object);
+    EXPECT_EQ(schema.args.at("nested").dataType, DataType::Object);
+    EXPECT_EQ(schema.args.at("nested").object->args.at("b_val").presence, Presence::Required);
+    EXPECT_EQ(schema.args.at("nested").object->args.at("i_val").dataType, DataType::Int);
+}
+
+TEST_F(RCommand_TypedCommandTests, RequiredObject_RejectsUnknownInnerKey)
+{
+    //! GIVEN A nested map with a key outside the schema
+    RequiredObjectCommand original;
+    original.nested = SomeData { true, 1 };
+    Params params = toInputParams(original);
+    ValMap nested = params.at("nested").toMap();
+    nested["extra"] = Val(1);
+    params.set("nested", Val(nested));
+
+    //! DO convert
+    RequiredObjectCommand result;
+    const ConvertParamsResult res = fromInputParams(params, result);
+
+    //! CHECK the unknown key is qualified, as it is for a plain object
+    EXPECT_FALSE(res);
+    EXPECT_EQ(res.unknownParams, std::vector<std::string>({ "nested.extra" }));
+}
+
 TEST_F(RCommand_TypedCommandTests, EnumContract_RoundTrip)
 {
     EXPECT_EQ(EnumContract<TestEnum>::str_val(TestEnum::Value2), "value2");
@@ -500,7 +668,7 @@ TEST_F(RCommand_TypedCommandTests, EnumContract_RoundTrip)
     EXPECT_FALSE(EnumContract<TestEnum>::enum_val("value4").has_value());
 }
 
-TEST_F(RCommand_TypedCommandTests, EnumContract_Concepts)
+TEST_F(RCommand_TypedCommandTests, Contract_Concepts)
 {
     static_assert(IsEnumTable<decltype(TestEnumContract::table)>);
     static_assert(IsEnumTable<const EnumTable<TestEnum, 3>&>);
@@ -510,5 +678,18 @@ TEST_F(RCommand_TypedCommandTests, EnumContract_Concepts)
 
     static_assert(IsEnumContract<TestEnumContract>);
     static_assert(!IsEnumContract<TestCommand>);
+
+    static_assert(IsFieldsScheme<decltype(SomeDataContract::schema)>);
+    static_assert(IsFieldsScheme<const decltype(SomeDataContract::schema) &>);
+    static_assert(!IsFieldsScheme<int>);
+    static_assert(std::is_same_v<FieldsSchemeType<decltype(SomeDataContract::schema)>, SomeData>);
+
+    static_assert(IsObjectContract<SomeDataContract>);
+    static_assert(!IsObjectContract<SomeData>);
+    static_assert(!IsObjectContract<TestCommand>);
+    static_assert(ObjectContract<SomeData>::defined);
+    static_assert(std::is_same_v<ObjectContract<SomeData>::Type, SomeData>);
+    static_assert(&ObjectContract<SomeData>::schema == &SomeDataContract::schema);
+    static_assert(!ObjectContract<int>::defined);
     SUCCEED();
 }

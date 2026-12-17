@@ -20,6 +20,7 @@
 #pragma once
 
 #include <concepts>
+#include <memory>
 #include <tuple>
 #include <type_traits>
 
@@ -27,6 +28,8 @@
 #include "global/stringutils.h"
 
 #include "commandtypes.h"
+#include "fieldsscheme.h"
+#include "objectcontract.h"
 
 #include "log.h"
 
@@ -173,38 +176,6 @@ struct ConvertParamsResult {
     }
 };
 
-template<typename S, typename T>
-struct Field {
-    std::string_view key;
-    T S::* member = nullptr;
-    TranslatableString label;
-    TranslatableString description;
-    std::optional<T> min;
-    std::optional<T> max;
-    Presence presence = Presence::Required;
-
-    Field(std::string_view key, T S::* member, std::string_view description
-          , Presence presence = Presence::Required)
-        : key(key), member(member), description(TranslatableString::untranslatable(String::fromUtf8(description))),
-        presence(presence) {}
-
-    Field(std::string_view key, T S::* member, std::string_view description,
-          const T& min, const T& max, Presence presence = Presence::Required)
-        : key(key), member(member), description(TranslatableString::untranslatable(String::fromUtf8(description))),
-        min(min), max(max), presence(presence) {}
-
-    Field(std::string_view key, T S::* member, const TranslatableString& label, const TranslatableString& description
-          , Presence presence = Presence::Required)
-        : key(key), member(member), label(label), description(description), presence(presence) {}
-
-    Field(std::string_view key, T S::* member, const TranslatableString& label, const TranslatableString& description,
-          const T& min, const T& max, Presence presence = Presence::Required)
-        : key(key), member(member), label(label), description(description), min(min), max(max), presence(presence) {}
-};
-
-template<typename S, typename ... T>
-using FieldsScheme = std::tuple<Field<S, T>...>;
-
 template<typename E>
 struct EnumContract;
 
@@ -238,11 +209,19 @@ DataType dataType()
         return DataType::List;
     } else if constexpr (std::is_same<T, std::map<std::string, T> >::value) {
         return DataType::Map;
+    } else if constexpr (ObjectContract<T>::defined) {
+        return DataType::Object;
     } else {
         static_assert(std::is_same<T, void>::value, "Unsupported type");
         return DataType::Undefined;
     }
 }
+
+template<typename O, typename F>
+Params toParams(const O& o, const F& fields);
+
+template<typename O, typename F>
+void readFields(O& o, const F& fields, const Params& params, ConvertParamsResult& res, std::string_view prefix);
 
 template<typename T>
 Val toVal(const T& val)
@@ -253,6 +232,9 @@ Val toVal(const T& val)
         return toVal(val.value);
     } else if constexpr (muse::is_number_t<T>::value) {
         return toVal(val.raw());
+    } else if constexpr (ObjectContract<T>::defined) {
+        const Params params = toParams(val, ObjectContract<T>::schema);
+        return Val(static_cast<ValMap>(params));
     } else if constexpr (std::is_same<T, unsigned int>::value) {
         return Val(static_cast<int>(val));
     } else if constexpr (std::is_same<T, uint64_t>::value) {
@@ -309,6 +291,19 @@ std::optional<T> fromVal(const Val& v)
             return static_cast<float>(*opt);
         }
         return std::nullopt;
+    } else if constexpr (ObjectContract<T>::defined) {
+        auto map = v.toType<ValMap>();
+        if (!map) {
+            return std::nullopt;
+        }
+        T obj{};
+        ConvertParamsResult nested;
+        //! NOTE Unknown keys are a policy decision of `fromParams`, not a type failure.
+        readFields(obj, ObjectContract<T>::schema, Params(*map), nested, {});
+        if (!nested.missingParams.empty() || !nested.invalidParams.empty()) {
+            return std::nullopt;
+        }
+        return obj;
     } else {
         return v.toType<T>();
     }
@@ -348,12 +343,60 @@ bool isWithinBounds(const T& value, const std::optional<T>& min, const std::opti
     return true;
 }
 
-template<typename S, typename T>
-void convert(S& o, const Field<S, T>& f, const Params& params, ConvertParamsResult& res)
+inline std::string qualify(std::string_view prefix, std::string_view key)
 {
+    if (prefix.empty()) {
+        return std::string(key);
+    }
+    std::string name;
+    name.reserve(prefix.size() + 1 + key.size());
+    name.append(prefix);
+    name.push_back('.');
+    name.append(key);
+    return name;
+}
+
+inline void appendResult(ConvertParamsResult& dst, const ConvertParamsResult& src)
+{
+    dst.unknownParams.insert(dst.unknownParams.end(), src.unknownParams.begin(), src.unknownParams.end());
+    dst.missingParams.insert(dst.missingParams.end(), src.missingParams.begin(), src.missingParams.end());
+    dst.invalidParams.insert(dst.invalidParams.end(), src.invalidParams.begin(), src.invalidParams.end());
+}
+
+//! NOTE `required_t<Object>` is an object. A scalar wrapper is not.
+template<typename T>
+constexpr bool isObjectType()
+{
+    if constexpr (muse::is_required_t<T>::value) {
+        return ObjectContract<typename T::value_type>::defined;
+    } else {
+        return ObjectContract<T>::defined;
+    }
+}
+
+template<typename Value, typename Schema>
+bool readObject(Value& value, const Schema& schema, const Val& v, std::string_view key, ConvertParamsResult& res)
+{
+    auto map = v.toType<ValMap>();
+    if (!map) {
+        res.invalidParams.push_back(std::string(key));
+        return false;
+    }
+
+    ConvertParamsResult nested;
+    readFields(value, schema, Params(*map), nested, key);
+    appendResult(res, nested);
+    return nested.missingParams.empty() && nested.invalidParams.empty();
+}
+
+template<typename S, typename T>
+void convert(S& o, const Field<S, T>& f, const Params& params, ConvertParamsResult& res, std::string_view prefix = {})
+{
+    const std::string key = qualify(prefix, f.key);
+
     if (params.find(f.key) == params.end()) {
         if (f.presence == Presence::Required) {
-            res.missingParams.push_back(std::string(f.key));
+            res.missingParams.push_back(key);
         }
         return;
     }
@@ -362,19 +405,36 @@ void convert(S& o, const Field<S, T>& f, const Params& params, ConvertParamsResu
 
     if (v.isNull()) {
         if (f.presence == Presence::Required) {
-            res.invalidParams.push_back(std::string(f.key));
+            res.invalidParams.push_back(key);
         }
         return;
     }
 
-    bool ok = fromVal(o, f.member, v);
-    if (!ok) {
-        res.invalidParams.push_back(std::string(f.key));
-        return;
-    }
+    //! NOTE A nested object keeps the inner field names (`nested.i_val`) and does not apply
+    //! bounds: bounds belong to the fields of its own schema.
+    //! `required_t` around an object uses that same path, then the wrapper is assigned.
+    if constexpr (isObjectType<T>()) {
+        if constexpr (muse::is_required_t<T>::value) {
+            typename T::value_type value{};
+            if (readObject(value, ObjectContract<typename T::value_type>::schema, v, key, res)) {
+                o.*f.member = T(std::move(value));
+            }
+        } else {
+            T value{};
+            if (readObject(value, ObjectContract<T>::schema, v, key, res)) {
+                o.*f.member = std::move(value);
+            }
+        }
+    } else {
+        bool ok = fromVal(o, f.member, v);
+        if (!ok) {
+            res.invalidParams.push_back(key);
+            return;
+        }
 
-    if (!isWithinBounds(o.*f.member, f.min, f.max)) {
-        res.invalidParams.push_back(std::string(f.key));
+        if (!isWithinBounds(o.*f.member, f.min, f.max)) {
+            res.invalidParams.push_back(key);
+        }
     }
 }
 
@@ -402,13 +462,23 @@ std::vector<std::string> unknownKeys(const Params& params, const F& fields)
     return unknown;
 }
 
+template<typename F>
+ArgsSchema makeArgsSchema(const F& fields);
+
 template<typename S, typename T>
 Arg makeArg(const Field<S, T>& f, int order)
 {
     Arg arg(dataType<T>(), f.label, f.description, f.presence);
     arg.uiHints = UiHints { order };
 
-    if constexpr (std::is_enum<T>::value) {
+    if constexpr (isObjectType<T>()) {
+        if constexpr (muse::is_required_t<T>::value) {
+            arg.object = std::make_shared<ArgsSchema>(makeArgsSchema(ObjectContract<typename T::value_type>::schema));
+        } else {
+            arg.object = std::make_shared<ArgsSchema>(makeArgsSchema(ObjectContract<T>::schema));
+        }
+        return arg;
+    } else if constexpr (std::is_enum<T>::value) {
         arg.allowedValues = toValList(EnumContract<T>::str_vals());
     } else if constexpr (muse::is_required_t<T>::value) {
         if constexpr (std::is_enum<typename T::value_type>::value) {
@@ -416,13 +486,26 @@ Arg makeArg(const Field<S, T>& f, int order)
         }
     }
 
-    if (f.min) {
-        arg.min = toVal(*f.min);
-    }
-    if (f.max) {
-        arg.max = toVal(*f.max);
+    if constexpr (!isObjectType<T>()) {
+        if (f.min) {
+            arg.min = toVal(*f.min);
+        }
+        if (f.max) {
+            arg.max = toVal(*f.max);
+        }
     }
     return arg;
+}
+
+template<typename F>
+ArgsSchema makeArgsSchema(const F& fields)
+{
+    ArgsSchema schema;
+    int order = 0;
+    std::apply([&](const auto&... f) {
+        (schema.args.emplace(f.key, makeArg(f, ++order)), ...);
+    }, fields);
+    return schema;
 }
 
 template<typename O, typename F>
@@ -436,15 +519,24 @@ Params toParams(const O& o, const F& fields)
 }
 
 template<typename O, typename F>
+void readFields(O& o, const F& fields, const Params& params, ConvertParamsResult& res, std::string_view prefix)
+{
+    std::apply([&](const auto&... f) {
+        ((convert(o, f, params, res, prefix)), ...);
+    }, fields);
+
+    for (const std::string& key : unknownKeys(params, fields)) {
+        res.unknownParams.push_back(qualify(prefix, key));
+    }
+}
+
+template<typename O, typename F>
 ConvertParamsResult fromParams(const Params& params, O& o, const F& fields, ConvertParamsPolicy policy)
 {
     ConvertParamsResult res;
-    std::apply([&](const auto&... f) {
-        ((internal::convert(o, f, params, res)), ...);
-    }, fields);
+    readFields(o, fields, params, res, {});
 
-    res.unknownParams = internal::unknownKeys(params, fields);
-
+    //! NOTE Nested objects only collect names. The policy and the log happen once, here.
     res.applyPolicy(policy);
 
     res.printResult(policy);

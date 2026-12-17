@@ -28,6 +28,8 @@ target_sources(muse_rcommand PRIVATE
     commandable.h
     commandtypes.h
     enumcontract.h
+    fieldsscheme.h
+    objectcontract.h
     typedcommand.h
     actiontocommand.h
 
