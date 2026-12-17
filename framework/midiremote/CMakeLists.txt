@@ -42,6 +42,13 @@ target_sources(muse_midiremote PRIVATE
     internal/mmcdecoderfactory.h
 )
 
+if (MUSE_MODULE_MIDIREMOTE_LEGACY_MIGRATION)
+    target_sources(muse_midiremote PRIVATE
+        internal/legacymidimappingsmigrator.cpp
+        internal/legacymidimappingsmigrator.h
+    )
+endif()
+
 if (MUSE_MODULE_MIDIREMOTE_QML)
     add_subdirectory(qml/Muse/MidiRemote)
 endif()

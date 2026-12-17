@@ -96,6 +96,7 @@ declare_muse_module_opt(LEARN ON)
 declare_muse_module_opt(MEDIA ON)
 declare_muse_module_opt(MIDI ON)
 declare_muse_module_opt(MIDIREMOTE ON)
+option(MUSE_MODULE_MIDIREMOTE_LEGACY_MIGRATION "Migrate MIDI mappings from the legacy midi_mappings.xml" ON)
 declare_muse_module_opt(MPE ON)
 
 declare_muse_module_opt(MULTIWINDOWS ON)

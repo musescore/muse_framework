@@ -30,7 +30,6 @@
 #include "io/ifilesystem.h"
 #include "multiwindows/imultiwindowsprovider.h"
 #include "rcommand/icommanddispatcher.h"
-#include "rcommand/icompatactionsmapping.h"
 
 #include "midiremote/immcdecoderfactory.h"
 
@@ -46,7 +45,6 @@ class MidiRemote : public IMidiRemote, public Contextable, public async::Asyncab
     GlobalInject<io::IFileSystem> fileSystem;
     GlobalInject<mi::IMultiWindowsProvider> multiwindowsProvider;
     GlobalInject<IMMCDecoderFactory> mmcDecoderFactory;
-    GlobalInject<rcommand::ICompatActionsMapping> compatActionsMapping;
     ContextInject<rcommand::ICommandDispatcher> commandDispatcher = { this };
 public:
     MidiRemote(const modularity::ContextPtr& iocCtx)
@@ -70,6 +68,7 @@ public:
 
 private:
     void readMidiMappings();
+    MidiMappingList readMidiMappingsFile() const;
     MidiControlsMapping readMidiMapping(XmlStreamReader& reader) const;
 
     bool writeMidiMappings(const MidiMappingList& midiMappings) const;

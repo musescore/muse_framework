@@ -62,7 +62,7 @@ Ret DiagnosticFilesWriter::writeDiagnosticFiles(const path_t& destinationPath)
 
     const std::vector<std::string> FILES_TO_WRITE {
         "shortcuts.xml",
-        "midi_mappings.xml",
+        "midi_mappings_2.xml",
         "known_audio_plugins.json",
     };
 
