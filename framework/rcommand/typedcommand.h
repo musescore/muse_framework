@@ -212,9 +212,7 @@ namespace internal {
 template<typename T>
 DataType dataType()
 {
-    if constexpr (muse::is_required_t<T>::value) {
-        return dataType<typename T::value_type>();
-    } else if constexpr (std::is_same<T, bool>::value) {
+    if constexpr (std::is_same<T, bool>::value) {
         return DataType::Bool;
     } else if constexpr (std::is_same<T, int>::value) {
         return DataType::Int;
@@ -232,6 +230,10 @@ DataType dataType()
         return DataType::String;
     } else if constexpr (std::is_enum<T>::value) {
         return DataType::Enum;
+    } else if constexpr (muse::is_required_t<T>::value) {
+        return dataType<typename T::value_type>();
+    } else if constexpr (muse::is_number_t<T>::value) {
+        return dataType<typename T::value_type>();
     } else if constexpr (std::is_same<T, std::vector<T> >::value) {
         return DataType::List;
     } else if constexpr (std::is_same<T, std::map<std::string, T> >::value) {
@@ -249,6 +251,8 @@ Val toVal(const T& val)
         return Val(EnumContract<T>::str_val(val));
     } else if constexpr (muse::is_required_t<T>::value) {
         return toVal(val.value);
+    } else if constexpr (muse::is_number_t<T>::value) {
+        return toVal(val.raw());
     } else if constexpr (std::is_same<T, unsigned int>::value) {
         return Val(static_cast<int>(val));
     } else if constexpr (std::is_same<T, uint64_t>::value) {
@@ -275,6 +279,16 @@ std::optional<T> fromVal(const Val& v)
         auto opt = fromVal<typename T::value_type>(v);
         if (opt) {
             return T(*opt);
+        }
+        return std::nullopt;
+    } else if constexpr (muse::is_number_t<T>::value) {
+        auto opt = fromVal<typename T::value_type>(v);
+        if (opt) {
+            auto val = *opt;
+            if (std::isnan(val) || std::isinf(val)) {
+                return std::nullopt;
+            }
+            return T(val);
         }
         return std::nullopt;
     } else if constexpr (std::is_same<T, unsigned int>::value) {

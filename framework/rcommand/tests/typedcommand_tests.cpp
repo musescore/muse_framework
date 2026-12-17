@@ -69,7 +69,7 @@ struct TestCommand {
     int64_t i64Val = 0;
     uint64_t u64Val = 0;
     float fVal = 0.0f;
-    double dVal = 0.0;
+    muse::number_t<double> dVal = 0.0;
     std::string sVal = "";
     TestEnum eVal = TestEnum::Value1;
 
@@ -455,7 +455,7 @@ TEST_F(RCommand_TypedCommandTests, FromInputParams_RejectsNaNInBoundedField)
     //! GIVEN Valid params with a NaN value for the bounded f_val,
     //! arriving as a string, since string inputs can reach float conversion
     Params params = toInputParams(TestCommand { .bVal = true });
-    params.set("f_val", Val("nan"));
+    params.set("d_val", Val("nan"));
 
     //! DO convert from params
     TestCommand result;

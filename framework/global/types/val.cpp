@@ -208,7 +208,11 @@ std::optional<double> Val::doToDouble() const
             return 1.0;
         }
         try {
-            return std::stod(str);
+            double val = std::stod(str);
+            if (std::isnan(val) || std::isinf(val)) {
+                return std::nullopt;
+            }
+            return val;
         } catch (const std::exception&) {
             return std::nullopt;
         }

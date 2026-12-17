@@ -109,7 +109,7 @@ public:
             return doToInt64();
         } else if constexpr (std::is_same<T, double>::value) {
             return doToDouble();
-        } else if constexpr (is_number<T>()) {
+        } else if constexpr (is_number_t<T>::value) {
             auto value = toType<typename T::value_type>();
             if (!value) {
                 return std::nullopt;
@@ -168,7 +168,7 @@ public:
             return Val(value);
         } else if constexpr (std::is_same<T, double>::value) {
             return Val(value);
-        } else if constexpr (is_number<T>()) {
+        } else if constexpr (is_number_t<T>::value) {
             return Val(value);
         } else if constexpr (std::is_same<T, std::string>::value) {
             return Val(value);
@@ -211,9 +211,6 @@ public:
 #endif
 
 private:
-
-    template<typename T> struct is_number : std::false_type {};
-    template<typename T> struct is_number<number_t<T> > : std::true_type {};
 
     template<typename T> struct is_vector : std::false_type {};
     template<typename U, typename A> struct is_vector<std::vector<U, A> > : std::true_type {};
