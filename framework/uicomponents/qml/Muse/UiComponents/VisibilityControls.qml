@@ -82,52 +82,44 @@ RowLayout {
         opacity: root.isVisible ? 1 : 0.75
     }
 
-    Item {
-        Layout.fillWidth: true
+    FlatButton {
+        id: expandButton
+
         Layout.leftMargin: 12 * root.expandableDepth
-        height: childrenRect.height
 
-        FlatButton {
-            id: expandButton
+        // Keeps its place in the layout when there's nothing to expand
+        visible: root.isExpandable || root.makeRoomForExpandButton
+        opacity: root.isExpandable ? 1 : 0
 
-            anchors.left: parent.left
+        objectName: "ExpandBtn"
+        enabled: root.isExpandable && root.isEnabled
+        navigation.panel: root.navigationPanel
+        navigation.row: root.navigationRow
+        navigation.column: 2
+        navigation.accessible.name: root.isExpanded
+                                    //: Collapse a tree item
+                                    ? qsTrc("global", "Collapse")
+                                    //: Expand a tree item
+                                    : qsTrc("global", "Expand")
 
-            visible: root.isExpandable
+        transparent: true
+        icon: root.isExpanded ? IconCode.SMALL_ARROW_DOWN : IconCode.SMALL_ARROW_RIGHT
 
-            width: expandButton.visible || root.makeRoomForExpandButton ? expandButton.implicitWidth : 0
-
-            objectName: "ExpandBtn"
-            enabled: expandButton.visible && root.isEnabled
-            navigation.panel: root.navigationPanel
-            navigation.row: root.navigationRow
-            navigation.column: 2
-            navigation.accessible.name: root.isExpanded
-                                        //: Collapse a tree item
-                                        ? qsTrc("global", "Collapse")
-                                        //: Expand a tree item
-                                        : qsTrc("global", "Expand")
-
-            transparent: true
-            icon: root.isExpanded ? IconCode.SMALL_ARROW_DOWN : IconCode.SMALL_ARROW_RIGHT
-
-            onClicked: {
-                root.expandButtonClicked(!root.isExpanded)
-            }
+        onClicked: {
+            root.expandButtonClicked(!root.isExpanded)
         }
+    }
 
-        StyledTextLabel {
-            id: titleLabel
+    StyledTextLabel {
+        id: titleLabel
 
-            anchors.left: expandButton.right
-            anchors.leftMargin: 4
-            anchors.right: parent.right
-            anchors.rightMargin: 8
-            anchors.verticalCenter: expandButton.verticalCenter
+        Layout.fillWidth: true
+        Layout.leftMargin: expandButton.visible ? 4 - root.spacing : 12 * root.expandableDepth + 4
+        Layout.rightMargin: 8
 
-            horizontalAlignment: Text.AlignLeft
-            opacity: root.isVisible ? 1 : 0.75
+        horizontalAlignment: Text.AlignLeft
+        opacity: root.isVisible ? 1 : 0.75
 
-            font: root.isRootControl && root.isVisible && root.isEnabled ? ui.theme.bodyBoldFont : ui.theme.bodyFont
-        }
+        font: root.isRootControl && root.isVisible && root.isEnabled ? ui.theme.bodyBoldFont : ui.theme.bodyFont
     }
 }
