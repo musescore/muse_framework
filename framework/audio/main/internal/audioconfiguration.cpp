@@ -41,7 +41,7 @@ static constexpr samples_t DEFAULT_BUFFER_SIZE = 1024;
 static constexpr sample_rate_t DEFAULT_SAMPLE_RATE = 44100;
 
 //TODO: add other setting: audio device etc
-static const Settings::Key AUDIO_DRIVER_KEY("audio", "io/audioDriver");
+static const Settings::Key AUDIO_DRIVER_KEY("audio", "io/audioApi");
 static const Settings::Key AUDIO_OUTPUT_DEVICE_ID_KEY("audio", "io/outputDevice");
 static const Settings::Key AUDIO_BUFFER_SIZE_KEY("audio", "io/bufferSize");
 static const Settings::Key AUDIO_SAMPLE_RATE_KEY("audio", "io/sampleRate");

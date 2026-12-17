@@ -68,6 +68,7 @@ public:
 
 private:
     void readMidiMappings();
+    MidiMappingList readMidiMappingsFile() const;
     MidiControlsMapping readMidiMapping(XmlStreamReader& reader) const;
 
     bool writeMidiMappings(const MidiMappingList& midiMappings) const;

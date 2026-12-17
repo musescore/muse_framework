@@ -30,7 +30,7 @@ using namespace muse::midiremote;
 
 static const Settings::Key ADVANCE_TO_NEXT_NOTE_ON_KEY_RELEASE("midiremote", "io/midi/advanceOnRelease");
 
-static const std::string MIDIMAPPINGS_FILE_NAME("/midi_mappings.xml");
+static const std::string MIDIMAPPINGS_FILE_NAME("/midi_mappings_2.xml");
 
 void MidiRemoteConfiguration::init()
 {

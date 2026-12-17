@@ -28,6 +28,10 @@
 
 #include "muse_framework_config.h"
 
+#ifdef MUSE_MODULE_MIDIREMOTE_LEGACY_MIGRATION
+#include "midiremote/internal/legacymidimappingsmigrator.h"
+#endif
+
 #ifdef MUSE_MODULE_DIAGNOSTICS
 #include "diagnostics/idiagnosticspathsregister.h"
 #endif
@@ -61,6 +65,11 @@ void MidiRemoteModule::registerExports()
 void MidiRemoteModule::onInit(const IApplication::RunMode&)
 {
     m_configuration->init();
+
+#ifdef MUSE_MODULE_MIDIREMOTE_LEGACY_MIGRATION
+    // must run before the mappings are read
+    LegacyMidiMappingsMigrator().migrateIfNeed();
+#endif
 }
 
 IContextSetup* MidiRemoteModule::newContext(const ContextPtr& ctx) const

@@ -96,6 +96,7 @@ declare_muse_module_opt(LEARN ON)
 declare_muse_module_opt(MEDIA ON)
 declare_muse_module_opt(MIDI ON)
 declare_muse_module_opt(MIDIREMOTE ON)
+option(MUSE_MODULE_MIDIREMOTE_LEGACY_MIGRATION "Migrate MIDI mappings from the legacy midi_mappings.xml" ON)
 declare_muse_module_opt(MPE ON)
 
 declare_muse_module_opt(MULTIWINDOWS ON)
@@ -113,6 +114,7 @@ option(MUSE_MODULE_RCOMMAND_HANDLER_AUTOUNBLOCK "Use auto unblock for rcommand h
 declare_muse_module_opt(RCONTROL ON)
 
 declare_muse_module_opt(SHORTCUTS ON)
+option(MUSE_MODULE_SHORTCUTS_LEGACY_MIGRATION "Migrate shortcuts from the legacy shortcuts.xml" ON)
 
 declare_muse_module_opt(TESTFLOW ON)
 declare_muse_module_opt(TOAST ON)

@@ -141,6 +141,19 @@ Ret MidiRemote::process(const Event& ev)
 
 void MidiRemote::readMidiMappings()
 {
+    MidiMappingList midiMappings = readMidiMappingsFile();
+    if (m_midiMappings == midiMappings) {
+        return;
+    }
+
+    m_midiMappings = std::move(midiMappings);
+    m_midiMappingsChanged.notify();
+}
+
+MidiMappingList MidiRemote::readMidiMappingsFile() const
+{
+    MidiMappingList midiMappings;
+
     RetVal<ByteArray> mappingsData;
     {
         muse::mi::ReadResourceLockGuard resource_guard(multiwindowsProvider(), MIDI_MAPPING_RESOURCE_NAME);
@@ -149,14 +162,14 @@ void MidiRemote::readMidiMappings()
 
     if (!mappingsData.ret) {
         LOGD() << "failed to open midi mappings file: " << mappingsData.ret.toString();
-        return;
+        return midiMappings;
     }
 
     XmlStreamReader reader(mappingsData.val);
 
     reader.readNextStartElement();
     if (reader.name() != MIDIMAPPING_TAG) {
-        return;
+        return midiMappings;
     }
 
     while (reader.readNextStartElement()) {
@@ -167,13 +180,15 @@ void MidiRemote::readMidiMappings()
 
         MidiControlsMapping midiMapping = readMidiMapping(reader);
         if (midiMapping.isValid()) {
-            m_midiMappings.push_back(midiMapping);
+            midiMappings.push_back(midiMapping);
         }
     }
 
     if (reader.isError()) {
         LOGE() << "failed parse xml, error: " << reader.error();
     }
+
+    return midiMappings;
 }
 
 MidiControlsMapping MidiRemote::readMidiMapping(XmlStreamReader& reader) const

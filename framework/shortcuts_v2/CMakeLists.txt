@@ -45,6 +45,13 @@ target_sources(muse_shortcuts PRIVATE
     internal/shortcutsresolver.h
     )
 
+if (MUSE_MODULE_SHORTCUTS_LEGACY_MIGRATION)
+    target_sources(muse_shortcuts PRIVATE
+        internal/legacyshortcutsmigrator.cpp
+        internal/legacyshortcutsmigrator.h
+        )
+endif()
+
 target_link_libraries(muse_shortcuts PRIVATE Qt::Gui)
 
 if (MUSE_MODULE_SHORTCUTS_QML)
