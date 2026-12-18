@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include <memory>
 #include <string>
 
 #include "global/types/ret.h"
@@ -74,12 +75,17 @@ inline std::string to_string(Format format)
     return "undefined";
 }
 
+struct PropertiesSchema;
+
 struct Property {
     TypeSchema type;
     std::string description;
     std::optional<ValList> enumValues;
     std::optional<Val> minimum;
     std::optional<Val> maximum;
+    //! NOTE Fields of a command object. Empty for an unstructured map.
+    //! A shared pointer, because `Property` and `PropertiesSchema` contain each other.
+    std::shared_ptr<PropertiesSchema> object;
 };
 
 struct PropertiesSchema {

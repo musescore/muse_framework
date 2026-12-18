@@ -44,8 +44,44 @@ static TypeSchema toMcpDataTypeSchema(muse::rcommand::DataType type)
     case CT::Bool: return TypeSchema{ MT::Boolean, MF::Undefined };
     case CT::List: return TypeSchema{ MT::Array, MF::Undefined };
     case CT::Map: return TypeSchema{ MT::Object, MF::Undefined };
+    //! NOTE A command object is a fixed set of fields. On the wire it is a map.
+    case CT::Object: return TypeSchema{ MT::Object, MF::Undefined };
     }
     return TypeSchema{ MT::Undefined, MF::Undefined };
+}
+
+static Property toMcpProperty(const Arg& arg);
+
+static PropertiesSchema toMcpPropertiesSchema(const ArgsSchema& schema)
+{
+    PropertiesSchema result;
+    for (const auto& [name, arg] : schema.args) {
+        result.properties.emplace(name, toMcpProperty(arg));
+
+        if (arg.presence == Presence::Required) {
+            result.required.push_back(name);
+        }
+
+        // check if the property is an enum
+        if (arg.dataType == rcommand::DataType::Enum) {
+            DO_ASSERT(arg.allowedValues && arg.allowedValues->size() > 0);
+        }
+    }
+    return result;
+}
+
+static Property toMcpProperty(const Arg& arg)
+{
+    Property property;
+    property.type = toMcpDataTypeSchema(arg.dataType);
+    property.description = arg.description.translated().toStdString();
+    property.enumValues = arg.allowedValues;
+    property.minimum = arg.min;
+    property.maximum = arg.max;
+    if (arg.object) {
+        property.object = std::make_shared<PropertiesSchema>(toMcpPropertiesSchema(*arg.object));
+    }
+    return property;
 }
 
 static mcp::Annotations toMcpAnnotations(const muse::rcommand::Annotations& annotations)
@@ -132,31 +168,8 @@ std::vector<Tool> McpController::makeToolsList() const
         tool.title = info.title.raw().translated().toStdString();
         tool.description = info.description.translated().toStdString();
 
-        auto propertiesSchema = [](const ArgsSchema& schema) -> PropertiesSchema {
-            PropertiesSchema result;
-            for (const auto& [name, arg] : schema.args) {
-                Property property;
-                property.type = toMcpDataTypeSchema(arg.dataType);
-                property.description = arg.description.translated().toStdString();
-                property.enumValues = arg.allowedValues;
-                property.minimum = arg.min;
-                property.maximum = arg.max;
-                result.properties[name] = property;
-
-                if (arg.presence == Presence::Required) {
-                    result.required.push_back(name);
-                }
-
-                // check if the property is an enum
-                if (arg.dataType == rcommand::DataType::Enum) {
-                    DO_ASSERT(arg.allowedValues && arg.allowedValues->size() > 0);
-                }
-            }
-            return result;
-        };
-
-        tool.inputSchema = propertiesSchema(info.inputSchema);
-        tool.outputSchema = propertiesSchema(info.outputSchema);
+        tool.inputSchema = toMcpPropertiesSchema(info.inputSchema);
+        tool.outputSchema = toMcpPropertiesSchema(info.outputSchema);
         tool.annotations = toMcpAnnotations(info.annotations);
 
         tools.push_back(std::move(tool));

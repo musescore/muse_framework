@@ -179,6 +179,61 @@ void McpServer::onToolsListRequest(const ToolsListHandler& onToolsList)
     m_onToolsList = onToolsList;
 }
 
+static JsonObject propertyToJson(const Property& property);
+
+static JsonObject propertiesSchemaToJson(const PropertiesSchema& schema)
+{
+    JsonObject schemaObj;
+    schemaObj["type"] = schema.type;
+    JsonObject properties;
+    for (const auto& [name, property] : schema.properties) {
+        properties[name] = propertyToJson(property);
+    }
+
+    if (!properties.empty()) {
+        schemaObj["properties"] = properties;
+
+        if (!schema.required.empty()) {
+            schemaObj["required"] = JsonArray::fromStringList(schema.required);
+        }
+    }
+
+    return schemaObj;
+}
+
+static JsonObject propertyToJson(const Property& property)
+{
+    JsonObject propertyObj;
+    propertyObj["type"] = to_string(property.type.type);
+    if (property.type.format != Format::Undefined) {
+        propertyObj["format"] = to_string(property.type.format);
+    }
+    propertyObj["description"] = property.description;
+
+    if (property.enumValues) {
+        propertyObj["enum"] = JsonArray::fromValList(*property.enumValues);
+    }
+    if (property.minimum) {
+        propertyObj["minimum"] = JsonValue::fromVal(*property.minimum);
+    }
+    if (property.maximum) {
+        propertyObj["maximum"] = JsonValue::fromVal(*property.maximum);
+    }
+
+    //! NOTE An object carries its fields. A map stays a plain object value.
+    if (property.object) {
+        const JsonObject nested = propertiesSchemaToJson(*property.object);
+        if (nested.contains("properties")) {
+            propertyObj["properties"] = nested.value("properties");
+        }
+        if (nested.contains("required")) {
+            propertyObj["required"] = nested.value("required");
+        }
+    }
+
+    return propertyObj;
+}
+
 void McpServer::onToolsList(const JsonObject& request, const std::function<void(const JsonObject&)>& onResponse)
 {
     if (!m_onToolsList) {
@@ -199,45 +254,10 @@ void McpServer::onToolsList(const JsonObject& request, const std::function<void(
             obj["title"] = tool.title;
             obj["description"] = tool.description;
 
-            auto propertiesSchema = [](const PropertiesSchema& schema) {
-                JsonObject schemaObj;
-                schemaObj["type"] = schema.type;
-                JsonObject properties;
-                for (const auto& [name, property] : schema.properties) {
-                    JsonObject propertyObj;
-                    propertyObj["type"] = to_string(property.type.type);
-                    if (property.type.format != Format::Undefined) {
-                        propertyObj["format"] = to_string(property.type.format);
-                    }
-                    propertyObj["description"] = property.description;
-
-                    if (property.enumValues) {
-                        propertyObj["enum"] = JsonArray::fromValList(*property.enumValues);
-                    }
-                    if (property.minimum) {
-                        propertyObj["minimum"] = JsonValue::fromVal(*property.minimum);
-                    }
-                    if (property.maximum) {
-                        propertyObj["maximum"] = JsonValue::fromVal(*property.maximum);
-                    }
-                    properties[name] = propertyObj;
-                }
-
-                if (!properties.empty()) {
-                    schemaObj["properties"] = properties;
-
-                    if (!schema.required.empty()) {
-                        schemaObj["required"] = JsonArray::fromStringList(schema.required);
-                    }
-                }
-
-                return schemaObj;
-            };
-
-            obj["inputSchema"] = propertiesSchema(tool.inputSchema);
+            obj["inputSchema"] = propertiesSchemaToJson(tool.inputSchema);
 
             if (!tool.outputSchema.properties.empty()) {
-                obj["outputSchema"] = propertiesSchema(tool.outputSchema);
+                obj["outputSchema"] = propertiesSchemaToJson(tool.outputSchema);
             }
 
             JsonObject annotations;
