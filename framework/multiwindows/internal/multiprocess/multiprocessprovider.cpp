@@ -26,11 +26,13 @@
 #include <QTimer>
 #include <QEventLoop>
 
+#include "types/string.h"
 #include "types/uri.h"
 #include "settings.h"
 
 #include "rcommand/commandtypes.h"
 #include "multiwindowscommands.h"
+#include "../masksecrets.h"
 
 #include "log.h"
 
@@ -271,9 +273,9 @@ bool MultiProcessProvider::openNewWindow(const QStringList& args)
     QString appPath = QCoreApplication::applicationFilePath();
     bool ok = QProcess::startDetached(appPath, appArgs);
     if (ok) {
-        LOGI() << "success start: " << appPath << ", args: " << appArgs;
+        LOGI() << "success start: " << appPath << ", args: " << maskSecrets(StringList(appArgs).toStdStringList());
     } else {
-        LOGE() << "failed start: " << appPath << ", args: " << appArgs;
+        LOGE() << "failed start: " << appPath << ", args: " << maskSecrets(StringList(appArgs).toStdStringList());
         return ok;
     }
 

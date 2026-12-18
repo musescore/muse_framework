@@ -21,8 +21,12 @@
 set(MODULE_TEST muse_network_test)
 
 set(MODULE_TEST_SRC
+    ${CMAKE_CURRENT_LIST_DIR}/mocks/networkconfigurationmock.h
     ${CMAKE_CURRENT_LIST_DIR}/mocks/networkmanagercreatormock.h
     ${CMAKE_CURRENT_LIST_DIR}/mocks/networkmanagermock.h
+    ${CMAKE_CURRENT_LIST_DIR}/mocks/trustedhostsservicemock.h
+
+    ${CMAKE_CURRENT_LIST_DIR}/trustedhostsservice_tests.cpp
 )
 
 set(MODULE_TEST_LINK

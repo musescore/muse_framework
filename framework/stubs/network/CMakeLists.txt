@@ -31,4 +31,6 @@ target_sources(muse_network PRIVATE
     networkconfigurationstub.h
     networkinformationstub.cpp
     networkinformationstub.h
+    trustedhostsservicestub.cpp
+    trustedhostsservicestub.h
 )

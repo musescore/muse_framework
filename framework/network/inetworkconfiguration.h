@@ -21,6 +21,9 @@
  */
 #pragma once
 
+#include <string>
+#include <vector>
+
 #include "modularity/imoduleinterface.h"
 
 #include "networktypes.h"
@@ -34,6 +37,9 @@ public:
     virtual ~INetworkConfiguration() = default;
 
     virtual RequestHeaders defaultHeaders(const std::string& userAgentName = {}) const = 0;
+
+    virtual std::vector<std::string> trustedHosts() const = 0;
+    virtual std::string trustedHostsUrl() const = 0;
 
     //! NOTE In offline mode all requests fail without network access (e.g. for automated tests)
     virtual bool isOffline() const = 0;
