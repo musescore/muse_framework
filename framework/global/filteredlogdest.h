@@ -21,11 +21,26 @@
  */
 #pragma once
 
+#include <memory>
 #include <string>
-#include <vector>
 
-namespace muse::mi {
-//! NOTE Launch arguments may hold a deep link with a secret, e.g. musescore://open-file?url=...&token=...
-//! Returns the arguments with the values of url parameters named like token or secret replaced with ***
-std::vector<std::string> maskSecrets(const std::vector<std::string>& args);
+#include "logger.h"
+
+namespace muse::logger {
+//! NOTE Wraps a log destination and hides secrets in messages before writing them to it.
+//! Messages may hold a deep link with a secret, e.g. musescore://open-file?url=...&token=...
+class FilteredLogDest : public LogDest
+{
+public:
+    explicit FilteredLogDest(LogDest* dest);
+
+    std::string name() const override;
+    void write(const LogMsg& logMsg) override;
+
+    //! Returns the message with the values of url parameters named like token or secret replaced with ***
+    static std::string maskSecrets(const std::string& message);
+
+private:
+    std::unique_ptr<LogDest> m_dest;
+};
 }
