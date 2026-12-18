@@ -54,14 +54,17 @@ Ret PlatformInteractive::isAppExists(const std::string& appIdentifier) const
 #endif
 }
 
-Ret PlatformInteractive::canOpenApp(const UriQuery& uri) const
+async::Promise<Ret> PlatformInteractive::canOpenApp(const UriQuery& uri) const
 {
 #ifdef Q_OS_MACOS
     return MacOSInteractiveHelper::canOpenApp(uri);
+#elif defined(Q_OS_WIN)
+    return WinInteractiveHelper::canOpenApp(uri);
 #else
-    NOT_IMPLEMENTED;
     UNUSED(uri);
-    return false;
+    return async::make_promise<Ret>([](auto resolve, auto) {
+        return resolve(make_ret(Ret::Code::NotImplemented));
+    });
 #endif
 }
 

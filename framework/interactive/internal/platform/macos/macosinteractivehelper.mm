@@ -49,20 +49,22 @@ Ret MacOSInteractiveHelper::isAppExists(const std::string& appIdentifier)
     return appURL != nil;
 }
 
-Ret MacOSInteractiveHelper::canOpenApp(const UriQuery& uri)
+async::Promise<Ret> MacOSInteractiveHelper::canOpenApp(const UriQuery& uri)
 {
-    NSString* nsUrlString = [NSString stringWithUTF8String:uri.toString().c_str()];
-    if (nsUrlString == nil) {
-        return make_ret(Ret::Code::InternalError, std::string("Invalid UTF-8 string passed as URI"));
-    }
+    return async::make_promise<Ret>([uri](auto resolve, auto) {
+        NSString* nsUrlString = [NSString stringWithUTF8String:uri.toString().c_str()];
+        if (nsUrlString == nil) {
+            return resolve(make_ret(Ret::Code::InternalError, std::string("Invalid UTF-8 string passed as URI")));
+        }
 
-    NSURL* nsUrl = [NSURL URLWithString:nsUrlString];
-    if (nsUrl == nil) {
-        return make_ret(Ret::Code::InternalError, std::string("Invalid URI"));
-    }
+        NSURL* nsUrl = [NSURL URLWithString:nsUrlString];
+        if (nsUrl == nil) {
+            return resolve(make_ret(Ret::Code::InternalError, std::string("Invalid URI")));
+        }
 
-    NSURL* appURL = [[NSWorkspace sharedWorkspace] URLForApplicationToOpenURL:nsUrl];
-    return appURL != nil;
+        NSURL* appURL = [[NSWorkspace sharedWorkspace] URLForApplicationToOpenURL:nsUrl];
+        return resolve(Ret(appURL != nil));
+    });
 }
 
 async::Promise<Ret> MacOSInteractiveHelper::openApp(const UriQuery& uri)
