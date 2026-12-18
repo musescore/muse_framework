@@ -27,8 +27,6 @@
 
 #include "multiprocess/ipc/ipc.h"
 #include "multiprocess/ipc/ipclock.h"
-#include "masksecrets.h"
-#include "types/string.h"
 
 #include "log.h"
 
@@ -171,7 +169,7 @@ void SingleInstanceListener::onNewConnection()
             socket->flush();
 
             LOGI() << "received activation from second instance";
-            LOGD() << "args: " << maskSecrets(StringList(msg.args).toStdStringList());
+            LOGD() << "args: " << msg.args;
             channel.send(msg.args);
         });
     };

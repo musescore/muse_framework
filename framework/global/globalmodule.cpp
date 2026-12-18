@@ -28,6 +28,7 @@
 
 #include "logger.h"
 #include "logremover.h"
+#include "filteredlogdest.h"
 #include "profiler.h"
 
 #include "internal/baseapplication.h"
@@ -148,7 +149,7 @@ void GlobalModule::onPreInit(const IApplication::RunMode& mode)
 
     //! Console
     if (mode == IApplication::RunMode::GuiApp || muse::runtime::isDebug()) {
-        logger->addDest(new ConsoleLogDest(LogLayout("${time} | ${type|5} | ${thread|15} | ${tag|15} | ${message}")));
+        logger->addDest(new FilteredLogDest(new ConsoleLogDest(LogLayout("${time} | ${type|5} | ${thread|15} | ${tag|15} | ${message}"))));
     }
 
     //! Log file
@@ -182,7 +183,7 @@ void GlobalModule::onPreInit(const IApplication::RunMode& mode)
     FileLogDest* logFile = new FileLogDest(logFilePath.toStdString(),
                                            LogLayout("${datetime} | ${type|5} | ${thread|15} | ${tag|15} | ${message}"));
 
-    logger->addDest(logFile);
+    logger->addDest(new FilteredLogDest(logFile));
     LOGI() << "log path: " << logFilePath;
 #endif // end of not MUSE_CONFIGURATION_IS_WEB
 

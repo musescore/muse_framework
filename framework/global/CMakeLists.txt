@@ -39,6 +39,8 @@ target_sources(muse_global PRIVATE
     logger.h
     logremover.cpp
     logremover.h
+    filteredlogdest.cpp
+    filteredlogdest.h
     profiler.h
     signpost.h
     functional/inplace_function.h

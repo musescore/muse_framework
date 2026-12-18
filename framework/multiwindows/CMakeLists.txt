@@ -32,8 +32,6 @@ target_sources(muse_multiwindows PRIVATE
     multiwindowscommands.h
 
     internal/singleinstance.cpp
-    internal/masksecrets.cpp
-    internal/masksecrets.h
     internal/multiwindowscommandscontroller.cpp
     internal/multiwindowscommandscontroller.h
     internal/multiwindowscommandsregister.cpp
