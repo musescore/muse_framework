@@ -57,6 +57,8 @@ StyledPopupView {
 
             spacing: 6
 
+            visible: Boolean(root.title) || Boolean(root.shortcut)
+
             StyledTextLabel {
                 id: titleLabel
                 Layout.fillWidth: true

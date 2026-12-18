@@ -82,7 +82,7 @@ RadioDelegate {
     }
 
     onHoveredChanged: {
-        if (!Boolean(root.toolTipTitle)) {
+        if (!Boolean(root.toolTipTitle) && !Boolean(root.toolTipDescription)) {
             return
         }
 
