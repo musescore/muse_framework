@@ -34,7 +34,7 @@ public:
     MOCK_METHOD(Ret, openUrl, (const QUrl& url), (const, override));
 
     MOCK_METHOD(Ret, isAppExists, (const std::string& appIdentifier), (const, override));
-    MOCK_METHOD(Ret, canOpenApp, (const UriQuery& uri), (const, override));
+    MOCK_METHOD(async::Promise<Ret>, canOpenApp, (const UriQuery& uri), (const, override));
     MOCK_METHOD(async::Promise<Ret>, openApp, (const UriQuery& uri), (const, override));
 
     MOCK_METHOD(Ret, revealInFileBrowser, (const io::path_t& filePath), (const, override));
