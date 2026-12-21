@@ -63,7 +63,7 @@ void CommandListModel::formatItem(Item& item)
                      .arg(item.info.command.toString())
                      .arg(item.info.title.qTranslatedWithoutMnemonic())
                      .arg(item.info.description.qTranslated())
-                     .arg(item.state.enabled)
+                     .arg(item.state.ret.toString())
                      .arg(item.state.checked);
 }
 

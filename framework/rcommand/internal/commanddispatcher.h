@@ -20,18 +20,19 @@
 
 #include "../icommanddispatcher.h"
 
-#include "global/async/asyncable.h"
-
 #include "global/modularity/ioc.h"
 #include "../icommandsregister.h"
+#include "../icommandsstate.h"
 
 namespace muse::rcommand {
-class CommandDispatcher : public ICommandDispatcher
+class CommandDispatcher : public ICommandDispatcher, public Contextable
 {
     GlobalInject<ICommandsRegister> commandsRegister;
+    ContextInject<ICommandsState> commandsState = { this };
 
 public:
-    CommandDispatcher() = default;
+    CommandDispatcher(const modularity::ContextPtr& context)
+        : Contextable(context) {}
     ~CommandDispatcher() override;
 
     async::Promise<Response> dispatch(const Request& request, bool maybeRedirect = true) override;
