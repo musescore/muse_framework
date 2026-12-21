@@ -21,6 +21,7 @@
  */
 #include "vstaudioclient.h"
 
+#include "global/containers.h"
 #include "log.h"
 
 using namespace muse;
@@ -218,7 +219,9 @@ bool VstAudioClient::handleParamChange(const ParamChangeEvent& param)
     ensureActivity();
     addParamChange(param);
 
-    m_playingParams.push_back(param.paramId);
+    if (!muse::contains(m_playingParams, param.paramId)) {
+        m_playingParams.push_back(param.paramId);
+    }
 
     return true;
 }
