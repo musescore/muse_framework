@@ -54,7 +54,7 @@ public:
     {
         m_controller = std::make_shared<NavigationController>(nullptr);
 
-        m_dispatcher = std::make_shared<rcommand::CommandDispatcher>();
+        m_dispatcher = std::make_shared<rcommand::CommandDispatcher>(iocCtx);
         m_actionsDispatcher = std::make_shared<actions::ActionsDispatcher>(iocCtx);
         m_controller->dispatcher.set(m_dispatcher);
         m_controller->actionsDispatcher.set(m_actionsDispatcher);

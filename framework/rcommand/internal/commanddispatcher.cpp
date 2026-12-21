@@ -90,6 +90,11 @@ async::Promise<Response> CommandDispatcher::dispatch(const Request& request, boo
                 return resolve(make_response(request, make_ret(Ret::Code::Cancel)));
             }
 
+            auto state = commandsState()->commandState(request.command);
+            if (!state.ret) {
+                return resolve(make_response(request, state.ret));
+            }
+
 #if MUSE_MODULE_RCOMMAND_HANDLER_AUTOUNBLOCK
             async::Unblock::call(nullptr, [this, request, weakClient, resolve]() {
                 if (weakClient.expired()) {
@@ -119,6 +124,11 @@ async::Promise<Response> CommandDispatcher::dispatch(const Request& request, boo
             m_preDispatch.send(request.command, &allowDispatch);
             if (!allowDispatch) {
                 return resolve(make_response(request, make_ret(Ret::Code::Cancel)));
+            }
+
+            auto state = commandsState()->commandState(request.command);
+            if (!state.ret) {
+                return resolve(make_response(request, state.ret));
             }
 
             Response responce;

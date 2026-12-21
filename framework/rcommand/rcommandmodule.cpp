@@ -63,5 +63,5 @@ modularity::IContextSetup* RCommandModule::newContext(const muse::modularity::Co
 void RCommandContext::registerExports()
 {
     ioc()->registerExport<ICommandsState>(mname, new CommandsState());
-    ioc()->registerExport<ICommandDispatcher>(mname, new CommandDispatcher());
+    ioc()->registerExport<ICommandDispatcher>(mname, new CommandDispatcher(iocContext()));
 }
