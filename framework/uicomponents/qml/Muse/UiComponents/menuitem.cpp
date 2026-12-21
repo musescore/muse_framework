@@ -349,10 +349,10 @@ muse::rcommand::CommandQuery MenuItem::commandQuery() const
 
 void MenuItem::setCommandState(const rcommand::CommandState& state)
 {
-    if (m_enabled == state.enabled && m_checked == state.checked) {
+    if (m_enabled == state.enabled() && m_checked == state.checked) {
         return;
     }
-    m_enabled = state.enabled;
+    m_enabled = state.enabled();
     m_checked = state.checked;
     emit stateChanged();
 }

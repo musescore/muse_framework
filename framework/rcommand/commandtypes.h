@@ -280,18 +280,18 @@ struct CommandInfo
 };
 
 struct CommandState {
-    bool enabled = false;
+    Ret ret;
     bool checked = false;
 
     CommandState() = default;
-    CommandState(bool enabled, bool checked)
-        : enabled(enabled), checked(checked) {}
-    CommandState(bool enabled)
-        : enabled(enabled), checked(false) {}
+    CommandState(const Ret& ret, bool checked = false)
+        : ret(ret), checked(checked) {}
+
+    bool enabled() const { return ret.success(); }
 
     bool operator==(const CommandState& other) const
     {
-        return enabled == other.enabled && checked == other.checked;
+        return ret == other.ret && checked == other.checked;
     }
 
     bool operator!=(const CommandState& other) const

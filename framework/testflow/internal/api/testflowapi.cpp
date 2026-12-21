@@ -166,7 +166,9 @@ bool TestflowApi::openProject(const QString& name)
 
 bool TestflowApi::isCommandEnabled(const QString& command) const
 {
-    return commandsState() ? commandsState()->commandState(rcommand::Command(command.toStdString())).enabled : false;
+    return commandsState()
+           ? commandsState()->commandState(rcommand::Command(command.toStdString())).enabled()
+           : false;
 }
 
 bool TestflowApi::isCommandChecked(const QString& command) const
