@@ -31,12 +31,13 @@
 namespace muse::async {
 template<typename T, typename U, typename Fn,
          std::enable_if_t<std::is_convertible_v<std::invoke_result_t<Fn, U>, T>, int> = 0>
-Promise<T> toPromise(winrt::Windows::Foundation::IAsyncOperation<U> asyncOp, Fn&& transformResult)
+Promise<T> toPromise(winrt::Windows::Foundation::IAsyncOperation<U> asyncOp, Fn&& transformResult,
+                     PromiseType type = PromiseType::AsyncByBody)
 {
     using winrt::Windows::Foundation::IAsyncOperation;
     using winrt::Windows::Foundation::AsyncStatus;
 
-    return Promise<T>([&](auto resolve, auto reject) {
+    return Promise<T>([asyncOp, transformResult = std::forward<Fn>(transformResult)](auto resolve, auto reject) {
         asyncOp.Completed([=](const IAsyncOperation<U>& sender, const AsyncStatus status) {
             if (status != AsyncStatus::Completed) {
                 Ret ret = make_ret(Ret::Code::InternalError);
@@ -48,7 +49,7 @@ Promise<T> toPromise(winrt::Windows::Foundation::IAsyncOperation<U> asyncOp, Fn&
         });
 
         return Promise<T>::Result::unchecked();
-    }, PromiseType::AsyncByBody);
+    }, type);
 }
 
 template<typename T, typename U,
