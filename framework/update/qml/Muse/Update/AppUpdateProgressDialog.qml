@@ -52,6 +52,14 @@ StyledDialogView {
         updateModel.load(root.mode)
     }
 
+    NavigationPanel {
+        id: navPanel
+        name: "AppUpdateProgressPanel"
+        section: root.navigationSection
+        order: 1
+        accessible.name: updateModel.progressTitle
+    }
+
     onNavigationActivateRequested: {
         progressBar.navigation.requestActive()
     }
@@ -79,6 +87,10 @@ StyledDialogView {
             from: 0
             to: updateModel.totalProgress
             value: updateModel.currentProgress
+
+            navigation.panel: navPanel
+            navigation.order: 1
+            navigation.accessible.name: updateModel.progressTitle
         }
     }
 }
