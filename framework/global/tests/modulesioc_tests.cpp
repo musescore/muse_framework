@@ -21,12 +21,16 @@
  */
 #include <gtest/gtest.h>
 
+#include <atomic>
 #include <memory>
+#include <thread>
+#include <vector>
 
 #ifndef MODULENAME
 #define MODULENAME "test"
 #endif
 
+#include "thirdparty/kors_modularity/modularity/ioc.h"
 #include "thirdparty/kors_modularity/modularity/modulesioc.h"
 
 using namespace kors::modularity;
@@ -109,4 +113,76 @@ TEST(Global_ModulesIoCTests, Reset_ServicesReleased)
     ioc.reset();
 
     EXPECT_TRUE(weak.expired());
+}
+
+namespace {
+class IInjectTestService : MODULE_GLOBAL_INTERFACE
+{
+    INTERFACE_ID(test::IInjectTestService)
+};
+
+class InjectTestService : public IInjectTestService
+{
+};
+
+//! NOTE Gives the test access to the subscriber that the inject registers in the IoC
+template<template<class> class Inject>
+class InspectableInject : public Inject<IInjectTestService>
+{
+public:
+    Subscriber<IInjectTestService>& subscriber() { return this->m_subscriber; }
+};
+
+//! Calls get() on one inject from several threads at once, then counts the inject's subscriptions in the IoC.
+template<template<class> class Inject>
+int subscriptionsAfterConcurrentFirstGet(int threadCount)
+{
+    globalIoc()->registerExport<IInjectTestService>("test", std::make_shared<InjectTestService>());
+
+    int subscriptions = 0;
+    {
+        InspectableInject<Inject> inject;
+
+        std::atomic<int> ready = 0;
+        std::atomic<bool> go = false;
+        std::vector<std::thread> threads;
+        for (int i = 0; i < threadCount; ++i) {
+            threads.emplace_back([&]() {
+                ++ready;
+                while (!go.load()) {
+                }
+                EXPECT_TRUE(inject.get());
+            });
+        }
+
+        while (ready.load() < threadCount) {
+        }
+        go = true;
+
+        for (std::thread& t : threads) {
+            t.join();
+        }
+
+        // Each subscription calls onChanged when the service is unregistered
+        inject.subscriber().onChanged = [&](const std::shared_ptr<IInjectTestService>&) {
+            ++subscriptions;
+        };
+        globalIoc()->unregister<IInjectTestService>("test");
+    }
+
+    return subscriptions;
+}
+}
+
+//! NOTE The first get() of a thread-safe inject can happen on several threads at once
+//! (e.g. the audio plugin scanner workers). The inject must resolve and subscribe only once:
+//! a second subscription is not removed when the inject is destroyed, and the IoC later calls into freed memory.
+TEST(Global_ModulesIoCTests, GlobalThreadSafeInject_ConcurrentFirstGet_SubscribesOnce)
+{
+    constexpr int ITERATIONS = 200;
+    constexpr int THREADS = 8;
+
+    for (int i = 0; i < ITERATIONS; ++i) {
+        ASSERT_EQ(subscriptionsAfterConcurrentFirstGet<GlobalThreadSafeInject>(THREADS), 1) << "iteration " << i;
+    }
 }

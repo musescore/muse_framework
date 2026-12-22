@@ -325,11 +325,19 @@ void RegisterAudioPluginsScenario::processPluginsRegistration(const io::paths_t&
     processProgressEvents();
 
     const std::string appPath = globalConfiguration()->appBinPath().toStdString();
+
     const int64_t pluginCount = static_cast<int64_t>(pluginPaths.size());
     if (pluginCount == 0) {
         m_progress.finish(muse::make_ok());
         return;
     }
+
+    // Read the configuration here, not in the workers: IGlobalConfiguration is not thread-safe
+    const std::string userDataDir = globalConfiguration()->userDataDir().toStdString();
+    const std::string serverUrl = MUSE_MODULE_AUDIOPLUGINS_CRASHREPORT_URL;
+    const std::string dumpsDir = serverUrl.empty()
+                                 ? std::string()
+                                 : (globalConfiguration()->userAppDataPath() + "/logs/dumps-plugin-validation").toStdString();
 
     const int64_t concurrency = pluginScanConcurrency();
     const size_t registryFlushSize = 64;
@@ -399,14 +407,11 @@ void RegisterAudioPluginsScenario::processPluginsRegistration(const io::paths_t&
             std::vector<std::string> args { "--register-audio-plugin", pluginPathStr, "--register-audio-plugin-out",
                                             resultFile.toStdString() };
 
-            const io::path_t userDataDir = globalConfiguration()->userDataDir();
             if (!userDataDir.empty()) {
-                args.insert(args.end(), { "--user-data-dir", userDataDir.toStdString() });
+                args.insert(args.end(), { "--user-data-dir", userDataDir });
             }
 
-            const std::string serverUrl = MUSE_MODULE_AUDIOPLUGINS_CRASHREPORT_URL;
             if (!serverUrl.empty()) {
-                const std::string dumpsDir = (globalConfiguration()->userAppDataPath() + "/logs/dumps-plugin-validation").toStdString();
                 args.insert(args.end(), { "--crash-dumps-dir", dumpsDir });
                 args.insert(args.end(), { "--crash-server-url", serverUrl });
             }
