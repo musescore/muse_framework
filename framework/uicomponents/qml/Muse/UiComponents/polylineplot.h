@@ -63,6 +63,9 @@ class PolylinePlot : public QQuickPaintedItem
     Q_PROPERTY(bool isSnapEnabled READ isSnapEnabled WRITE setIsSnapEnabled NOTIFY isSnapEnabledChanged)
     Q_PROPERTY(qreal snapThresholdPx READ snapThresholdPx WRITE setSnapThresholdPx NOTIFY snapThresholdPxChanged)
 
+    Q_PROPERTY(bool doubleClickDeleteEnabled READ doubleClickDeleteEnabled
+               WRITE setDoubleClickDeleteEnabled NOTIFY doubleClickDeleteEnabledChanged)
+
     Q_PROPERTY(QVector<QPointF> points READ points WRITE setPoints NOTIFY pointsChanged)
     // indices in the colorsUnderLine vector relate to the lines between points (not the points themselves)
     Q_PROPERTY(QVector<QColor> colorsUnderLine READ colorsUnderLine WRITE setColorsUnderLine NOTIFY colorsUnderLineChanged)
@@ -104,6 +107,8 @@ public:
     Q_INVOKABLE void setSelectedPointsIndices(const QVector<int>& indices);
     Q_INVOKABLE void clearSelectedPoints();
 
+    Q_INVOKABLE int pointIndexAtPx(const QPointF& px) const;
+
     PolylinePointStyle* standardPointStyle();
     PolylinePointStyle* ghostPointStyle();
     PolylinePointStyle* selectedPointStyle();
@@ -134,6 +139,9 @@ public:
 
     qreal snapThresholdPx() const;
     void setSnapThresholdPx(qreal);
+
+    bool doubleClickDeleteEnabled() const;
+    void setDoubleClickDeleteEnabled(bool);
 
     QVector<QPointF> points() const;
     void setPoints(const QVector<QPointF>&);
@@ -195,6 +203,8 @@ signals:
     void isSnapEnabledChanged();
     void snapThresholdPxChanged();
 
+    void doubleClickDeleteEnabledChanged();
+
     void pointAdded(qreal x, qreal y, bool completed);
     void pointMoved(int index, qreal x, qreal y, bool completed);
     void pointRemoved(int index, bool completed);
@@ -231,7 +241,6 @@ private:
     QVector<QPointF> polylinePx() const;
     bool isNearLinePx(const QPointF& px) const;
     GhostPoint ghostPointToPolylinePx(const QPointF& px) const;
-    int pointIndexAtPx(const QPointF& px) const;
 
     void updateCursor();
     void resetGestureState();
@@ -277,6 +286,8 @@ private:
     qreal m_hitRadius = 9.0;
     bool m_isSnapEnabled = true;
     qreal m_snapThresholdPx = 7.0;
+
+    bool m_doubleClickDeleteEnabled = true;
 
     QVector<QPointF> m_points;          // domain points as provided from model
     QVector<QPointF> m_pointsNVisible;  // normalized points [0..1], cropped to frame boundaries (used for drawing only)
