@@ -28,4 +28,6 @@ endif()
 
 include("${EXTDEPS_DIR}/buildtools/manifest.cmake")
 require_tool(uncrustify)
-find_program(UNCRUSTIFY_BIN uncrustify REQUIRED)
+# The Windows package has uncrustify.exe in its root, not in bin/
+get_property(_uncrustify_prefix GLOBAL PROPERTY uncrustify_PREFIX)
+find_program(UNCRUSTIFY_BIN uncrustify HINTS "${_uncrustify_prefix}" "${_uncrustify_prefix}/bin" REQUIRED)
