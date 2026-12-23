@@ -32,6 +32,7 @@
 #include "global/serialization/json.h"
 #include "global/serialization/xmlstreamreader.h"
 #include "global/stringutils.h"
+#include "global/types/uri.h"
 
 #include "log.h"
 
@@ -143,6 +144,41 @@ static bool isChanged(const LegacyShortcut& shortcut, const LegacyShortcutList& 
     return it == defaults.end() || it->sequences != shortcut.sequences;
 }
 
+static std::optional<rcommand::CompatAction> extensionCompatAction(const std::string& legacyAction)
+{
+    static const std::map<std::string, std::string> BUILTIN_PATHS = {
+        { "extensions/colornotes", "notation/colornotes" },
+        { "extensions/courtesy_accidentals", "notation/courtesy_accidentals" },
+    };
+
+    static const std::string ACTION_PREFIX("action://");
+    if (legacyAction.rfind(ACTION_PREFIX, 0) != 0) {
+        return std::nullopt;
+    }
+
+    const UriQuery query(legacyAction);
+    const std::string code = query.param("action").toString();
+    if (code.empty()) {
+        return std::nullopt;
+    }
+
+    std::string path = query.uri().path();
+    static const std::string LEGACY_PREFIX("extensions/v1/");
+    std::map<std::string, std::string>::const_iterator it = BUILTIN_PATHS.find(path);
+    if (it != BUILTIN_PATHS.cend()) {
+        path = it->second;
+    } else if (path.rfind(LEGACY_PREFIX, 0) == 0) {
+        path = "plugin/v1/" + path.substr(LEGACY_PREFIX.size());
+        std::replace(path.begin(), path.end(), '.', '-');
+    } else {
+        return std::nullopt;
+    }
+
+    rcommand::CompatAction action;
+    action.command = rcommand::Command("command://extension/" + path + "/" + code);
+    return action;
+}
+
 void LegacyShortcutsMigrator::migrateIfNeed()
 {
     const io::path_t markerPath = migratedMarkerPath();
@@ -223,6 +259,10 @@ RetVal<ShortcutList> LegacyShortcutsMigrator::readLegacyShortcuts() const
         }
 
         std::optional<rcommand::CompatAction> action = compatActionsMapping()->compatAction(legacySc.action);
+        if (!action) {
+            action = extensionCompatAction(legacySc.action);
+        }
+
         if (!action) {
             LOGW() << "No command found for the legacy action: " << legacySc.action;
             continue;
