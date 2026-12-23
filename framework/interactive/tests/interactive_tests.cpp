@@ -22,6 +22,9 @@
 
 #include <gmock/gmock.h>
 
+#include <QCoreApplication>
+#include <QTimer>
+
 #include "async/processevents.h"
 #include "modularity/ioc.h"
 
@@ -47,10 +50,12 @@ protected:
         modularity::globalIoc()->registerExport<IInteractiveUriRegister>("utests", m_uriRegister);
 
         m_interactive = std::make_shared<Interactive>(modularity::globalCtx());
+        m_provider = std::static_pointer_cast<Interactive>(m_interactive);
     }
 
     void TearDown() override
     {
+        m_provider.reset();
         m_interactive.reset();
         modularity::globalIoc()->unregister<IInteractiveUriRegister>("utests");
         m_uriRegister.reset();
@@ -71,6 +76,7 @@ protected:
 
     std::shared_ptr<InteractiveUriRegisterMock> m_uriRegister;
     std::shared_ptr<IInteractive> m_interactive;
+    std::shared_ptr<Interactive> m_provider;
 };
 
 TEST_F(Interactive_InteractiveTests, Question_CannotBeOpened_IsAnsweredWithCancel)
@@ -123,4 +129,88 @@ TEST_F(Interactive_InteractiveTests, Open_CannotBeOpened_ReportsTheFailure)
     EXPECT_FALSE(resolved);
     EXPECT_TRUE(rejected);
 }
+
+#ifdef MUSE_MODULE_INTERACTIVE_SYNC_SUPPORTED
+namespace {
+const QString DIALOG_ID = "dialog";
+
+//! NOTE Calls openSync in a frame of its own: once it returns, the frame is
+//! gone, and the stack below the caller is reused by the next calls
+RetVal<Val> openSyncInOwnFrame(IInteractive* interactive, const UriQuery& q)
+{
+    return interactive->openSync(q);
+}
+
+//! NOTE Overwrites the stack that openSyncInOwnFrame has just released, so a write
+//! into that dead frame meets garbage instead of the old values (without ASan)
+void scribbleOverReleasedStack()
+{
+    volatile char garbage[16 * 1024];
+    for (size_t i = 0; i < sizeof(garbage); ++i) {
+        garbage[i] = static_cast<char>(0xA5);
+    }
+}
+
+//! NOTE QCoreApplication::exit() also leaves the nested event loops, and keeps any
+//! later QEventLoop::exec() from running until the application loop runs again
+void restoreEventLoops()
+{
+    QTimer::singleShot(0, qApp, []() { QCoreApplication::exit(0); });
+    QCoreApplication::exec();
+}
+}
+
+TEST_F(Interactive_InteractiveTests, OpenSync_AppQuitsWhileDialogIsOpen_LateCloseDoesNotTouchReturnedFrame)
+{
+    //! [GIVEN] A dialog that opens and stays open
+    ON_CALL(*m_uriRegister, meta(_)).WillByDefault(Return(ContainerMeta(ContainerMeta::QmlDialog)));
+
+    m_provider->openRequested().onReceive(this, [this](QmlLaunchData* data) {
+        data->setValue("ret", QVariantMap { { "errcode", static_cast<int>(Ret::Code::Ok) } });
+        data->setValue("objectId", DIALOG_ID);
+        m_provider->onOpen(QVariant::fromValue(ContainerMeta::QmlDialog), DIALOG_ID, qApp);
+    });
+
+    //! [GIVEN] The application quits while the dialog is open, which leaves every event loop
+    QTimer::singleShot(0, qApp, []() { QCoreApplication::exit(0); });
+
+    //! [WHEN] Opening the dialog synchronously
+    RetVal<Val> rv = openSyncInOwnFrame(m_interactive.get(), UriQuery("test://dialog"));
+    restoreEventLoops();
+
+    //! [THEN] openSync returns without a result
+    EXPECT_FALSE(rv.ret);
+
+    //! [WHEN] The dialog is closed later, at teardown, and the promise is rejected
+    scribbleOverReleasedStack();
+    m_provider->onClose(DIALOG_ID, QVariantMap { { "errcode", static_cast<int>(Ret::Code::Cancel) } });
+    drainDeferredCalls();
+
+    //! [THEN] Nothing is written into the frame of openSync, which has returned (ASan: stack-use-after-return)
+}
+
+TEST_F(Interactive_InteractiveTests, OpenSync_PrimaryPage_LateResolveDoesNotTouchReturnedFrame)
+{
+    //! [GIVEN] A primary page, which openSync doesn't wait for
+    ON_CALL(*m_uriRegister, meta(_)).WillByDefault(Return(ContainerMeta(ContainerMeta::PrimaryPage)));
+
+    m_provider->openRequested().onReceive(this, [this](QmlLaunchData* data) {
+        data->setValue("ret", QVariantMap { { "errcode", static_cast<int>(Ret::Code::Ok) } });
+        data->setValue("objectId", DIALOG_ID);
+        m_provider->onOpen(QVariant::fromValue(ContainerMeta::PrimaryPage), DIALOG_ID, qApp);
+    });
+
+    //! [WHEN] Opening it synchronously
+    RetVal<Val> rv = openSyncInOwnFrame(m_interactive.get(), UriQuery("test://page"));
+
+    //! [THEN] openSync returns at once, without a result
+    EXPECT_FALSE(rv.ret);
+
+    //! [WHEN] The page resolves its promise later, from the event loop
+    scribbleOverReleasedStack();
+    drainDeferredCalls();
+
+    //! [THEN] Nothing is written into the frame of openSync, which has returned (ASan: stack-use-after-return)
+}
+#endif // MUSE_MODULE_INTERACTIVE_SYNC_SUPPORTED
 }

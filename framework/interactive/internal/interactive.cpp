@@ -1415,9 +1415,17 @@ io::paths_t Interactive::selectMultipleDirectoriesSync(const std::string& title,
 
 RetVal<Val> Interactive::openSync(const UriQuery& q)
 {
-    RetVal<Val> rv;
-    QEventLoop loop;
-    bool finished = false;
+    //! NOTE The promise can finish after this function has returned: a primary page
+    //! is resolved later, and QCoreApplication::exit() also quits this nested loop,
+    //! so a dialog still open at exit is rejected when it closes during teardown.
+    //! So the handlers keep the state alive, and quit the loop only while it runs.
+    struct SyncState {
+        RetVal<Val> rv;
+        QEventLoop* loop = nullptr;
+        bool finished = false;
+    };
+    auto state = std::make_shared<SyncState>();
+
     Promise<Val>::Resolve resolve;
     Promise<Val>::Reject reject;
     Promise<Val> promise = async::make_promise<Val>([&resolve, &reject](auto res, auto rej) {
@@ -1426,17 +1434,21 @@ RetVal<Val> Interactive::openSync(const UriQuery& q)
         return Promise<Val>::Result::unchecked();
     }, PromiseType::AsyncByBody);
 
-    promise.onResolve(this, [&rv, &loop, &finished](const Val& val) {
-        rv = RetVal<Val>::make_ok(val);
-        finished = true;
-        loop.quit();
+    promise.onResolve(this, [state](const Val& val) {
+        state->rv = RetVal<Val>::make_ok(val);
+        state->finished = true;
+        if (state->loop) {
+            state->loop->quit();
+        }
     });
 
-    promise.onReject(this, [&rv, &loop, &finished](int code, const std::string& err) {
+    promise.onReject(this, [state](int code, const std::string& err) {
         LOGE() << code << " " << err;
-        rv.ret = make_ret(code, err);
-        finished = true;
-        loop.quit();
+        state->rv.ret = make_ret(code, err);
+        state->finished = true;
+        if (state->loop) {
+            state->loop->quit();
+        }
     });
 
     auto func = openFunc(q);
@@ -1445,18 +1457,25 @@ RetVal<Val> Interactive::openSync(const UriQuery& q)
     ContainerMeta openMeta = uriRegister()->meta(q.uri());
     if (openMeta.type == ContainerMeta::PrimaryPage) {
         LOGW() << "Primary pages should not open in synchronous mode, please fix this.";
-        return rv;
+        return state->rv;
     }
 
-    //! NOTE: The dialog may have finished synchronously while opening (e.g. it
+    //! NOTE The dialog may have finished synchronously while opening (e.g. it
     //! closed itself on load); quit() before exec() is lost, so don't enter the loop.
-    if (finished) {
-        return rv;
+    if (state->finished) {
+        return state->rv;
     }
 
+    QEventLoop loop;
+    state->loop = &loop;
     loop.exec();
+    state->loop = nullptr;
 
-    return rv;
+    if (!state->finished) {
+        LOGW() << "The event loop was quit before the dialog finished, uri: " << q.toString();
+    }
+
+    return state->rv;
 }
 
 Ret Interactive::closeAllDialogsSync()
