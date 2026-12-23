@@ -45,6 +45,10 @@
 #include "diagnostics/idiagnosticspathsregister.h"
 #endif
 
+#ifdef MUSE_MODULE_EXTENSIONS_LEGACY_MIGRATION
+#include "internal/legacy/legacyextensionsconfigmigrator.h"
+#endif
+
 using namespace muse::extensions;
 using namespace muse::modularity;
 
@@ -95,6 +99,12 @@ void ExtensionsModule::registerApi()
 void ExtensionsModule::onInit(const IApplication::RunMode&)
 {
     m_configuration->init();
+
+#ifdef MUSE_MODULE_EXTENSIONS_LEGACY_MIGRATION
+    // must run before the config is read
+    LegacyExtensionsConfigMigrator().migrateIfNeed();
+#endif
+
     m_extensionsRegister->reload();
 
 #ifdef MUSE_MODULE_DIAGNOSTICS

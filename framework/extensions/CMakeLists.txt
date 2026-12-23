@@ -73,6 +73,13 @@ target_sources(muse_extensions PRIVATE
     internal/legacy/extpluginrunner.h
 )
 
+if (MUSE_MODULE_EXTENSIONS_LEGACY_MIGRATION)
+    target_sources(muse_extensions PRIVATE
+        internal/legacy/legacyextensionsconfigmigrator.cpp
+        internal/legacy/legacyextensionsconfigmigrator.h
+    )
+endif()
+
 if (MUSE_QT_SUPPORT)
     target_link_libraries(muse_extensions PRIVATE Qt::Quick)
 endif()

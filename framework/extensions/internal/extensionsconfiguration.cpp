@@ -36,6 +36,7 @@ using namespace muse::extensions;
 static const muse::Settings::Key USER_PLUGINS_PATH("plugins", "application/paths/myPlugins");
 
 static const std::string EXTENSIONS_RESOURCE_NAME("EXTENSIONS");
+static const std::string CONFIG_FILE_NAME("config2.json");
 
 void ExtensionsConfiguration::init()
 {
@@ -98,7 +99,7 @@ Ret ExtensionsConfiguration::setExtensionConfigs(const std::map<Uri, ExtensionCo
     ByteArray data = JsonDocument(arr).toJson();
     {
         mi::WriteResourceLockGuard lock_guard(multiwindowsProvider.get(), EXTENSIONS_RESOURCE_NAME);
-        ret = io::File::writeFile(userPath() + "/config.json", data);
+        ret = io::File::writeFile(userPath() + "/" + CONFIG_FILE_NAME, data);
     }
 
     if (!ret) {
@@ -110,7 +111,7 @@ Ret ExtensionsConfiguration::setExtensionConfigs(const std::map<Uri, ExtensionCo
 
 std::map<muse::Uri, ExtensionConfig> ExtensionsConfiguration::extensionConfigs() const
 {
-    const io::path_t configPath = userPath() + "/config.json";
+    const io::path_t configPath = userPath() + "/" + CONFIG_FILE_NAME;
     const io::path_t oldPluginsConfigPath = globalConfiguration()->userAppDataPath() + "/plugins/plugins.json";
 
     //! NOTE Load current config
