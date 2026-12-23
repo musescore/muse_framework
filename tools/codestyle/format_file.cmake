@@ -12,5 +12,5 @@ execute_process(
 )
 
 if (UNCRUSTIFY_OUT)
-    message(FATAL_ERROR"Failed formatting file: ${FILE_PATH}, error code: ${UNCRUSTIFY_OUT}")
+    message(FATAL_ERROR "Failed formatting file: ${FILE_PATH}, error code: ${UNCRUSTIFY_OUT}")
 endif()
