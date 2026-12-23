@@ -24,12 +24,16 @@
 #include <algorithm>
 #include <map>
 
+#include "global/containers.h"
 #include "global/io/file.h"
+
+#include "extpluginsloader.h"
 
 #include "log.h"
 
 using namespace muse;
 using namespace muse::extensions;
+using namespace muse::extensions::legacy;
 
 static const std::string EXEC_DISABLED("disabled");
 
@@ -57,9 +61,19 @@ static Uri convertLegacyUri(const Uri& uri)
     return Uri("extension://plugin/v1" + path);
 }
 
-io::path_t LegacyExtensionsConfigMigrator::legacyConfigPath() const
+io::path_t LegacyExtensionsConfigMigrator::migratedMarkerPath() const
+{
+    return globalConfiguration()->userAppDataPath() + "/legacy_extensions_config_migrated";
+}
+
+io::path_t LegacyExtensionsConfigMigrator::legacyExtensionsConfigPath() const
 {
     return configuration()->userPath() + "/config.json";
+}
+
+io::path_t LegacyExtensionsConfigMigrator::legacyPluginsConfigPath() const
+{
+    return globalConfiguration()->userAppDataPath() + "/plugins/plugins.json";
 }
 
 io::path_t LegacyExtensionsConfigMigrator::newConfigPath() const
@@ -84,24 +98,20 @@ bool LegacyExtensionsConfigMigrator::isEnabled(const JsonObject& legacyEntry) co
     return false;
 }
 
-void LegacyExtensionsConfigMigrator::migrateIfNeed()
+RetVal<std::map<Uri, ExtensionConfig> > LegacyExtensionsConfigMigrator::readExtensionsConfig() const
 {
-    if (fileSystem()->exists(newConfigPath()) || !fileSystem()->exists(legacyConfigPath())) {
-        return;
-    }
-
     ByteArray data;
-    Ret ret = io::File::readFile(legacyConfigPath(), data);
+    Ret ret = io::File::readFile(legacyExtensionsConfigPath(), data);
     if (!ret) {
-        LOGE() << "failed read legacy config, err: " << ret.toString();
-        return;
+        LOGE() << "failed read extensions config, err: " << ret.toString();
+        return ret;
     }
 
     std::string err;
     const JsonDocument doc = JsonDocument::fromJson(data, &err);
     if (!err.empty() || !doc.isArray()) {
-        LOGE() << "bad format of legacy config, err: " << err;
-        return;
+        LOGE() << "bad format of extensions config, err: " << err;
+        return make_ret(Ret::Code::UnknownError);
     }
 
     std::map<Uri, ExtensionConfig> configs;
@@ -115,8 +125,83 @@ void LegacyExtensionsConfigMigrator::migrateIfNeed()
         configs.insert({ uri, config });
     }
 
-    ret = configuration()->setExtensionConfigs(configs);
+    return RetVal<std::map<Uri, ExtensionConfig> >::make_ok(configs);
+}
+
+RetVal<std::map<Uri, ExtensionConfig> > LegacyExtensionsConfigMigrator::readPluginsConfig() const
+{
+    ByteArray data;
+    Ret ret = io::File::readFile(legacyPluginsConfigPath(), data);
     if (!ret) {
-        LOGE() << "failed write migrated config, err: " << ret.toString();
+        LOGE() << "failed read plugins config, err: " << ret.toString();
+        return ret;
+    }
+
+    std::string err;
+    const JsonDocument doc = JsonDocument::fromJson(data, &err);
+    if (!err.empty() || !doc.isArray()) {
+        LOGE() << "bad format of plugins config, err: " << err;
+        return make_ret(Ret::Code::UnknownError);
+    }
+
+    ExtPluginsLoader pluginsLoader;
+    const std::map<std::string /*codeKey*/, Uri> uris = pluginsLoader.loadCodekeyUriMap(configuration()->pluginsDefaultPath(),
+                                                                                        configuration()->pluginsUserPath());
+
+    std::map<Uri, ExtensionConfig> configs;
+    const JsonArray arr = doc.rootArray();
+    for (size_t i = 0; i < arr.size(); ++i) {
+        const JsonObject obj = arr.at(i).toObject();
+
+        const std::string codeKey = obj.value("codeKey").toStdString();
+        const Uri uri = muse::value(uris, codeKey);
+        if (!uri.isValid()) {
+            LOGW() << "not found plugin with codeKey: " << codeKey;
+            continue;
+        }
+
+        ExtensionConfig config;
+        config.enabled = obj.value("enabled").toBool();
+        configs.insert({ uri, config });
+    }
+
+    return RetVal<std::map<Uri, ExtensionConfig> >::make_ok(configs);
+}
+
+void LegacyExtensionsConfigMigrator::migrateIfNeed()
+{
+    const io::path_t markerPath = migratedMarkerPath();
+    if (fileSystem()->exists(markerPath)) {
+        return;
+    }
+
+    if (!fileSystem()->exists(newConfigPath())) {
+        RetVal<std::map<Uri, ExtensionConfig> > configs = RetVal<std::map<Uri, ExtensionConfig> >::make_ok({});
+        if (fileSystem()->exists(legacyExtensionsConfigPath())) {
+            configs = readExtensionsConfig();
+        } else if (fileSystem()->exists(legacyPluginsConfigPath())) {
+            if (!fileSystem()->exists(configuration()->pluginsUserPath())) {
+                return;
+            }
+            configs = readPluginsConfig();
+        }
+
+        if (!configs.ret) {
+            return;
+        }
+
+        if (!configs.val.empty()) {
+            Ret ret = configuration()->setExtensionConfigs(configs.val);
+            if (!ret) {
+                LOGE() << "failed write migrated config, err: " << ret.toString();
+                fileSystem()->remove(newConfigPath());
+                return;
+            }
+        }
+    }
+
+    Ret ret = fileSystem()->writeFile(markerPath, ByteArray());
+    if (!ret) {
+        LOGE() << "failed write migration marker: " << markerPath << ", err: " << ret.toString();
     }
 }

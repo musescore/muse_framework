@@ -21,14 +21,19 @@
  */
 #pragma once
 
+#include <map>
+
+#include "global/iglobalconfiguration.h"
 #include "global/io/ifilesystem.h"
 #include "global/serialization/json.h"
+#include "global/types/retval.h"
 #include "modularity/ioc.h"
 #include "../../iextensionsconfiguration.h"
 
-namespace muse::extensions {
+namespace muse::extensions::legacy {
 class LegacyExtensionsConfigMigrator
 {
+    GlobalInject<IGlobalConfiguration> globalConfiguration;
     GlobalInject<io::IFileSystem> fileSystem;
     GlobalInject<IExtensionsConfiguration> configuration;
 
@@ -36,8 +41,13 @@ public:
     void migrateIfNeed();
 
 private:
-    io::path_t legacyConfigPath() const;
+    io::path_t migratedMarkerPath() const;
+    io::path_t legacyExtensionsConfigPath() const;
+    io::path_t legacyPluginsConfigPath() const;
     io::path_t newConfigPath() const;
+
+    RetVal<std::map<Uri, ExtensionConfig> > readExtensionsConfig() const;
+    RetVal<std::map<Uri, ExtensionConfig> > readPluginsConfig() const;
 
     bool isEnabled(const JsonObject& legacyEntry) const;
 };

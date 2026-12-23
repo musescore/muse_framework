@@ -102,7 +102,7 @@ void ExtensionsModule::onInit(const IApplication::RunMode&)
 
 #ifdef MUSE_MODULE_EXTENSIONS_LEGACY_MIGRATION
     // must run before the config is read
-    LegacyExtensionsConfigMigrator().migrateIfNeed();
+    legacy::LegacyExtensionsConfigMigrator().migrateIfNeed();
 #endif
 
     m_extensionsRegister->reload();
