@@ -24,7 +24,6 @@ import QtQuick
 
 import Muse.Ui
 import Muse.UiComponents
-import Muse.UiComponents.LegacyTreeView
 import Muse.Diagnostics
 
 Rectangle {
@@ -50,8 +49,8 @@ Rectangle {
                 view.collapseBranch(lastFocusedIndex)
             }
 
-            view.expandBranch(index)
-            view.positionViewAtIndex(index)
+            view.expandToIndex(index)
+            view.positionViewAtIndex(index, TableView.AlignVCenter)
             lastFocusedIndex = index
         }
     }
@@ -78,72 +77,35 @@ Rectangle {
         }
     }
 
-    LegacyTreeView {
+    StyledTreeView {
         id: view
         anchors.top: tools.bottom
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        clip: true
-
-        headerVisible: false
 
         model: accessibleModel
 
-        function positionViewAtIndex(index) {
-            var rows = -1
+        function collapseBranch(index) {
             while (index.valid) {
-                var r = index.row + 1
-                rows += r
+                view.collapse(view.rowAtIndex(index))
                 index = view.model.parent(index)
             }
-
-            __listView.positionViewAtIndex(rows, ListView.Center)
         }
 
-        function expandBranch(index) {
-            var idxs = []
-            var parent = view.model.parent(index)
-            while (parent.valid) {
-                idxs.push(parent)
-                parent = view.model.parent(parent)
-            }
-
-            for(var i = (idxs.length - 1); i >= 0; --i) {
-                var idx = idxs[i]
-                view.expand(idx)
-            }
-        }
-
-        function collapseBranch(index) {
-            var idxs = []
-            idxs.push(index)
-            var parent = view.model.parent(index)
-            while (parent.valid) {
-                idxs.push(parent)
-                parent = view.model.parent(parent)
-            }
-
-            for(var i = 0; i < idxs.length; ++i) {
-                var idx = idxs[i]
-                view.collapse(idx)
-            }
-        }
-
-        TableViewColumn {
-            role: "itemData"
-        }
-
-        style: LegacyTreeViewStyle {
-            rowDelegate: Rectangle {
-                height: 48
-                width: parent.width
-                color: styleData.row%2 == 0 ? root.color : ui.theme.backgroundSecondaryColor
-            }
-        }
-
-        itemDelegate: Item {
+        delegate: Rectangle {
             id: item
+
+            required property int depth
+            required property int row
+            required property var itemData
+
+            implicitWidth: view.width
+            implicitHeight: 48
+
+            color: item.itemData && item.itemData.state.focused === 1
+                   ? ui.theme.accentColor
+                   : (item.row % 2 === 0 ? root.color : ui.theme.backgroundSecondaryColor)
 
             function formatData(data) {
                 var str = data.name + " [" + data.role + "]"
@@ -156,30 +118,18 @@ Rectangle {
                 return str;
             }
 
-            Rectangle {
-                anchors.fill: parent
-                color: ui.theme.accentColor
-                visible: styleData.value ? styleData.value.state.focused === 1 : false
-            }
-
             StyledTextLabel {
-                id: secLabel
                 anchors.fill: parent
+                anchors.leftMargin: item.depth * 16
                 verticalAlignment: Text.AlignVCenter
                 horizontalAlignment: Text.AlignLeft
                 elide: Text.ElideNone
-                text: item.formatData(styleData.value)
+                text: item.itemData ? item.formatData(item.itemData) : ""
             }
 
             MouseArea {
                 anchors.fill: parent
-                onClicked: {
-                    if (!styleData.isExpanded) {
-                        view.expand(styleData.index)
-                    } else {
-                        view.collapse(styleData.index)
-                    }
-                }
+                onClicked: view.toggleExpanded(item.row)
             }
         }
     }
