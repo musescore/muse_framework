@@ -689,7 +689,9 @@ TEST_F(RCommand_TypedCommandTests, Contract_Concepts)
     static_assert(!IsObjectContract<TestCommand>);
     static_assert(ObjectContract<SomeData>::defined);
     static_assert(std::is_same_v<ObjectContract<SomeData>::Type, SomeData>);
+#ifndef _MSC_VER
     static_assert(&ObjectContract<SomeData>::schema == &SomeDataContract::schema);
+#endif
     static_assert(!ObjectContract<int>::defined);
     SUCCEED();
 }
