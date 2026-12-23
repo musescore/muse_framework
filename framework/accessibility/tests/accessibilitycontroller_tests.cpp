@@ -249,3 +249,35 @@ TEST_F(Accessibility_ControllerTests, NotSendEventOnFocusChangedIfAccessibilityI
     testing::Mock::AllowLeak(m_appRootObject.get());
     testing::Mock::AllowLeak(m_navigationController.get());
 }
+
+TEST_F(Accessibility_ControllerTests, ItemMovedToAnotherParent_IsNoLongerChildOfRoot)
+{
+    //! [GIVEN] An item that was registered without a parent of its own
+    AccessibleItem* panel = new AccessibleItem();
+    panel->setParent(m_controller.get());
+    m_controller->reg(panel);
+
+    AccessibleItem* item = new AccessibleItem();
+    item->setParent(m_controller.get());
+    m_controller->reg(item);
+    ASSERT_EQ(m_controller->accessibleChildCount(), 2);
+
+    //! [WHEN] The item is moved into a panel
+    item->setParent(panel);
+    item->accessiblePropertyChanged().send(IAccessible::Property::Parent, Val());
+
+    //! [THEN] Only the panel is still listed in the window
+    ASSERT_EQ(m_controller->accessibleChildCount(), 1);
+    EXPECT_EQ(m_controller->accessibleChild(0), panel);
+
+    m_controller->unreg(item);
+    m_controller->unreg(panel);
+    delete item;
+    delete panel;
+
+    //! NOTE: need if tested class was created as a shared pointer
+    testing::Mock::AllowLeak(m_mainWindow.get());
+    testing::Mock::AllowLeak(m_application.get());
+    testing::Mock::AllowLeak(m_appRootObject.get());
+    testing::Mock::AllowLeak(m_navigationController.get());
+}

@@ -504,8 +504,9 @@ void AccessibleItem::setAccessibleParent(AccessibleItem* p)
 
     if (m_accessibleParent) {
         m_accessibleParent->addChild(this);
-        m_accessiblePropertyChanged.send(IAccessible::Property::Parent, Val());
     }
+
+    m_accessiblePropertyChanged.send(IAccessible::Property::Parent, Val());
 
     emit accessiblePrnChanged();
 }

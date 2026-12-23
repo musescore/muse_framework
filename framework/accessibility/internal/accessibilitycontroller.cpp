@@ -385,7 +385,12 @@ void AccessibilityController::propertyChanged(IAccessible* item, IAccessible::Pr
     switch (property) {
     case IAccessible::Property::Undefined:
         return;
-    case IAccessible::Property::Parent: etype = QAccessible::ParentChanged;
+    case IAccessible::Property::Parent:
+        m_children.removeOne(item);
+        if (item->accessibleParent() == this) {
+            m_children.append(item);
+        }
+        etype = QAccessible::ParentChanged;
         break;
     case IAccessible::Property::Name:
     case IAccessible::Property::Description: {
