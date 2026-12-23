@@ -85,7 +85,7 @@ void MuseSamplerActionController::checkMuseSampler()
 void MuseSamplerActionController::reloadMuseSampler()
 {
     std::shared_ptr<MuseSamplerResolver> resolver = m_museSamplerResolver.lock();
-    if (resolver && resolver->reloadAllInstruments()) {
+    if (resolver && !resolver->reloadAllInstruments()) {
         interactive()->error("", std::string("Could not reload MuseSampler library"));
     }
 }
