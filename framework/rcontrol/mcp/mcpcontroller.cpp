@@ -63,7 +63,7 @@ static PropertiesSchema toMcpPropertiesSchema(const ArgsSchema& schema)
         }
 
         // check if the property is an enum
-        if (arg.dataType == rcommand::DataType::Enum) {
+        if (arg.dataType == muse::rcommand::DataType::Enum) {
             DO_ASSERT(arg.allowedValues && arg.allowedValues->size() > 0);
         }
     }

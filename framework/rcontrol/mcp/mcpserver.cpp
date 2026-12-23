@@ -37,6 +37,7 @@ static constexpr ErrorCode METHOD_NOT_FOUND_CODE = { -32601, "Method not found" 
 static constexpr ErrorCode INVALID_PARAMS_CODE = { -32602, "Invalid params" };
 static constexpr ErrorCode INTERNAL_ERROR_CODE = { -32603, "Internal error" };
 
+using namespace muse;
 using namespace muse::rcontrol::mcp;
 
 static std::map<std::string, muse::Val> toArgs(const muse::JsonObject& obj)
