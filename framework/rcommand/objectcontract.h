@@ -51,7 +51,7 @@ struct FieldsSchemeTraits<std::tuple<Field<S, Ts>...> > {
 template<typename T>
 concept IsFieldsScheme = internal::FieldsSchemeTraits<std::remove_cvref_t<T> >::valid;
 
-//! NOTE The struct type of a `FieldsScheme`, e.g. `Foo` for `FieldsScheme<Foo, bool, int>`.
+//! NOTE The struct type of a `FieldsScheme`, e.g. `Foo` for `FieldsScheme<Field<Foo, bool>, Field<Foo, int> >`.
 template<typename T>
 using FieldsSchemeType = typename internal::FieldsSchemeTraits<std::remove_cvref_t<T> >::Type;
 

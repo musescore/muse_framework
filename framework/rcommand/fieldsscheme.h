@@ -55,6 +55,8 @@ struct Field {
         : key(key), member(member), label(label), description(description), min(min), max(max), presence(presence) {}
 };
 
-template<typename S, typename ... T>
-using FieldsScheme = std::tuple<Field<S, T>...>;
+//! NOTE Not `std::tuple<Field<S, T>...>`: deducing the arguments of that alias,
+//! as `FieldsScheme { Field{ ... } }` does, crashes Apple clang 17 (Xcode 26.3).
+template<typename ... F>
+using FieldsScheme = std::tuple<F...>;
 }
