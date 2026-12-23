@@ -1,0 +1,12 @@
+# Sections of the generated release notes (docs/versioning.md)
+changelog:
+  categories:
+    - title: May need changes in the consumers
+      labels:
+        - "semver:minor"
+    - title: Fixes and internal changes
+      labels:
+        - "semver:patch"
+    - title: Other
+      labels:
+        - "*"

@@ -1,0 +1,58 @@
+name: "Check: Semver label"
+
+# Every pull request to main needs exactly one semver label (docs/versioning.md);
+# a semver:minor pull request also needs a "## Migration" section in its description.
+#
+# pull_request_target runs this file as it is on main, so a pull request can't
+# change the check by editing it. It also runs with this repository's token.
+# Keep it safe: never check out or run code from the pull request here, and keep
+# the token read-only. GitHub blocks pull_request_target in public repositories
+# by default: the repository's Actions policy must allow it for this file.
+#
+# Reads the labels and description at run time, not from the event: `gh pr create
+# --label` sends "opened" before "labeled", and the run for "opened" must not see
+# a stale state. A newer run for the same pull request cancels the older one.
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited, labeled, unlabeled]
+    branches: [main]
+
+permissions:
+  pull-requests: read
+
+concurrency:
+  group: semver-label-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check_semver_label:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          pr=$(gh pr view "$PR_URL" --json labels,body)
+          BODY=$(echo "$pr" | jq -r '.body')
+          semver=$(echo "$pr" | jq -r '.labels[].name | select(startswith("semver:"))')
+          count=$(printf '%s' "$semver" | grep -c . || true)
+          if [ "$count" -ne 1 ]; then
+            echo "::error::Set exactly one label: semver:minor or semver:patch (found ${count}). See docs/versioning.md."
+            exit 1
+          fi
+          case "$semver" in
+            semver:patch) ;;
+            semver:minor)
+              if ! printf '%s\n' "$BODY" | grep -Eiq '^#+[[:space:]]*Migration[[:space:]]*$'; then
+                echo "::error::A semver:minor pull request needs a '## Migration' section in its description: what a consumer has to change, or 'None'. See docs/versioning.md."
+                exit 1
+              fi
+              ;;
+            *)
+              echo "::error::Unknown label ${semver}: use semver:minor or semver:patch. See docs/versioning.md."
+              exit 1
+              ;;
+          esac
+          echo "${semver}"
