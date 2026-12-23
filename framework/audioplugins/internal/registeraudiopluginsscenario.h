@@ -42,8 +42,9 @@ class RegisterAudioPluginsScenario : public IRegisterAudioPluginsScenario, publi
 {
 public:
     GlobalInject<IGlobalConfiguration> globalConfiguration;
-    GlobalInject<IProcess> process;
-    GlobalInject<io::IFileSystem> fileSystem;
+    //! NOTE Used from the plugin validation worker threads, so the first resolve can happen on several threads at once
+    GlobalThreadSafeInject<IProcess> process;
+    GlobalThreadSafeInject<io::IFileSystem> fileSystem;
     GlobalInject<IKnownAudioPluginsRegister> knownPluginsRegister;
     GlobalInject<IAudioPluginsScannerRegister> scannerRegister;
     GlobalInject<IAudioPluginMetaReaderRegister> metaReaderRegister;
