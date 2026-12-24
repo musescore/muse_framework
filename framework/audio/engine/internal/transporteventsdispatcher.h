@@ -37,9 +37,9 @@ public:
 
     void init() override;
 
-    void dispatch(const TransportEvents& events) override;
+    void dispatch(const AudioCtxId ctxId, const TransportEvents& events) override;
 
 private:
-    async::Channel<TransportEvents> m_eventsReceived;
+    async::Channel<AudioCtxId, TransportEvents> m_eventsReceived;
 };
 }

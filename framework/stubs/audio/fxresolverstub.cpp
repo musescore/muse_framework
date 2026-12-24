@@ -24,7 +24,7 @@
 using namespace muse::audio;
 using namespace muse::audio::fx;
 
-IFxProcessorPtr FxResolverStub::makeFx(const TrackId, const AudioFxParams&, const OutputSpec&) const
+IFxProcessorPtr FxResolverStub::makeFx(const AudioCtxId, const TrackId, const AudioFxParams&, const OutputSpec&) const
 {
     return nullptr;
 }

@@ -44,8 +44,8 @@ public:
     bool reloadAllInstruments();
     int buildNumber() const;
 
-    audio::synth::ISynthesizerPtr resolveSynth(const audio::TrackId trackId, const audio::AudioInputParams& params,
-                                               const audio::OutputSpec& outputSpec) const override;
+    audio::synth::ISynthesizerPtr resolveSynth(const audio::AudioCtxId ctxId, const audio::TrackId trackId,
+                                               const audio::AudioInputParams& params, const audio::OutputSpec& outputSpec) const override;
     bool hasCompatibleResources(const audio::PlaybackSetupData& setup) const override;
     audio::AudioResourceMetaList resolveResources() const override;
     audio::SoundPresetList resolveSoundPresets(const audio::AudioResourceMeta& resourceMeta) const override;

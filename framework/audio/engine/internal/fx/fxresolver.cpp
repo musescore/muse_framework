@@ -30,7 +30,8 @@ using namespace muse::async;
 using namespace muse::audio;
 using namespace muse::audio::fx;
 
-IFxProcessorPtr FxResolver::makeFx(const TrackId trackId, const AudioFxParams& fxParams, const OutputSpec& outputSpec) const
+IFxProcessorPtr FxResolver::makeFx(const AudioCtxId ctxId, const TrackId trackId, const AudioFxParams& fxParams,
+                                   const OutputSpec& outputSpec) const
 {
     ONLY_AUDIO_ENGINE_THREAD;
 
@@ -43,7 +44,7 @@ IFxProcessorPtr FxResolver::makeFx(const TrackId trackId, const AudioFxParams& f
             continue;
         }
 
-        if (IFxProcessorPtr fx = resolver.second->makeFx(trackId, fxParams, outputSpec)) {
+        if (IFxProcessorPtr fx = resolver.second->makeFx(ctxId, trackId, fxParams, outputSpec)) {
             return fx;
         }
     }

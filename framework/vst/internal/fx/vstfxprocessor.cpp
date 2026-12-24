@@ -27,9 +27,9 @@ using namespace muse::vst;
 using namespace muse::audio;
 using namespace muse::audioplugins;
 
-VstFxProcessor::VstFxProcessor(IVstPluginInstancePtr instance, const AudioFxParams& params)
+VstFxProcessor::VstFxProcessor(const AudioCtxId ctxId, IVstPluginInstancePtr instance, const AudioFxParams& params)
     : m_pluginPtr(instance),
-    m_vstAudioClient(std::make_unique<VstAudioClient>()),
+    m_vstAudioClient(std::make_unique<VstAudioClient>(ctxId)),
     m_params(params)
 {
 }

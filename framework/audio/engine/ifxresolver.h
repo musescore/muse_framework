@@ -42,12 +42,14 @@ public:
     public:
         virtual ~IResolver() = default;
 
-        virtual IFxProcessorPtr makeFx(const TrackId trackId, const AudioFxParams& fxParams, const OutputSpec& outputSpec) const = 0;
+        virtual IFxProcessorPtr makeFx(const AudioCtxId ctxId, const TrackId trackId, const AudioFxParams& fxParams,
+                                       const OutputSpec& outputSpec) const = 0;
         virtual AudioResourceMetaList resolveResources() const = 0;
     };
     using IResolverPtr = std::shared_ptr<IResolver>;
 
-    virtual IFxProcessorPtr makeFx(const TrackId trackId, const AudioFxParams& fxParams, const OutputSpec& outputSpec) const = 0;
+    virtual IFxProcessorPtr makeFx(const AudioCtxId ctxId, const TrackId trackId, const AudioFxParams& fxParams,
+                                   const OutputSpec& outputSpec) const = 0;
     virtual AudioResourceMetaList resolveAvailableResources() const = 0;
 
     virtual void registerResolver(const AudioFxType type, IResolverPtr resolver) = 0;

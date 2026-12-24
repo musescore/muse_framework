@@ -35,7 +35,7 @@ class VstFxResolver : public audio::fx::IFxResolver::IResolver
     GlobalInject<IVstInstancesRegister> instancesRegister;
 
 public:
-    audio::IFxProcessorPtr makeFx(const audio::TrackId trackId, const audio::AudioFxParams& fxParams,
+    audio::IFxProcessorPtr makeFx(const audio::AudioCtxId ctxId, const audio::TrackId trackId, const audio::AudioFxParams& fxParams,
                                   const audio::OutputSpec& outputSpec) const override;
     audio::AudioResourceMetaList resolveResources() const override;
 };

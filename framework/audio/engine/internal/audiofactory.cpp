@@ -45,36 +45,37 @@ AudioResourceMetaList AudioFactory::availableOutputResources() const
     return fxResolver()->resolveAvailableResources();
 }
 
-RetVal<synth::ISynthesizerPtr> AudioFactory::makeSynth(const TrackId trackId, const AudioInputParams& params,
+RetVal<synth::ISynthesizerPtr> AudioFactory::makeSynth(const AudioCtxId ctxId, const TrackId trackId, const AudioInputParams& params,
                                                        const PlaybackSetupData& setupData) const
 {
-    auto synth = synthResolver()->resolveSynth(trackId, params, audioEngine()->outputSpec(), setupData);
+    auto synth = synthResolver()->resolveSynth(ctxId, trackId, params, audioEngine()->outputSpec(), setupData);
     if (!synth) {
         return RetVal<synth::ISynthesizerPtr>::make_ret(Err::InvalidSynth);
     }
     return RetVal<synth::ISynthesizerPtr>::make_ok(synth);
 }
 
-RetVal<synth::ISynthesizerPtr> AudioFactory::makeDefaultSynth(const TrackId trackId) const
+RetVal<synth::ISynthesizerPtr> AudioFactory::makeDefaultSynth(const AudioCtxId ctxId, const TrackId trackId) const
 {
-    auto synth = synthResolver()->resolveDefaultSynth(trackId);
+    auto synth = synthResolver()->resolveDefaultSynth(ctxId, trackId);
     if (!synth) {
         return RetVal<synth::ISynthesizerPtr>::make_ret(Err::InvalidSynth);
     }
     return RetVal<synth::ISynthesizerPtr>::make_ok(synth);
 }
 
-RetVal<AudioSourceNodePtr> AudioFactory::makeEventSource(const TrackId trackId, const mpe::PlaybackData& playbackData,
+RetVal<AudioSourceNodePtr> AudioFactory::makeEventSource(const AudioCtxId ctxId, const TrackId trackId,
+                                                         const mpe::PlaybackData& playbackData,
                                                          const AudioInputParams& params,
                                                          const std::function<void()> onOffStreamReceived) const
 {
-    EventAudioNodePtr source = std::make_shared<EventAudioNode>(trackId, playbackData, onOffStreamReceived);
+    EventAudioNodePtr source = std::make_shared<EventAudioNode>(ctxId, trackId, playbackData, onOffStreamReceived);
     source->setOutputSpec(audioEngine()->outputSpec());
     source->applyInputParams(params);
     return RetVal<AudioSourceNodePtr>::make_ok(source);
 }
 
-IFxProcessorPtr AudioFactory::makeFx(const TrackId trackId, const AudioFxParams& fxParams) const
+IFxProcessorPtr AudioFactory::makeFx(const AudioCtxId ctxId, const TrackId trackId, const AudioFxParams& fxParams) const
 {
-    return fxResolver()->makeFx(trackId, fxParams, audioEngine()->outputSpec());
+    return fxResolver()->makeFx(ctxId, trackId, fxParams, audioEngine()->outputSpec());
 }
