@@ -19,8 +19,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-#ifndef MUSE_GLOBAL_TRANSLATABLESTRING_H
-#define MUSE_GLOBAL_TRANSLATABLESTRING_H
+#pragma once
 
 #include "translation.h"
 
@@ -36,40 +35,97 @@ namespace muse {
 class TranslatableString
 {
 public:
-    const char* context = nullptr;
-    String str;
-    const char* disambiguation = nullptr;
-    int defaultN = -1;
 
-    TranslatableString() = default;
-    TranslatableString(const char* context, const char* str, const char* disambiguation = nullptr, int n = -1)
-        : context(context), str(String::fromUtf8(str)), disambiguation(disambiguation), defaultN(n) {}
-    TranslatableString(const char* context, const String& str, const char* disambiguation = nullptr, int n = -1)
-        : context(context), str(str), disambiguation(disambiguation), defaultN(n) {}
+    constexpr TranslatableString() = default;
+    constexpr TranslatableString(const char* context, const char* str, const char* disambiguation = nullptr, int n = -1)
+        : m_context(context), m_str(str), m_disambiguation(disambiguation), m_defaultN(n) {}
 
-    static TranslatableString untranslatable(const char* str)
+    constexpr TranslatableString(const TranslatableString& other)
+        : m_context(other.m_context), m_str(other.m_str), m_disambiguation(other.m_disambiguation), m_defaultN(other.m_defaultN),
+        m_data(other.m_data ? new NotConstExprData(*other.m_data) : nullptr) {}
+
+    constexpr TranslatableString(TranslatableString&& other) noexcept
+        : m_context(other.m_context), m_str(other.m_str), m_disambiguation(other.m_disambiguation), m_defaultN(other.m_defaultN),
+        m_data(other.m_data)
     {
-        return TranslatableString(nullptr, str);
+        other.m_data = nullptr;
+    }
+
+    constexpr TranslatableString& operator=(const TranslatableString& other)
+    {
+        if (this != &other) {
+            m_context = other.m_context;
+            m_str = other.m_str;
+            m_disambiguation = other.m_disambiguation;
+            m_defaultN = other.m_defaultN;
+
+            NotConstExprData* newData = other.m_data ? new NotConstExprData(*other.m_data) : nullptr;
+            delete m_data;
+            m_data = newData;
+        }
+        return *this;
+    }
+
+    constexpr TranslatableString& operator=(TranslatableString&& other) noexcept
+    {
+        if (this != &other) {
+            delete m_data;
+
+            m_context = other.m_context;
+            m_str = other.m_str;
+            m_disambiguation = other.m_disambiguation;
+            m_defaultN = other.m_defaultN;
+            m_data = other.m_data;
+            other.m_data = nullptr;
+        }
+        return *this;
+    }
+
+    constexpr ~TranslatableString()
+    {
+        delete m_data;
     }
 
     static TranslatableString untranslatable(const String& str)
     {
-        return TranslatableString(nullptr, str);
+        TranslatableString ts;
+        ts.data().untranslatableStr = str;
+        return ts;
     }
 
-    inline bool isEmpty() const
+    static TranslatableString untranslatable(const char* str)
     {
-        return str.empty();
+        return TranslatableString::untranslatable(String::fromUtf8(str));
     }
 
-    inline bool isTranslatable() const
+    constexpr bool isEmpty() const
     {
-        return context && context[0];
+        if (m_str != nullptr && m_str[0] != '\0') {
+            return false;
+        }
+
+        return m_data == nullptr || m_data->untranslatableStr.empty();
+    }
+
+    constexpr bool isTranslatable() const
+    {
+        return m_context && m_context[0] != '\0';
+    }
+
+    inline String untranslated() const
+    {
+        if (m_str != nullptr && m_str[0] != '\0') {
+            return String::fromUtf8(m_str);
+        }
+        if (m_data) {
+            return m_data->untranslatableStr;
+        }
+        return String();
     }
 
     inline String translated() const
     {
-        return translated(defaultN);
+        return translated(m_defaultN);
     }
 
     inline String translated(int n) const
@@ -78,10 +134,14 @@ public:
             return {};
         }
 
-        String res = isTranslatable() ? mtrc(context, str, disambiguation, n) : str;
+        String res = isTranslatable()
+                     ? translate(m_context, m_str, m_disambiguation, n)
+                     : untranslated();
 
-        for (const auto& arg : args) {
-            arg->apply(res);
+        if (m_data) {
+            for (const auto& arg : m_data->args) {
+                arg->apply(res);
+            }
         }
 
         return res;
@@ -90,7 +150,7 @@ public:
 #ifndef NO_QT_SUPPORT
     inline QString qTranslated() const
     {
-        return qTranslated(defaultN);
+        return qTranslated(m_defaultN);
     }
 
     inline QString qTranslated(int n) const
@@ -99,10 +159,12 @@ public:
             return {};
         }
 
-        QString res = isTranslatable() ? qtrc(context, str, disambiguation, n) : str.toQString();
+        QString res = isTranslatable() ? qtrc(m_context, m_str, m_disambiguation, n) : untranslated().toQString();
 
-        for (const auto& arg : args) {
-            arg->apply(res);
+        if (m_data) {
+            for (const auto& arg : m_data->args) {
+                arg->apply(res);
+            }
         }
 
         return res;
@@ -115,12 +177,11 @@ public:
 
     bool operator ==(const TranslatableString& other) const
     {
-        return (context == other.context || (context && other.context && strcmp(context, other.context) == 0))
-               && str == other.str
-               && (disambiguation == other.disambiguation
-                   || (disambiguation && other.disambiguation && strcmp(disambiguation, other.disambiguation) == 0))
-               && defaultN == other.defaultN
-               && args == other.args;
+        return equalCStr(m_context, other.m_context)
+               && equalCStr(m_str, other.m_str)
+               && equalCStr(m_disambiguation, other.m_disambiguation)
+               && m_defaultN == other.m_defaultN
+               && equalData(m_data, other.m_data);
     }
 
     bool operator !=(const TranslatableString& other) const
@@ -141,7 +202,44 @@ private:
     template<typename ... Args>
     struct Arg;
 
-    std::vector<std::shared_ptr<const IArg> > args;
+    struct NotConstExprData {
+        String untranslatableStr;
+        std::vector<std::shared_ptr<const IArg> > args;
+    };
+
+    static constexpr bool equalCStr(const char* a, const char* b)
+    {
+        return a == b || (a && b && strcmp(a, b) == 0);
+    }
+
+    static bool equalData(const NotConstExprData* a, const NotConstExprData* b)
+    {
+        if (a == b) {
+            return true;
+        }
+
+        const bool aEmpty = a == nullptr || (a->untranslatableStr.empty() && a->args.empty());
+        const bool bEmpty = b == nullptr || (b->untranslatableStr.empty() && b->args.empty());
+        if (aEmpty || bEmpty) {
+            return aEmpty && bEmpty;
+        }
+
+        return a->args == b->args && a->untranslatableStr == b->untranslatableStr;
+    }
+
+    NotConstExprData& data()
+    {
+        if (m_data == nullptr) {
+            m_data = new NotConstExprData();
+        }
+        return *m_data;
+    }
+
+    const char* m_context = nullptr;
+    const char* m_str = nullptr;
+    const char* m_disambiguation = nullptr;
+    int m_defaultN = -1;
+    NotConstExprData* m_data = nullptr;
 };
 
 template<typename ... Args>
@@ -261,9 +359,7 @@ template<typename ... Args>
 TranslatableString TranslatableString::arg(const Args& ... args) const
 {
     TranslatableString res = *this;
-    res.args.push_back(std::make_shared<Arg<Args...> >(args ...));
+    res.data().args.push_back(std::make_shared<Arg<Args...> >(args ...));
     return res;
 }
 }
-
-#endif // MUSE_GLOBAL_TRANSLATABLESTRING_H

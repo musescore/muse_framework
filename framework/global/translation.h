@@ -32,6 +32,8 @@ class QString;
 namespace muse {
 class String;
 
+String translate(const char* context, const char* key, const char* disambiguation = nullptr, int n = -1);
+
 std::string trc(const char* context, const char* key, const char* disambiguation = nullptr, int n = -1);
 
 String mtrc(const char* context, const char* key, const char* disambiguation = nullptr, int n = -1);

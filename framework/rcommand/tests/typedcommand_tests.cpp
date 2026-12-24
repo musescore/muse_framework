@@ -245,35 +245,35 @@ TEST_F(RCommand_TypedCommandTests, TypedCommand_InputSchema)
     EXPECT_EQ(schema.args.size(), 9);
 
     EXPECT_EQ(schema.args.at("b_val").dataType, DataType::Bool);
-    EXPECT_EQ(schema.args.at("b_val").description.str.toStdString(), std::string("Boolean value"));
+    EXPECT_EQ(schema.args.at("b_val").description.untranslated().toStdString(), std::string("Boolean value"));
 
     EXPECT_EQ(schema.args.at("i_val").dataType, DataType::Int);
-    EXPECT_EQ(schema.args.at("i_val").description.str.toStdString(), std::string("Integer value"));
+    EXPECT_EQ(schema.args.at("i_val").description.untranslated().toStdString(), std::string("Integer value"));
     EXPECT_EQ(schema.args.at("i_val").min->toInt(), -100);
     EXPECT_EQ(schema.args.at("i_val").max->toInt(), 100);
 
     EXPECT_EQ(schema.args.at("u_val").dataType, DataType::Int);
-    EXPECT_EQ(schema.args.at("u_val").description.str.toStdString(), std::string("Unsigned integer value"));
+    EXPECT_EQ(schema.args.at("u_val").description.untranslated().toStdString(), std::string("Unsigned integer value"));
 
     EXPECT_EQ(schema.args.at("i64_val").dataType, DataType::Int64);
-    EXPECT_EQ(schema.args.at("i64_val").description.str.toStdString(), std::string("64-bit integer value"));
+    EXPECT_EQ(schema.args.at("i64_val").description.untranslated().toStdString(), std::string("64-bit integer value"));
 
     EXPECT_EQ(schema.args.at("u64_val").dataType, DataType::Int64);
-    EXPECT_EQ(schema.args.at("u64_val").description.str.toStdString(), std::string("64-bit unsigned integer value"));
+    EXPECT_EQ(schema.args.at("u64_val").description.untranslated().toStdString(), std::string("64-bit unsigned integer value"));
 
     EXPECT_EQ(schema.args.at("f_val").dataType, DataType::Float);
-    EXPECT_EQ(schema.args.at("f_val").description.str.toStdString(), std::string("Float value"));
+    EXPECT_EQ(schema.args.at("f_val").description.untranslated().toStdString(), std::string("Float value"));
     EXPECT_EQ(schema.args.at("f_val").min->toFloat(), 0.0f);
     EXPECT_EQ(schema.args.at("f_val").max->toFloat(), 100.0f);
 
     EXPECT_EQ(schema.args.at("d_val").dataType, DataType::Double);
-    EXPECT_EQ(schema.args.at("d_val").description.str.toStdString(), std::string("Double value"));
+    EXPECT_EQ(schema.args.at("d_val").description.untranslated().toStdString(), std::string("Double value"));
 
     EXPECT_EQ(schema.args.at("s_val").dataType, DataType::String);
-    EXPECT_EQ(schema.args.at("s_val").description.str.toStdString(), std::string("String value"));
+    EXPECT_EQ(schema.args.at("s_val").description.untranslated().toStdString(), std::string("String value"));
 
     EXPECT_EQ(schema.args.at("e_val").dataType, DataType::Enum);
-    EXPECT_EQ(schema.args.at("e_val").description.str.toStdString(), std::string("Enum value"));
+    EXPECT_EQ(schema.args.at("e_val").description.untranslated().toStdString(), std::string("Enum value"));
 }
 
 TEST_F(RCommand_TypedCommandTests, TypedCommand_OutputSchema)
@@ -285,38 +285,38 @@ TEST_F(RCommand_TypedCommandTests, TypedCommand_OutputSchema)
     EXPECT_EQ(schema.args.size(), 10);
 
     EXPECT_EQ(schema.args.at("b_val").dataType, DataType::Bool);
-    EXPECT_EQ(schema.args.at("b_val").description.str.toStdString(), std::string("Boolean value"));
+    EXPECT_EQ(schema.args.at("b_val").description.untranslated().toStdString(), std::string("Boolean value"));
 
     EXPECT_EQ(schema.args.at("i_val").dataType, DataType::Int);
-    EXPECT_EQ(schema.args.at("i_val").description.str.toStdString(), std::string("Integer value"));
+    EXPECT_EQ(schema.args.at("i_val").description.untranslated().toStdString(), std::string("Integer value"));
     EXPECT_EQ(schema.args.at("i_val").min->toInt(), -100);
     EXPECT_EQ(schema.args.at("i_val").max->toInt(), 100);
 
     EXPECT_EQ(schema.args.at("u_val").dataType, DataType::Int);
-    EXPECT_EQ(schema.args.at("u_val").description.str.toStdString(), std::string("Unsigned integer value"));
+    EXPECT_EQ(schema.args.at("u_val").description.untranslated().toStdString(), std::string("Unsigned integer value"));
 
     EXPECT_EQ(schema.args.at("i64_val").dataType, DataType::Int64);
-    EXPECT_EQ(schema.args.at("i64_val").description.str.toStdString(), std::string("64-bit integer value"));
+    EXPECT_EQ(schema.args.at("i64_val").description.untranslated().toStdString(), std::string("64-bit integer value"));
 
     EXPECT_EQ(schema.args.at("u64_val").dataType, DataType::Int64);
-    EXPECT_EQ(schema.args.at("u64_val").description.str.toStdString(), std::string("64-bit unsigned integer value"));
+    EXPECT_EQ(schema.args.at("u64_val").description.untranslated().toStdString(), std::string("64-bit unsigned integer value"));
 
     EXPECT_EQ(schema.args.at("f_val").dataType, DataType::Float);
-    EXPECT_EQ(schema.args.at("f_val").description.str.toStdString(), std::string("Float value"));
+    EXPECT_EQ(schema.args.at("f_val").description.untranslated().toStdString(), std::string("Float value"));
     EXPECT_EQ(schema.args.at("f_val").min->toFloat(), 0.0f);
     EXPECT_EQ(schema.args.at("f_val").max->toFloat(), 100.0f);
 
     EXPECT_EQ(schema.args.at("d_val").dataType, DataType::Double);
-    EXPECT_EQ(schema.args.at("d_val").description.str.toStdString(), std::string("Double value"));
+    EXPECT_EQ(schema.args.at("d_val").description.untranslated().toStdString(), std::string("Double value"));
 
     EXPECT_EQ(schema.args.at("s_val").dataType, DataType::String);
-    EXPECT_EQ(schema.args.at("s_val").description.str.toStdString(), std::string("String value"));
+    EXPECT_EQ(schema.args.at("s_val").description.untranslated().toStdString(), std::string("String value"));
 
     EXPECT_EQ(schema.args.at("e_val").dataType, DataType::Enum);
-    EXPECT_EQ(schema.args.at("e_val").description.str.toStdString(), std::string("Enum value"));
+    EXPECT_EQ(schema.args.at("e_val").description.untranslated().toStdString(), std::string("Enum value"));
 
     EXPECT_EQ(schema.args.at("nested_data").dataType, DataType::Object);
-    EXPECT_EQ(schema.args.at("nested_data").description.str.toStdString(), std::string("Nested data"));
+    EXPECT_EQ(schema.args.at("nested_data").description.untranslated().toStdString(), std::string("Nested data"));
     EXPECT_EQ(schema.args.at("nested_data").presence, Presence::Optional);
     ASSERT_TRUE(schema.args.at("nested_data").object);
     const ArgsSchema& nested = *schema.args.at("nested_data").object;

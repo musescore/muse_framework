@@ -159,10 +159,10 @@ TEST_F(Shortcuts_ShortcutsResolverTests, ScopeTitle)
     m_resolver.setScope({ "a", TranslatableString::untranslatable("Title A") });
 
     //! [THEN] The title is found regardless of the case
-    EXPECT_EQ(m_resolver.scopeTitle("A").str, String(u"Title A"));
-    EXPECT_EQ(m_resolver.scopeTitle("a").str, String(u"Title A"));
+    EXPECT_EQ(m_resolver.scopeTitle("A").untranslated(), String(u"Title A"));
+    EXPECT_EQ(m_resolver.scopeTitle("a").untranslated(), String(u"Title A"));
 
     //! [THEN] The code is used as the title of an unknown scope
-    EXPECT_EQ(m_resolver.scopeTitle("b").str, String(u"B"));
+    EXPECT_EQ(m_resolver.scopeTitle("b").untranslated(), String(u"B"));
 }
 }
