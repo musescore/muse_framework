@@ -31,6 +31,8 @@
 #include "rcommand/icommandsregister.h"
 #include "rcommand/icommandsstate.h"
 
+#include "interactive/iinteractiveuriregister.h"
+
 #include "internal/vstconfiguration.h"
 #include "internal/vstinstancesregister.h"
 #include "internal/vstmodulesrepository.h"
@@ -93,6 +95,11 @@ void VSTModule::resolveImports()
     if (cr) {
         cr->reg(std::make_shared<VstCommandsRegister>());
     }
+
+    auto ir = globalIoc()->resolve<interactive::IInteractiveUriRegister>(mname);
+    if (ir) {
+        ir->registerQmlUri(Uri("muse://vst/editor"), "Muse.Vst", "VstEditorDialog");
+    }
 }
 
 void VSTModule::onInit(const IApplication::RunMode&)
@@ -113,16 +120,6 @@ muse::modularity::IContextSetup* VSTModule::newContext(const muse::modularity::C
 
 void VSTContext::registerExports()
 {
-    //! NOTE Now we can switch which view to use in runtime.
-    //! switches the action controller, so registration is there now.
-    //! as soon as the new view is stabilized, we need to remove the old one and do as usual
-
-    // auto ir = globalIoc()->resolve<IInteractiveUriRegister>(mname);
-    // if (ir) {
-    //     ir->registerWidgetUri<VstViewDialog>(Uri("muse://vst/editor"));
-    //     ir->registerQmlUri(Uri("muse://vst/editor"), "Muse.Vst", "VstEditorDialog");
-    // }
-
     m_actionsController = std::make_shared<VstActionsController>(iocContext());
 }
 
@@ -138,6 +135,5 @@ void VSTContext::onInit(const IApplication::RunMode& mode)
 {
     if (mode == IApplication::RunMode::GuiApp) {
         m_actionsController->init();
-        m_actionsController->setupUsedView();
     }
 }

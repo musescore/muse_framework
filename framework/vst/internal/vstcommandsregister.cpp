@@ -31,8 +31,6 @@ using namespace muse::vst;
 static const std::vector<CommandInfo>& s_commandInfos()
 {
     static const std::vector<CommandInfo> infos = {
-        makeCommandInfo<UseOldViewCommand>(),
-        makeCommandInfo<UseNewViewCommand>(),
         makeCommandInfo<OpenFxEditorCommand>(),
         makeCommandInfo<OpenInstrumentEditorCommand>(),
     };

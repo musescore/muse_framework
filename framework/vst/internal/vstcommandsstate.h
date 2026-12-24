@@ -28,13 +28,11 @@
 
 #include "global/modularity/ioc.h"
 #include "rcommand/icommandsregister.h"
-#include "../ivstconfiguration.h"
 
 namespace muse::vst {
 class VstCommandsState : public muse::rcommand::IModuleCommandsState, public muse::Contextable
 {
     muse::GlobalInject<muse::rcommand::ICommandsRegister> commandsRegister;
-    muse::GlobalInject<IVstConfiguration> configuration;
 
 public:
     VstCommandsState(const muse::modularity::ContextPtr& ctx)

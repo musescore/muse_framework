@@ -28,17 +28,13 @@
 #include "rcommand/commandable.h"
 #include "rcommand/icommanddispatcher.h"
 #include "interactive/iinteractive.h"
-#include "interactive/iinteractiveuriregister.h"
 #include "../ivstinstancesregister.h"
-#include "../ivstconfiguration.h"
 #include "../vstcommands.h"
 #include "types/ret.h"
 
 namespace muse::vst {
 class VstActionsController : public actions::Actionable, public rcommand::Commandable, public muse::Contextable
 {
-    muse::GlobalInject<IVstConfiguration> configuration;
-    muse::GlobalInject<interactive::IInteractiveUriRegister> interactiveUriRegister;
     muse::GlobalInject<IVstInstancesRegister> instancesRegister;
     muse::ContextInject<actions::IActionsDispatcher> dispatcher = { this };
     muse::ContextInject<rcommand::ICommandDispatcher> commandDispatcher = { this };
@@ -56,15 +52,5 @@ public:
     muse::Ret instEditor(const OpenInstrumentEditorCommand& command);
 
     void editorOperation(const std::string& operation, int instanceId);
-
-    void setupUsedView();
-    void useView(bool isNew);
-    bool isUsedNewView() const;
-    bool actionChecked(const actions::ActionCode& act) const;
-    async::Channel<actions::ActionCodeList> actionCheckedChanged() const;
-
-private:
-
-    async::Channel<actions::ActionCodeList> m_actionCheckedChanged;
 };
 }
