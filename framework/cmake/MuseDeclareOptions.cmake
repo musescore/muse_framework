@@ -83,6 +83,7 @@ option(MUSE_MODULE_DRAW_USE_FONTFACE_FT "Use FreeType font face backend" ON)
 option(MUSE_MODULE_DRAW_USE_FONTFACE_XT "Use XT font face backend" OFF)
 
 declare_muse_module_opt(EXTENSIONS ON)
+option(MUSE_MODULE_EXTENSIONS_LEGACY_MIGRATION "Migrate extensions config from the legacy config.json" ON)
 
 declare_muse_module_opt(GLOBAL ON)
 option(MUSE_MODULE_GLOBAL_LOGGER_DEBUGLEVEL "Enable logging debug level" ON)

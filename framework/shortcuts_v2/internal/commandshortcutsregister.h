@@ -22,6 +22,7 @@
 #pragma once
 
 #include <map>
+#include <optional>
 #include <unordered_map>
 
 #include "../icommandshortcutsregister.h"
@@ -99,8 +100,12 @@ private:
 
     ShortcutList filterAndUpdateAdditionalShortcuts(const ShortcutList& shortcuts);
 
+    void rebuild();
+
     ShortcutList m_shortcuts;
     ShortcutList m_defaultShortcuts;
+    std::optional<ShortcutList> m_defaultShortcutsFromFile;
+    std::optional<ShortcutList> m_userShortcutsFromFile;
     std::unordered_map<std::string, ShortcutList> m_additionalShortcutsMap;
     std::map<rcommand::Command, std::string> m_commandScopes;
     async::Notification m_shortcutsChanged;

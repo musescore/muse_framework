@@ -26,7 +26,6 @@
 #include "global/io/file.h"
 #include "global/io/dir.h"
 #include "multiwindows/resourcelockguard.h"
-#include "legacy/extpluginsloader.h"
 
 #include "log.h"
 
@@ -36,6 +35,7 @@ using namespace muse::extensions;
 static const muse::Settings::Key USER_PLUGINS_PATH("plugins", "application/paths/myPlugins");
 
 static const std::string EXTENSIONS_RESOURCE_NAME("EXTENSIONS");
+static const std::string CONFIG_FILE_NAME("config2.json");
 
 void ExtensionsConfiguration::init()
 {
@@ -98,7 +98,7 @@ Ret ExtensionsConfiguration::setExtensionConfigs(const std::map<Uri, ExtensionCo
     ByteArray data = JsonDocument(arr).toJson();
     {
         mi::WriteResourceLockGuard lock_guard(multiwindowsProvider.get(), EXTENSIONS_RESOURCE_NAME);
-        ret = io::File::writeFile(userPath() + "/config.json", data);
+        ret = io::File::writeFile(userPath() + "/" + CONFIG_FILE_NAME, data);
     }
 
     if (!ret) {
@@ -110,97 +110,45 @@ Ret ExtensionsConfiguration::setExtensionConfigs(const std::map<Uri, ExtensionCo
 
 std::map<muse::Uri, ExtensionConfig> ExtensionsConfiguration::extensionConfigs() const
 {
-    const io::path_t configPath = userPath() + "/config.json";
-    const io::path_t oldPluginsConfigPath = globalConfiguration()->userAppDataPath() + "/plugins/plugins.json";
-
-    //! NOTE Load current config
-    if (io::File::exists(configPath)) {
-        ByteArray data;
-        {
-            mi::ReadResourceLockGuard lock_guard(multiwindowsProvider.get(), EXTENSIONS_RESOURCE_NAME);
-            Ret ret = io::File::readFile(configPath, data);
-            if (!ret) {
-                LOGE() << "failed read config data, err: " << ret.toString() << ", file: " << configPath;
-                return {};
-            }
-        }
-
-        std::string err;
-        JsonDocument doc = JsonDocument::fromJson(data, &err);
-        if (!err.empty()) {
-            LOGE() << "failed parse json, err: " << err;
-            return {};
-        }
-
-        if (!doc.isArray()) {
-            LOGE() << "bad format of config file";
-            return {};
-        }
-
-        std::map<Uri, ExtensionConfig> result;
-        JsonArray arr = doc.rootArray();
-        for (size_t i = 0; i < arr.size(); ++i) {
-            JsonObject obj = arr.at(i).toObject();
-
-            Uri uri = Uri(obj.value("uri").toStdString());
-
-            ExtensionConfig c;
-            c.enabled = obj.value("enabled").toBool();
-
-            result.insert({ uri, c });
-        }
-
-        return result;
+    const io::path_t configPath = userPath() + "/" + CONFIG_FILE_NAME;
+    if (!io::File::exists(configPath)) {
+        return {};
     }
-    //! NOTE Load old plugins config
-    else {
-        ByteArray data;
 
-        {
-            mi::ReadResourceLockGuard lock_guard(multiwindowsProvider.get(), EXTENSIONS_RESOURCE_NAME);
-            Ret ret = io::File::readFile(oldPluginsConfigPath, data);
-            if (!ret) {
-                LOGE() << "failed read config data, err: " << ret.toString() << ", file: " << oldPluginsConfigPath;
-                return {};
-            }
-        }
-
-        std::string err;
-        JsonDocument doc = JsonDocument::fromJson(data, &err);
-        if (!err.empty()) {
-            LOGE() << "failed parse json, err: " << err;
+    ByteArray data;
+    {
+        mi::ReadResourceLockGuard lock_guard(multiwindowsProvider.get(), EXTENSIONS_RESOURCE_NAME);
+        Ret ret = io::File::readFile(configPath, data);
+        if (!ret) {
+            LOGE() << "failed read config data, err: " << ret.toString() << ", file: " << configPath;
             return {};
         }
-
-        if (!doc.isArray()) {
-            LOGE() << "bad format of config file";
-            return {};
-        }
-
-        std::map<std::string /*codeKey*/, Uri> uris;
-        {
-            legacy::ExtPluginsLoader pluginsLoader;
-            uris = pluginsLoader.loadCodekeyUriMap(pluginsDefaultPath(), pluginsUserPath());
-        }
-
-        std::map<Uri, ExtensionConfig> result;
-        JsonArray arr = doc.rootArray();
-        for (size_t i = 0; i < arr.size(); ++i) {
-            JsonObject obj = arr.at(i).toObject();
-
-            std::string codeKey = obj.value("codeKey").toStdString();
-            Uri uri = muse::value(uris, codeKey);
-            if (!uri.isValid()) {
-                LOGW() << "not found plugin with codeKey: " << codeKey;
-                continue;
-            }
-
-            ExtensionConfig c;
-            c.enabled = obj.value("enabled").toBool();
-
-            result.insert({ uri, c });
-        }
-
-        return result;
     }
+
+    std::string err;
+    JsonDocument doc = JsonDocument::fromJson(data, &err);
+    if (!err.empty()) {
+        LOGE() << "failed parse json, err: " << err;
+        return {};
+    }
+
+    if (!doc.isArray()) {
+        LOGE() << "bad format of config file";
+        return {};
+    }
+
+    std::map<Uri, ExtensionConfig> result;
+    JsonArray arr = doc.rootArray();
+    for (size_t i = 0; i < arr.size(); ++i) {
+        JsonObject obj = arr.at(i).toObject();
+
+        Uri uri = Uri(obj.value("uri").toStdString());
+
+        ExtensionConfig c;
+        c.enabled = obj.value("enabled").toBool();
+
+        result.insert({ uri, c });
+    }
+
+    return result;
 }

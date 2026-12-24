@@ -67,6 +67,10 @@ void CommandShortcutsRegister::init()
         reload();
     });
 
+    commandsRegister()->commandInfoListChanged().onNotify(this, [this]() {
+        rebuild();
+    });
+
     reload();
 }
 
@@ -74,70 +78,80 @@ void CommandShortcutsRegister::reload(bool onlyDef)
 {
     TRACEFUNC;
 
-    m_shortcuts.clear();
-    m_defaultShortcuts.clear();
+    m_defaultShortcutsFromFile.reset();
+    m_userShortcutsFromFile.reset();
 
     io::path_t defPath = configuration()->commandShortcutsAppDataPath(DEFAULT_SHORTCUTS_NAME);
     io::path_t userPath = userShortcutsPath();
 
-    bool ok = readFromFile(m_defaultShortcuts, defPath);
-    if (ok) {
+    ShortcutList defaultShortcuts;
+    if (readFromFile(defaultShortcuts, defPath)) {
         //! NOTE Platform and preset shortcuts files are diffs from the base one
         std::string defaultName = configuration()->defaultShortcutsName();
         if (defaultName != DEFAULT_SHORTCUTS_NAME) {
-            applyShortcutsDiff(defaultName, m_defaultShortcuts);
+            applyShortcutsDiff(defaultName, defaultShortcuts);
         }
 
         std::string presetName = configuration()->currentShortcutsPresetName();
         if (!presetName.empty()) {
-            applyShortcutsDiff(presetName, m_defaultShortcuts);
+            applyShortcutsDiff(presetName, defaultShortcuts);
+        }
+
+        m_defaultShortcutsFromFile = std::move(defaultShortcuts);
+
+        if (!onlyDef && io::File::exists(userPath)) {
+            //! NOTE The user shortcut file may change, so we need to lock it
+            mi::ReadResourceLockGuard guard(multiwindowsProvider(), COMMAND_SHORTCUTS_TAG);
+            ShortcutList userShortcuts;
+            if (readFromFile(userShortcuts, userPath)) {
+                m_userShortcutsFromFile = std::move(userShortcuts);
+            }
         }
     }
+
+    rebuild();
+}
+
+void CommandShortcutsRegister::rebuild()
+{
+    TRACEFUNC;
+
+    m_shortcuts.clear();
+    m_defaultShortcuts.clear();
+
+    if (!m_defaultShortcutsFromFile) {
+        return;
+    }
+
+    m_defaultShortcuts = m_defaultShortcutsFromFile.value();
 
     //! NOTE Add the remaining available commands to the shortcuts
-    if (ok) {
-        std::set<Command> shortcutCommands;
-        for (const Shortcut& sc : m_defaultShortcuts) {
-            shortcutCommands.insert(sc.command);
+    std::set<Command> shortcutCommands;
+    for (const Shortcut& sc : m_defaultShortcuts) {
+        shortcutCommands.insert(sc.command);
+    }
+    std::vector<CommandInfo> commandInfos = commandsRegister()->commandInfoList();
+    for (const CommandInfo& commandInfo : commandInfos) {
+        if (!commandInfo.availabilities.testFlag(rcommand::Availability::Shortcut)) {
+            continue;
         }
-        std::vector<CommandInfo> commandInfos = commandsRegister()->commandInfoList();
-        for (const CommandInfo& commandInfo : commandInfos) {
-            if (!commandInfo.availabilities.testFlag(rcommand::Availability::Shortcut)) {
-                continue;
-            }
 
-            if (shortcutCommands.find(commandInfo.command) == shortcutCommands.end()) {
-                Shortcut sc;
-                sc.command = commandInfo.command;
-                sc.scope = makeScope(commandInfo.command);
-                m_defaultShortcuts.push_back(std::move(sc));
-            }
+        if (shortcutCommands.find(commandInfo.command) == shortcutCommands.end()) {
+            Shortcut sc;
+            sc.command = commandInfo.command;
+            sc.scope = makeScope(commandInfo.command);
+            m_defaultShortcuts.push_back(std::move(sc));
         }
     }
 
-    if (ok) {
-        if (!onlyDef) {
-            if (!io::File::exists(userPath)) {
-                ok = false;
-            } else {
-                //! NOTE The user shortcut file may change, so we need to lock it
-                mi::ReadResourceLockGuard guard(multiwindowsProvider(), COMMAND_SHORTCUTS_TAG);
-                ok = readFromFile(m_shortcuts, userPath);
-            }
-        } else {
-            ok = false;
-        }
-
-        if (!ok) {
-            m_shortcuts = m_defaultShortcuts;
-        } else {
-            mergeShortcuts(m_shortcuts, m_defaultShortcuts);
-            mergeAdditionalShortcuts(m_shortcuts);
-            removeNotAvailableCommands(m_shortcuts);
-            makeUnique(m_shortcuts);
-        }
-
-        ok = true;
+    if (m_userShortcutsFromFile) {
+        m_shortcuts = m_userShortcutsFromFile.value();
+        mergeShortcuts(m_shortcuts, m_defaultShortcuts);
+        mergeAdditionalShortcuts(m_shortcuts);
+        removeNotAvailableCommands(m_shortcuts);
+        makeUnique(m_shortcuts);
+    } else {
+        m_shortcuts = m_defaultShortcuts;
     }
 
     {
@@ -155,9 +169,7 @@ void CommandShortcutsRegister::reload(bool onlyDef)
         }
     }
 
-    if (ok) {
-        m_shortcutsChanged.notify();
-    }
+    m_shortcutsChanged.notify();
 }
 
 std::string CommandShortcutsRegister::makeScope(const rcommand::Command& command) const
@@ -509,6 +521,16 @@ Ret CommandShortcutsRegister::updateShortcuts(const ShortcutList& shortcuts)
     }
 
     if (ok) {
+        if (m_userShortcutsFromFile) {
+            for (const Shortcut& sc : m_userShortcutsFromFile.value()) {
+                const CommandInfo& commandInfo = commandsRegister()->commandInfo(sc.command);
+                if (!commandInfo.availabilities.testFlag(rcommand::Availability::Shortcut)) {
+                    diff.push_back(sc);
+                }
+            }
+        }
+
+        m_userShortcutsFromFile = std::move(diff);
         m_shortcutsChanged.notify();
     }
 
