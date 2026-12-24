@@ -41,7 +41,7 @@ public:
     void render(Painter* painter, const RectF& rect);
 
 private:
-    QSvgRenderer* m_qSvgRenderer = nullptr;
+    [[maybe_unused]] QSvgRenderer* m_qSvgRenderer = nullptr;
 };
 }
 

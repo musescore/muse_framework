@@ -130,7 +130,7 @@ TEST_F(Testflow_TestCaseRunnerTests, RunsAllStepsInOrder)
     m_runner.run(makeTestCase(step("a") + "," + step("b") + "," + step("c")));
 
     EXPECT_EQ(m_handler.calls, QStringList({ "a", "b", "c" }));
-    for (const QString& name : { "a", "b", "c" }) {
+    for (const char* name : { "a", "b", "c" }) {
         EXPECT_EQ(statusesOf(name), std::vector<StepStatus>({ StepStatus::Started, StepStatus::Finished }));
     }
 
