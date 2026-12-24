@@ -141,29 +141,11 @@ void VstInstancesRegister::unregisterInstrPlugin(const muse::audio::AudioResourc
     m_instances.erase({ Type::Instrument, resourceId, trackId, 0 });
 }
 
-void VstInstancesRegister::unregisterFxPlugin(const muse::audio::AudioResourceId& resourceId,
-                                              const muse::audio::TrackId trackId,
-                                              const AudioFxChainOrder chainOrder)
-{
-    std::lock_guard lock(m_mutex);
-
-    m_instances.erase({ Type::Effect, resourceId, trackId, chainOrder });
-}
-
 void VstInstancesRegister::unregisterAllInstrPlugin()
 {
     std::lock_guard lock(m_mutex);
 
     muse::remove_if(m_instances, [](const auto& p) {
         return p.first.type == Type::Instrument;
-    });
-}
-
-void VstInstancesRegister::unregisterAllFx()
-{
-    std::lock_guard lock(m_mutex);
-
-    muse::remove_if(m_instances, [](const auto& p) {
-        return p.first.type == Type::Effect;
     });
 }

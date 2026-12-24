@@ -34,6 +34,11 @@ VstFxProcessor::VstFxProcessor(IVstPluginInstancePtr instance, const AudioFxPara
 {
 }
 
+VstFxProcessor::~VstFxProcessor()
+{
+    instancesRegister()->unregisterById(m_pluginPtr->id());
+}
+
 void VstFxProcessor::init(const audio::OutputSpec& spec)
 {
     IF_ASSERT_FAILED(spec.isValid()) {

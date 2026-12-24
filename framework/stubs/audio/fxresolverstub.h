@@ -28,10 +28,9 @@ namespace muse::audio::fx {
 class FxResolverStub : public IFxResolver
 {
 public:
-    std::vector<IFxProcessorPtr> resolveFxList(const TrackId trackId, const AudioFxChain& fxChain, const OutputSpec& outputSpec) override;
+    IFxProcessorPtr makeFx(const TrackId trackId, const AudioFxParams& fxParams, const OutputSpec& outputSpec) const override;
     AudioResourceMetaList resolveAvailableResources() const override;
     void registerResolver(const AudioFxType type, IResolverPtr resolver) override;
-    void clearAllFx() override;
 };
 }
 
