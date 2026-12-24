@@ -99,9 +99,7 @@ public:
 
     // Clear
     void clearCache(const TrackId trackId) const override;
-    void clearSources() override;
     void clearMasterOutputParams() override;
-    void clearAllFx() override;
 
     // Signals
     RetVal<AudioSignalChanges> signalChanges(const TrackId trackId) const override;

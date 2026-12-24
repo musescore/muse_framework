@@ -64,11 +64,6 @@ RetVal<synth::ISynthesizerPtr> AudioFactory::makeDefaultSynth(const TrackId trac
     return RetVal<synth::ISynthesizerPtr>::make_ok(synth);
 }
 
-void AudioFactory::clearSynthSources()
-{
-    synthResolver()->clearSources();
-}
-
 RetVal<AudioSourceNodePtr> AudioFactory::makeEventSource(const TrackId trackId, const mpe::PlaybackData& playbackData,
                                                          const AudioInputParams& params,
                                                          const std::function<void()> onOffStreamReceived) const

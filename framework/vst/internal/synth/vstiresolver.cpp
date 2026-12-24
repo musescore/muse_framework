@@ -63,8 +63,3 @@ SoundPresetList VstiResolver::resolveSoundPresets(const muse::audio::AudioResour
 {
     return SoundPresetList();
 }
-
-void VstiResolver::clearSources()
-{
-    instancesRegister()->unregisterAllInstrPlugin();
-}

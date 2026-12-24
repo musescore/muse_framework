@@ -703,12 +703,6 @@ void AudioContext::clearCache(const TrackId trackId) const
     }
 }
 
-void AudioContext::clearSources()
-{
-    ONLY_AUDIO_ENGINE_THREAD;
-    audioFactory()->clearSynthSources();
-}
-
 AudioResourceMetaList AudioContext::availableOutputResources() const
 {
     ONLY_AUDIO_ENGINE_THREAD;
@@ -744,11 +738,6 @@ void AudioContext::clearMasterOutputParams()
     ONLY_AUDIO_ENGINE_THREAD;
     setControlParams(MASTER_TRACK_ID, ControlParams());
     setFxChainParams(MASTER_TRACK_ID, AudioFxChain());
-}
-
-void AudioContext::clearAllFx()
-{
-    ONLY_AUDIO_ENGINE_THREAD;
 }
 
 // Play

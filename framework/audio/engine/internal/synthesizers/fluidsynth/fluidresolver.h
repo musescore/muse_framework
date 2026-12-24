@@ -50,7 +50,6 @@ public:
     audio::SoundPresetList resolveSoundPresets(const AudioResourceMeta& resourceMeta) const override;
 
     void refresh() override;
-    void clearSources() override;
 
 private:
     FluidSynthPtr createSynth(const audio::AudioResourceId& resourceId) const;

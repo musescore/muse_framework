@@ -76,9 +76,7 @@ public:
 
     // Clear
     virtual void clearCache(const TrackId trackId) const = 0;
-    virtual void clearSources() = 0;
     virtual void clearMasterOutputParams() = 0;
-    virtual void clearAllFx() = 0;
 
     // Signals
     virtual RetVal<AudioSignalChanges> signalChanges(const TrackId trackId) const = 0;

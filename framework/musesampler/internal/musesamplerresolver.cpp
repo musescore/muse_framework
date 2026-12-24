@@ -263,10 +263,6 @@ void MuseSamplerResolver::refresh()
 {
 }
 
-void MuseSamplerResolver::clearSources()
-{
-}
-
 const Version& MuseSamplerResolver::version() const
 {
     return m_samplerVersion;

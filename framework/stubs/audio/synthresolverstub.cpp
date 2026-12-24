@@ -61,7 +61,3 @@ SoundPresetList SynthResolverStub::resolveAvailableSoundPresets(const AudioResou
 void SynthResolverStub::registerResolver(const AudioSourceType, IResolverPtr)
 {
 }
-
-void SynthResolverStub::clearSources()
-{
-}

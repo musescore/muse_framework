@@ -50,7 +50,6 @@ public:
     audio::AudioResourceMetaList resolveResources() const override;
     audio::SoundPresetList resolveSoundPresets(const audio::AudioResourceMeta& resourceMeta) const override;
     void refresh() override;
-    void clearSources() override;
 
     const Version& version() const override;
     bool isLoaded() const override;
