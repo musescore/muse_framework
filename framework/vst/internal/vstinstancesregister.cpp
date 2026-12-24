@@ -56,18 +56,6 @@ IVstPluginInstancePtr VstInstancesRegister::makeAndRegisterFxPlugin(const muse::
     return instance;
 }
 
-IVstPluginInstancePtr VstInstancesRegister::makeAndRegisterMasterFxPlugin(const muse::audio::AudioResourceId& resourceId,
-                                                                          const muse::audio::AudioFxChainOrder chainOrder)
-{
-    std::shared_ptr<VstPluginInstance> instance = std::make_shared<VstPluginInstance>(resourceId);
-
-    registerMasterFxPlugin(chainOrder, instance);
-
-    instance->load();
-
-    return instance;
-}
-
 void VstInstancesRegister::registerInstrPlugin(const muse::audio::TrackId trackId, IVstPluginInstancePtr instance)
 {
     IF_ASSERT_FAILED(instance) {
@@ -90,11 +78,6 @@ void VstInstancesRegister::registerFxPlugin(const muse::audio::TrackId trackId,
     std::lock_guard lock(m_mutex);
 
     m_instances.insert_or_assign({ Type::Effect, instance->resourceId(), trackId, chainOrder }, instance);
-}
-
-void VstInstancesRegister::registerMasterFxPlugin(const AudioFxChainOrder chainOrder, IVstPluginInstancePtr instance)
-{
-    registerFxPlugin(-1, chainOrder, instance);
 }
 
 IVstPluginInstancePtr VstInstancesRegister::instanceById(const VstPluginInstanceId id) const
@@ -142,23 +125,6 @@ IVstPluginInstancePtr VstInstancesRegister::fxPlugin(const muse::audio::AudioRes
     return nullptr;
 }
 
-IVstPluginInstancePtr VstInstancesRegister::masterFxPlugin(const muse::audio::AudioResourceId& resourceId,
-                                                           const AudioFxChainOrder chainOrder) const
-{
-    std::lock_guard lock(m_mutex);
-
-    auto it = m_instances.find({ Type::Effect, resourceId, -1, chainOrder });
-    if (it != m_instances.end()) {
-        return it->second;
-    }
-
-    LOGE() << "Unable to find master fx plugin"
-           << ", resourceId: " << resourceId
-           << ", chainOrder: " << chainOrder;
-
-    return nullptr;
-}
-
 void VstInstancesRegister::unregisterById(const VstPluginInstanceId id)
 {
     std::lock_guard lock(m_mutex);
@@ -182,11 +148,6 @@ void VstInstancesRegister::unregisterFxPlugin(const muse::audio::AudioResourceId
     std::lock_guard lock(m_mutex);
 
     m_instances.erase({ Type::Effect, resourceId, trackId, chainOrder });
-}
-
-void VstInstancesRegister::unregisterMasterFxPlugin(const muse::audio::AudioResourceId& resourceId, const AudioFxChainOrder chainOrder)
-{
-    unregisterFxPlugin(resourceId, -1, chainOrder);
 }
 
 void VstInstancesRegister::unregisterAllInstrPlugin()

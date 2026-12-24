@@ -47,20 +47,6 @@ void VstFxResolver::clearAllFx()
     AbstractFxResolver::clearAllFx();
 }
 
-IFxProcessorPtr VstFxResolver::createMasterFx(const AudioFxParams& fxParams, const audio::OutputSpec& outputSpec) const
-{
-    if (!pluginModulesRepo()->exists(fxParams.resourceMeta.id)) {
-        return nullptr;
-    }
-
-    IVstPluginInstancePtr pluginPtr = instancesRegister()->makeAndRegisterMasterFxPlugin(fxParams.resourceMeta.id, fxParams.chainOrder);
-
-    VstFxPtr fx = std::make_shared<VstFxProcessor>(pluginPtr, fxParams);
-    fx->init(outputSpec);
-
-    return fx;
-}
-
 IFxProcessorPtr VstFxResolver::createTrackFx(const TrackId trackId, const AudioFxParams& fxParams,
                                              const audio::OutputSpec& outputSpec) const
 {
@@ -77,11 +63,6 @@ IFxProcessorPtr VstFxResolver::createTrackFx(const TrackId trackId, const AudioF
     fx->init(outputSpec);
 
     return fx;
-}
-
-void VstFxResolver::removeMasterFx(const AudioResourceId& resoureId, AudioFxChainOrder chainOrder)
-{
-    instancesRegister()->unregisterMasterFxPlugin(resoureId, chainOrder);
 }
 
 void VstFxResolver::removeTrackFx(const TrackId trackId, const AudioResourceId& resoureId, AudioFxChainOrder chainOrder)

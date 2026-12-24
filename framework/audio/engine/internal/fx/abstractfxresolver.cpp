@@ -41,18 +41,6 @@ std::vector<IFxProcessorPtr> AbstractFxResolver::resolveFxList(const TrackId tra
     return muse::values(fxMap);
 }
 
-std::vector<IFxProcessorPtr> AbstractFxResolver::resolveMasterFxList(const AudioFxChain& fxChain, const OutputSpec& outputSpec)
-{
-    if (fxChain.empty()) {
-        LOGE() << "invalid master fx params";
-        return {};
-    }
-
-    updateMasterFxMap(fxChain, outputSpec);
-
-    return muse::values(m_masterFxMap);
-}
-
 void AbstractFxResolver::refresh()
 {
 }
@@ -60,7 +48,6 @@ void AbstractFxResolver::refresh()
 void AbstractFxResolver::clearAllFx()
 {
     m_tracksFxMap.clear();
-    m_masterFxMap.clear();
 }
 
 void AbstractFxResolver::updateTrackFxMap(FxMap& fxMap, const audio::TrackId trackId, const AudioFxChain& newFxChain,
@@ -90,38 +77,6 @@ void AbstractFxResolver::updateTrackFxMap(FxMap& fxMap, const audio::TrackId tra
             fxMap.emplace(pair.first, std::move(fxPtr));
         }
     }
-}
-
-void AbstractFxResolver::updateMasterFxMap(const AudioFxChain& newFxChain, const OutputSpec& outputSpec)
-{
-    AudioFxChain currentFxChain;
-    for (const auto& pair : m_masterFxMap) {
-        currentFxChain.emplace(pair.first, pair.second->params());
-    }
-
-    audio::AudioFxChain fxToRemove;
-    fxChainToRemove(currentFxChain, newFxChain, fxToRemove);
-
-    for (const auto& pair : fxToRemove) {
-        removeMasterFx(pair.second.resourceMeta.id, pair.second.chainOrder);
-
-        currentFxChain.erase(pair.first);
-        m_masterFxMap.erase(pair.first);
-    }
-
-    audio::AudioFxChain fxToCreate;
-    fxChainToCreate(currentFxChain, newFxChain, fxToCreate);
-
-    for (const auto& pair : fxToCreate) {
-        IFxProcessorPtr fx = createMasterFx(pair.second, outputSpec);
-        if (fx) {
-            m_masterFxMap.emplace(pair.first, fx);
-        }
-    }
-}
-
-void AbstractFxResolver::removeMasterFx(const AudioResourceId&, AudioFxChainOrder)
-{
 }
 
 void AbstractFxResolver::removeTrackFx(const audio::TrackId, const AudioResourceId&, AudioFxChainOrder)
