@@ -39,7 +39,7 @@
 
 namespace muse::vst {
 class VstPluginProvider;
-class VstPluginInstance : public IVstPluginInstance, public async::Asyncable
+class VstPluginInstance : public IVstPluginInstance, public async::Asyncable, public std::enable_shared_from_this<VstPluginInstance>
 {
     muse::GlobalInject<muse::audio::IAudioThreadSecurer> threadSecurer;
     muse::GlobalInject<IVstModulesRepository> modulesRepo;
