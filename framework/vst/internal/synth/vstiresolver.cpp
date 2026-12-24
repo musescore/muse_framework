@@ -44,7 +44,7 @@ VstSynthPtr VstiResolver::createSynth(const AudioCtxId ctxId, const TrackId trac
         return nullptr;
     }
 
-    IVstPluginInstancePtr pluginPtr = instancesRegister()->makeAndRegisterInstrPlugin(params.resourceMeta.id, trackId);
+    IVstPluginInstancePtr pluginPtr = instancesRegister()->makeAndRegisterInstrPlugin(ctxId, params.resourceMeta.id, trackId);
 
     auto synth = std::make_shared<VstSynthesiser>(ctxId, pluginPtr, params);
     synth->init(outputSpec);

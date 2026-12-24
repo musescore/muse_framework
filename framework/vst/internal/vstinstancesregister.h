@@ -24,6 +24,7 @@
 
 #include <map>
 #include <mutex>
+#include <tuple>
 
 #include "../ivstinstancesregister.h"
 #include "async/asyncable.h"
@@ -33,24 +34,26 @@ class VstInstancesRegister : public IVstInstancesRegister, public async::Asyncab
 {
 public:
     // make
-    IVstPluginInstancePtr makeAndRegisterInstrPlugin(const muse::audio::AudioResourceId& resourceId,
+    IVstPluginInstancePtr makeAndRegisterInstrPlugin(const muse::audio::AudioCtxId ctxId, const muse::audio::AudioResourceId& resourceId,
                                                      const muse::audio::TrackId trackId) override;
 
-    IVstPluginInstancePtr makeAndRegisterFxPlugin(const muse::audio::AudioResourceId& resourceId, const muse::audio::TrackId trackId,
+    IVstPluginInstancePtr makeAndRegisterFxPlugin(const muse::audio::AudioCtxId ctxId, const muse::audio::AudioResourceId& resourceId,
+                                                  const muse::audio::TrackId trackId,
                                                   const muse::audio::AudioFxChainOrder chainOrder) override;
 
     // register
-    void registerInstrPlugin(const muse::audio::TrackId trackId, IVstPluginInstancePtr instance) override;
+    void registerInstrPlugin(const muse::audio::AudioCtxId ctxId, const muse::audio::TrackId trackId,
+                             IVstPluginInstancePtr instance) override;
 
-    void registerFxPlugin(const muse::audio::TrackId trackId, const muse::audio::AudioFxChainOrder chainOrder,
-                          IVstPluginInstancePtr instance) override;
+    void registerFxPlugin(const muse::audio::AudioCtxId ctxId, const muse::audio::TrackId trackId,
+                          const muse::audio::AudioFxChainOrder chainOrder, IVstPluginInstancePtr instance) override;
 
     // get
     IVstPluginInstancePtr instanceById(const VstPluginInstanceId id) const override;
-    IVstPluginInstancePtr instrumentPlugin(const muse::audio::AudioResourceId& resourceId,
+    IVstPluginInstancePtr instrumentPlugin(const muse::audio::AudioCtxId ctxId, const muse::audio::AudioResourceId& resourceId,
                                            const muse::audio::TrackId trackId) const override;
-    IVstPluginInstancePtr fxPlugin(const muse::audio::AudioResourceId& resourceId, const muse::audio::TrackId trackId,
-                                   const muse::audio::AudioFxChainOrder chainOrder) const override;
+    IVstPluginInstancePtr fxPlugin(const muse::audio::AudioCtxId ctxId, const muse::audio::AudioResourceId& resourceId,
+                                   const muse::audio::TrackId trackId, const muse::audio::AudioFxChainOrder chainOrder) const override;
 
 private:
     void removeExpired();
@@ -65,30 +68,21 @@ private:
 
     struct Key {
         Type type = Type::Undefined;
+        muse::audio::AudioCtxId ctxId = 0;
         muse::audio::AudioResourceId resourceId;
         muse::audio::TrackId trackId = -1;
         muse::audio::AudioFxChainOrder chainOrder = 0;
 
         inline bool operator ==(const Key& k) const
         {
-            return type == k.type && trackId == k.trackId && resourceId == k.resourceId && chainOrder == k.chainOrder;
+            return std::tie(type, ctxId, trackId, resourceId, chainOrder)
+                   == std::tie(k.type, k.ctxId, k.trackId, k.resourceId, k.chainOrder);
         }
 
         inline bool operator <(const Key& k) const
         {
-            if (type != k.type) {
-                return type < k.type;
-            }
-
-            if (trackId != k.trackId) {
-                return trackId < k.trackId;
-            }
-
-            if (resourceId != k.resourceId) {
-                return resourceId < k.resourceId;
-            }
-
-            return chainOrder < k.chainOrder;
+            return std::tie(type, ctxId, trackId, resourceId, chainOrder)
+                   < std::tie(k.type, k.ctxId, k.trackId, k.resourceId, k.chainOrder);
         }
     };
 
