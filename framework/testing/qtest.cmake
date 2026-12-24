@@ -54,6 +54,8 @@ target_compile_definitions(${MODULE_TEST} PRIVATE
     ${MODULE_TEST}_DATA_ROOT="${MODULE_TEST_DATA_ROOT}"
 )
 
+target_warnings_as_errors(${MODULE_TEST})
+
 if (MUSE_ENABLE_UNIT_TESTS_CODE_COVERAGE)
     set(COVERAGE_FLAGS -fprofile-arcs -ftest-coverage --coverage)
     target_compile_options(${MODULE_TEST} PRIVATE ${COVERAGE_FLAGS})
