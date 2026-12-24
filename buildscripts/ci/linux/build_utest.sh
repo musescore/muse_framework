@@ -26,13 +26,10 @@ trap 'echo Build failed; exit 1' ERR
 df -h .
 
 BUILD_TOOLS=$HOME/build_tools
-ARTIFACTS_DIR=build.artifacts
-BUILD_NUMBER=42
 ENABLE_CODE_COVERAGE="false"
 
 while [[ "$#" -gt 0 ]]; do
     case $1 in
-        -n|--number) BUILD_NUMBER="$2"; shift ;;
         --enable_code_coverage) ENABLE_CODE_COVERAGE="$2"; shift ;;
         *) echo "Unknown parameter passed: $1"; exit 1 ;;
     esac
