@@ -54,10 +54,5 @@ public:
 
     virtual IVstPluginInstancePtr fxPlugin(const muse::audio::AudioResourceId& resourceId, const muse::audio::TrackId trackId,
                                            const muse::audio::AudioFxChainOrder chainOrder) const = 0;
-
-    // unregister
-    virtual void unregisterById(const VstPluginInstanceId id) = 0;
-
-    virtual void unregisterInstrPlugin(const muse::audio::AudioResourceId& resourceId, const muse::audio::TrackId trackId) = 0;
 };
 }

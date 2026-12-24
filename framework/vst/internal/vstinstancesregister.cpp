@@ -64,6 +64,8 @@ void VstInstancesRegister::registerInstrPlugin(const muse::audio::TrackId trackI
 
     std::lock_guard lock(m_mutex);
 
+    removeExpired();
+
     m_instances.insert_or_assign({ Type::Instrument, instance->resourceId(), trackId, 0 }, instance);
 }
 
@@ -77,15 +79,19 @@ void VstInstancesRegister::registerFxPlugin(const muse::audio::TrackId trackId,
 
     std::lock_guard lock(m_mutex);
 
+    removeExpired();
+
     m_instances.insert_or_assign({ Type::Effect, instance->resourceId(), trackId, chainOrder }, instance);
 }
 
 IVstPluginInstancePtr VstInstancesRegister::instanceById(const VstPluginInstanceId id) const
 {
     std::lock_guard lock(m_mutex);
+
     for (const auto& p : m_instances) {
-        if (p.second->id() == id) {
-            return p.second;
+        IVstPluginInstancePtr instance = p.second.lock();
+        if (instance && instance->id() == id) {
+            return instance;
         }
     }
     return nullptr;
@@ -97,8 +103,9 @@ IVstPluginInstancePtr VstInstancesRegister::instrumentPlugin(const muse::audio::
     std::lock_guard lock(m_mutex);
 
     auto it = m_instances.find({ Type::Instrument, resourceId, trackId, 0 });
-    if (it != m_instances.end()) {
-        return it->second;
+    IVstPluginInstancePtr instance = it != m_instances.end() ? it->second.lock() : nullptr;
+    if (instance) {
+        return instance;
     }
 
     LOGE() << "Unable to find instrument plugin, trackId: " << trackId
@@ -114,8 +121,9 @@ IVstPluginInstancePtr VstInstancesRegister::fxPlugin(const muse::audio::AudioRes
     std::lock_guard lock(m_mutex);
 
     auto it = m_instances.find({ Type::Effect, resourceId, trackId, chainOrder });
-    if (it != m_instances.end()) {
-        return it->second;
+    IVstPluginInstancePtr instance = it != m_instances.end() ? it->second.lock() : nullptr;
+    if (instance) {
+        return instance;
     }
 
     LOGE() << "Unable to find fx plugin, trackId: " << trackId
@@ -125,18 +133,9 @@ IVstPluginInstancePtr VstInstancesRegister::fxPlugin(const muse::audio::AudioRes
     return nullptr;
 }
 
-void VstInstancesRegister::unregisterById(const VstPluginInstanceId id)
+void VstInstancesRegister::removeExpired()
 {
-    std::lock_guard lock(m_mutex);
-
-    muse::remove_if(m_instances, [id](const auto& p) {
-        return p.second->id() == id;
+    muse::remove_if(m_instances, [](const auto& p) {
+        return p.second.expired();
     });
-}
-
-void VstInstancesRegister::unregisterInstrPlugin(const muse::audio::AudioResourceId& resourceId, const muse::audio::TrackId trackId)
-{
-    std::lock_guard lock(m_mutex);
-
-    m_instances.erase({ Type::Instrument, resourceId, trackId, 0 });
 }

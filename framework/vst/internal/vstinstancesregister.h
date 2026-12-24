@@ -52,11 +52,9 @@ public:
     IVstPluginInstancePtr fxPlugin(const muse::audio::AudioResourceId& resourceId, const muse::audio::TrackId trackId,
                                    const muse::audio::AudioFxChainOrder chainOrder) const override;
 
-    // unregister
-    void unregisterById(const VstPluginInstanceId id) override;
-    void unregisterInstrPlugin(const muse::audio::AudioResourceId& resourceId, const muse::audio::TrackId trackId) override;
-
 private:
+    void removeExpired();
+
     mutable std::mutex m_mutex;
 
     enum class Type {
@@ -94,6 +92,6 @@ private:
         }
     };
 
-    std::map<Key, IVstPluginInstancePtr> m_instances;
+    std::map<Key, std::weak_ptr<IVstPluginInstance> > m_instances;
 };
 }

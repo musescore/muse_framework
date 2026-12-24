@@ -25,22 +25,17 @@
 #include <memory>
 
 #include "async/asyncable.h"
-#include "modularity/ioc.h"
 
 #include "audio/engine/ifxprocessor.h"
 
-#include "../../ivstinstancesregister.h"
 #include "../vstaudioclient.h"
 #include "vsttypes.h"
 
 namespace muse::vst {
 class VstFxProcessor : public muse::audio::IFxProcessor, public async::Asyncable
 {
-    GlobalInject<IVstInstancesRegister> instancesRegister;
-
 public:
     explicit VstFxProcessor(IVstPluginInstancePtr instance, const muse::audio::AudioFxParams& params);
-    ~VstFxProcessor() override;
 
     void init(const audio::OutputSpec& spec);
 

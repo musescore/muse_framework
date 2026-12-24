@@ -25,6 +25,7 @@
 #include "modularity/ioc.h"
 #include "audio/engine/isynthresolver.h"
 
+#include "../../ivstinstancesregister.h"
 #include "../../ivstmodulesrepository.h"
 #include "vstsynthesiser.h"
 
@@ -32,6 +33,7 @@ namespace muse::vst {
 class VstiResolver : public audio::synth::ISynthResolver::IResolver
 {
     GlobalInject<IVstModulesRepository> pluginModulesRepo;
+    GlobalInject<IVstInstancesRegister> instancesRegister;
 public:
     muse::audio::synth::ISynthesizerPtr resolveSynth(const audio::TrackId trackId, const audio::AudioInputParams& params,
                                                      const audio::OutputSpec& outputSpec) const override;
