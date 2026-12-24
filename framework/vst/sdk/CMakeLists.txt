@@ -163,6 +163,8 @@ target_include_directories(vst3sdk PUBLIC
     )
 
 target_no_warning(vst3sdk -w)
+# No warnings from its headers either
+set_target_properties(vst3sdk PROPERTIES SYSTEM ON)
 
 if (CC_IS_MSVC)
     # C++20 changed u8"" literals from const char* to const char8_t*, breaking
