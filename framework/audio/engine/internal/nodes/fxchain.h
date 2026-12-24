@@ -41,6 +41,7 @@ class FxChain : public ChainNode<FxChainTag>, public async::Asyncable
 {
 public:
     void setFxList(const std::vector<IFxProcessorPtr>& fxList);
+    const std::vector<IFxProcessorPtr>& fxList() const;
 
     //! NOTE Must be set after adding all nodes to the chain
     void setFxChainSpec(const AudioFxChain& fxChainSpec);
@@ -58,6 +59,7 @@ private:
 
     void updateShouldProcessDuringSilence();
 
+    std::vector<IFxProcessorPtr> m_fxList;
     AudioFxChain m_fxChainSpec;
     async::Channel<AudioFxChain> m_fxChainSpecChanged;
 

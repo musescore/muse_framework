@@ -55,11 +55,8 @@ public:
     // unregister
     void unregisterById(const VstPluginInstanceId id) override;
     void unregisterInstrPlugin(const muse::audio::AudioResourceId& resourceId, const muse::audio::TrackId trackId) override;
-    void unregisterFxPlugin(const muse::audio::AudioResourceId& resourceId, const muse::audio::TrackId trackId,
-                            const muse::audio::AudioFxChainOrder chainOrder) override;
 
     void unregisterAllInstrPlugin() override;
-    void unregisterAllFx() override;
 
 private:
     mutable std::mutex m_mutex;

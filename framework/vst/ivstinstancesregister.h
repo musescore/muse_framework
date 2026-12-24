@@ -60,10 +60,6 @@ public:
 
     virtual void unregisterInstrPlugin(const muse::audio::AudioResourceId& resourceId, const muse::audio::TrackId trackId) = 0;
 
-    virtual void unregisterFxPlugin(const muse::audio::AudioResourceId& resourceId, const muse::audio::TrackId trackId,
-                                    const muse::audio::AudioFxChainOrder chainOrder) = 0;
-
     virtual void unregisterAllInstrPlugin() = 0;
-    virtual void unregisterAllFx() = 0;
 };
 }

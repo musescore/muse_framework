@@ -79,23 +79,7 @@ RetVal<AudioSourceNodePtr> AudioFactory::makeEventSource(const TrackId trackId, 
     return RetVal<AudioSourceNodePtr>::make_ok(source);
 }
 
-FxChainPtr AudioFactory::makeTrackFxChain(const TrackId trackId, const AudioFxChain& fxChain) const
+IFxProcessorPtr AudioFactory::makeFx(const TrackId trackId, const AudioFxParams& fxParams) const
 {
-    std::vector<IFxProcessorPtr> fxlist = fxResolver()->resolveFxList(trackId, fxChain, audioEngine()->outputSpec());
-
-    FxChainPtr chain = std::make_shared<FxChain>();
-    if (trackId == MASTER_TRACK_ID) {
-        chain->setName("FxChain [master]");
-    } else {
-        chain->setName("FxChain [track " + std::to_string(trackId) + "]");
-    }
-    chain->setFxList(fxlist);
-    chain->setFxChainSpec(fxChain);
-
-    return chain;
-}
-
-void AudioFactory::clearAllFx()
-{
-    fxResolver()->clearAllFx();
+    return fxResolver()->makeFx(trackId, fxParams, audioEngine()->outputSpec());
 }

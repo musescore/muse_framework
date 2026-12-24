@@ -22,27 +22,22 @@
 
 #pragma once
 
-#include "audio/engine/internal/fx/abstractfxresolver.h"
+#include "audio/engine/ifxresolver.h"
 
 #include "modularity/ioc.h"
 #include "../../ivstinstancesregister.h"
 #include "../../ivstmodulesrepository.h"
 
 namespace muse::vst {
-class VstFxResolver : public audio::fx::AbstractFxResolver
+class VstFxResolver : public audio::fx::IFxResolver::IResolver
 {
     GlobalInject<IVstModulesRepository> pluginModulesRepo;
     GlobalInject<IVstInstancesRegister> instancesRegister;
 
 public:
+    audio::IFxProcessorPtr makeFx(const audio::TrackId trackId, const audio::AudioFxParams& fxParams,
+                                  const audio::OutputSpec& outputSpec) const override;
     audio::AudioResourceMetaList resolveResources() const override;
     void refresh() override;
-    void clearAllFx() override;
-
-private:
-    audio::IFxProcessorPtr createTrackFx(const audio::TrackId trackId, const audio::AudioFxParams& fxParams,
-                                         const audio::OutputSpec& outputSpec) const override;
-
-    void removeTrackFx(const audio::TrackId trackId, const audio::AudioResourceId& resoureId, audio::AudioFxChainOrder order) override;
 };
 }

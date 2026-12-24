@@ -52,8 +52,6 @@ public:
     RetVal<AudioSourceNodePtr> makeEventSource(const TrackId trackId, const mpe::PlaybackData& playbackData, const AudioInputParams& params,
                                                const std::function<void()> onOffStreamReceived = nullptr) const override;
 
-    // Make FX
-    FxChainPtr makeTrackFxChain(const TrackId trackId, const AudioFxChain& fxChain) const override;
-    void clearAllFx() override;
+    IFxProcessorPtr makeFx(const TrackId trackId, const AudioFxParams& fxParams) const override;
 };
 }

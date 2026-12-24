@@ -30,7 +30,7 @@ using namespace muse::async;
 using namespace muse::audio;
 using namespace muse::audio::fx;
 
-std::vector<IFxProcessorPtr> FxResolver::resolveFxList(const TrackId trackId, const AudioFxChain& fxChain, const OutputSpec& outputSpec)
+IFxProcessorPtr FxResolver::makeFx(const TrackId trackId, const AudioFxParams& fxParams, const OutputSpec& outputSpec) const
 {
     ONLY_AUDIO_ENGINE_THREAD;
 
@@ -38,26 +38,17 @@ std::vector<IFxProcessorPtr> FxResolver::resolveFxList(const TrackId trackId, co
 
     std::lock_guard lock(m_mutex);
 
-    std::vector<IFxProcessorPtr> result;
-
     for (const auto& resolver : m_resolvers) {
-        AudioFxChain fxChainByType;
-
-        for (const auto& fx : fxChain) {
-            if (resolver.first == fx.second.type() || fx.second.type() == AudioFxType::Undefined) {
-                fxChainByType.insert(fx);
-            }
-        }
-
-        if (fxChainByType.empty()) {
+        if (resolver.first != fxParams.type() && fxParams.type() != AudioFxType::Undefined) {
             continue;
         }
 
-        std::vector<IFxProcessorPtr> fxList = resolver.second->resolveFxList(trackId, std::move(fxChainByType), outputSpec);
-        result.insert(result.end(), fxList.begin(), fxList.end());
+        if (IFxProcessorPtr fx = resolver.second->makeFx(trackId, fxParams, outputSpec)) {
+            return fx;
+        }
     }
 
-    return result;
+    return nullptr;
 }
 
 AudioResourceMetaList FxResolver::resolveAvailableResources() const
@@ -85,15 +76,4 @@ void FxResolver::registerResolver(const AudioFxType type, IResolverPtr resolver)
     std::lock_guard lock(m_mutex);
 
     m_resolvers.insert_or_assign(type, std::move(resolver));
-}
-
-void FxResolver::clearAllFx()
-{
-    ONLY_AUDIO_MAIN_OR_ENGINE_THREAD;
-
-    std::lock_guard lock(m_mutex);
-
-    for (auto it = m_resolvers.begin(); it != m_resolvers.end(); ++it) {
-        it->second->clearAllFx();
-    }
 }

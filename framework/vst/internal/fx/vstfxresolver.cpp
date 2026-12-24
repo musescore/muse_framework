@@ -40,15 +40,8 @@ void VstFxResolver::refresh()
     pluginModulesRepo()->refresh();
 }
 
-void VstFxResolver::clearAllFx()
-{
-    instancesRegister()->unregisterAllFx();
-
-    AbstractFxResolver::clearAllFx();
-}
-
-IFxProcessorPtr VstFxResolver::createTrackFx(const TrackId trackId, const AudioFxParams& fxParams,
-                                             const audio::OutputSpec& outputSpec) const
+IFxProcessorPtr VstFxResolver::makeFx(const TrackId trackId, const AudioFxParams& fxParams,
+                                      const audio::OutputSpec& outputSpec) const
 {
     if (!pluginModulesRepo()->exists(fxParams.resourceMeta.id)) {
         LOGE() << "Unable to create VST plugin"
@@ -63,9 +56,4 @@ IFxProcessorPtr VstFxResolver::createTrackFx(const TrackId trackId, const AudioF
     fx->init(outputSpec);
 
     return fx;
-}
-
-void VstFxResolver::removeTrackFx(const TrackId trackId, const AudioResourceId& resoureId, AudioFxChainOrder chainOrder)
-{
-    instancesRegister()->unregisterFxPlugin(resoureId, trackId, chainOrder);
 }

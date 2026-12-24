@@ -56,12 +56,7 @@ public:
     virtual RetVal<AudioSourceNodePtr> makeEventSource(const TrackId trackId, const mpe::PlaybackData& playbackData,
                                                        const AudioInputParams& params,
                                                        const std::function<void()> onOffStreamReceived = nullptr) const = 0;
-    // Make FX
-    virtual FxChainPtr makeTrackFxChain(const TrackId trackId, const AudioFxChain& fxChain) const = 0;
 
-    //! NOTE For internal purposes,
-    // created effect instances are registered in an internal registry (see VST).
-    // This method clears this registry.
-    virtual void clearAllFx() = 0;
+    virtual IFxProcessorPtr makeFx(const TrackId trackId, const AudioFxParams& fxParams) const = 0;
 };
 }
