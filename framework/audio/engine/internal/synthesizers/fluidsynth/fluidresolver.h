@@ -49,9 +49,9 @@ public:
     audio::AudioResourceMetaList resolveResources() const override;
     audio::SoundPresetList resolveSoundPresets(const AudioResourceMeta& resourceMeta) const override;
 
-    void refresh() override;
-
 private:
+    void refresh();
+
     FluidSynthPtr createSynth(const audio::AudioResourceId& resourceId) const;
 
     struct SoundFontResource {

@@ -37,11 +37,6 @@ bool VstiResolver::hasCompatibleResources(const muse::audio::PlaybackSetupData& 
     return true;
 }
 
-void VstiResolver::refresh()
-{
-    pluginModulesRepo()->refresh();
-}
-
 VstSynthPtr VstiResolver::createSynth(const TrackId trackId, const AudioInputParams& params, const OutputSpec& outputSpec) const
 {
     if (!pluginModulesRepo()->exists(params.resourceMeta.id)) {

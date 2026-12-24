@@ -49,7 +49,6 @@ public:
     bool hasCompatibleResources(const audio::PlaybackSetupData& setup) const override;
     audio::AudioResourceMetaList resolveResources() const override;
     audio::SoundPresetList resolveSoundPresets(const audio::AudioResourceMeta& resourceMeta) const override;
-    void refresh() override;
 
     const Version& version() const override;
     bool isLoaded() const override;

@@ -259,10 +259,6 @@ SoundPresetList MuseSamplerResolver::resolveSoundPresets(const AudioResourceMeta
     return result;
 }
 
-void MuseSamplerResolver::refresh()
-{
-}
-
 const Version& MuseSamplerResolver::version() const
 {
     return m_samplerVersion;

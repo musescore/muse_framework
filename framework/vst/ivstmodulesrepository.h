@@ -41,6 +41,5 @@ public:
     virtual void removePluginModule(const muse::audio::AudioResourceId& resourceId) = 0;
     virtual muse::audio::AudioResourceMetaList instrumentModulesMeta() const = 0;
     virtual muse::audio::AudioResourceMetaList fxModulesMeta() const = 0;
-    virtual void refresh() = 0;
 };
 }

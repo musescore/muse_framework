@@ -38,6 +38,5 @@ public:
     audio::IFxProcessorPtr makeFx(const audio::TrackId trackId, const audio::AudioFxParams& fxParams,
                                   const audio::OutputSpec& outputSpec) const override;
     audio::AudioResourceMetaList resolveResources() const override;
-    void refresh() override;
 };
 }
