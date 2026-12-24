@@ -102,7 +102,7 @@ RadioDelegate {
         accessible.name: root.text
         accessible.checked: root.checked
 
-        onTriggered: root.toggled()
+        onTriggered: root.click()
     }
 
     background: Rectangle {

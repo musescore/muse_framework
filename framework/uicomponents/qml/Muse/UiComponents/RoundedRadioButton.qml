@@ -65,7 +65,7 @@ RadioDelegate {
             }
         }
 
-        onTriggered: root.toggled()
+        onTriggered: root.click()
     }
 
     contentItem: Item {
