@@ -135,11 +135,16 @@ namespace {
 const QString DIALOG_ID = "dialog";
 
 //! NOTE Calls openSync in a frame of its own: once it returns, the frame is
-//! gone, and the stack below the caller is reused by the next calls
+//! gone, and the stack below the caller is reused by the next calls.
+//! openSync is deprecated, but consumers still call it, so it is still tested
+QT_WARNING_PUSH
+QT_WARNING_DISABLE_DEPRECATED
 RetVal<Val> openSyncInOwnFrame(IInteractive* interactive, const UriQuery& q)
 {
     return interactive->openSync(q);
 }
+
+QT_WARNING_POP
 
 //! NOTE Overwrites the stack that openSyncInOwnFrame has just released, so a write
 //! into that dead frame meets garbage instead of the old values (without ASan)
