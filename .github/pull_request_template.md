@@ -22,7 +22,8 @@ Complete only if applicable:
 ## Version
 <!--
 Set one label on this pull request: semver:minor if a consumer may need changes
-to take it, semver:patch if not (docs/versioning.md). Say why in one sentence.
+to take it or if it adds an API for consumers, semver:patch if not
+(docs/versioning.md). Say why in one sentence.
 For semver:minor, add a "## Migration" section: what a consumer has to change, or "None".
 -->
 

@@ -50,11 +50,18 @@ find_pr() {
     printf '%s' "$pr"
 }
 
-# Prints the body of the "## Migration" section of a pull request description
+# Prints the body of the "## Migration" section of a pull request description, up
+# to the next heading of the same or a higher level. Finds the heading like
+# check_semver_label.yml does: any level, any case. "#" in a code block is not a
+# heading.
 migration_of() {
     gh pr view "$1" --repo "$repo" --json body --jq '.body // ""' | tr -d '\r' | awk '
-        /^#+[[:space:]]*Migration[[:space:]]*$/ { on = 1; next }
-        on && /^#+[[:space:]]/ { exit }
+        /^[[:space:]]*(```|~~~)/ { code = !code }
+        !code && /^#+/ {
+            match($0, /^#+/)
+            if (!on && tolower($0) ~ /^#+[[:space:]]*migration[[:space:]]*$/) { on = 1; level = RLENGTH; next }
+            if (on && RLENGTH <= level && /^#+[[:space:]]/) exit
+        }
         on { print }'
 }
 
