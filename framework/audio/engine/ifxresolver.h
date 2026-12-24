@@ -44,8 +44,6 @@ public:
 
         virtual IFxProcessorPtr makeFx(const TrackId trackId, const AudioFxParams& fxParams, const OutputSpec& outputSpec) const = 0;
         virtual AudioResourceMetaList resolveResources() const = 0;
-
-        virtual void refresh() = 0;
     };
     using IResolverPtr = std::shared_ptr<IResolver>;
 

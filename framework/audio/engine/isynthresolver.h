@@ -48,7 +48,6 @@ public:
         virtual bool hasCompatibleResources(const PlaybackSetupData& setup) const = 0;
         virtual AudioResourceMetaList resolveResources() const = 0;
         virtual SoundPresetList resolveSoundPresets(const AudioResourceMeta& resourceMeta) const = 0;
-        virtual void refresh() = 0;
     };
     using IResolverPtr = std::shared_ptr<IResolver>;
 

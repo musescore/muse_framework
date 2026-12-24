@@ -47,7 +47,3 @@ AudioResourceMetaList MuseFxResolver::resolveResources() const
 
     return result;
 }
-
-void MuseFxResolver::refresh()
-{
-}

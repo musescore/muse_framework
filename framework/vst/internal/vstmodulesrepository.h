@@ -54,7 +54,6 @@ public:
 
     audio::AudioResourceMetaList instrumentModulesMeta() const override;
     audio::AudioResourceMetaList fxModulesMeta() const override;
-    void refresh() override;
 
 private:
     audio::AudioResourceMetaList modulesMetaList(PluginType type) const;

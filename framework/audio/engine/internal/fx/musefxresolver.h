@@ -31,7 +31,6 @@ class MuseFxResolver : public IFxResolver::IResolver
 public:
     IFxProcessorPtr makeFx(const TrackId trackId, const AudioFxParams& fxParams, const OutputSpec& outputSpec) const override;
     AudioResourceMetaList resolveResources() const override;
-    void refresh() override;
 };
 }
 

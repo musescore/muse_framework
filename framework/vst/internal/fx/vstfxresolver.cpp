@@ -35,11 +35,6 @@ AudioResourceMetaList VstFxResolver::resolveResources() const
     return pluginModulesRepo()->fxModulesMeta();
 }
 
-void VstFxResolver::refresh()
-{
-    pluginModulesRepo()->refresh();
-}
-
 IFxProcessorPtr VstFxResolver::makeFx(const TrackId trackId, const AudioFxParams& fxParams,
                                       const audio::OutputSpec& outputSpec) const
 {
