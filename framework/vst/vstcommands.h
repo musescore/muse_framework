@@ -32,24 +32,6 @@ using muse::rcommand::FieldsScheme;
 using muse::rcommand::Field;
 using muse::rcommand::Presence;
 using muse::rcommand::Availability;
-using muse::rcommand::Checkable;
-using muse::rcommand::Decoration;
-
-struct UseOldViewCommand {
-    cprop_decl id = Command("command://vst/use-oldview");
-    cprop_decl title = MnemonicString("vst", "Use old view");
-    cprop_decl description = TranslatableString("vst", "Use old view");
-    cprop_decl decoration = Decoration(Checkable::Yes);
-    cprop_decl availabilities = Availability::Internal;
-};
-
-struct UseNewViewCommand {
-    cprop_decl id = Command("command://vst/use-newview");
-    cprop_decl title = MnemonicString("vst", "Use new view");
-    cprop_decl description = TranslatableString("vst", "Use new view");
-    cprop_decl decoration = Decoration(Checkable::Yes);
-    cprop_decl availabilities = Availability::Internal;
-};
 
 struct OpenFxEditorCommand {
     cprop_decl id = Command("command://vst/open-fx-editor");

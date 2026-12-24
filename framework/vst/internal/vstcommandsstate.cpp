@@ -22,8 +22,6 @@
 
 #include "vstcommandsstate.h"
 
-#include "../vstcommands.h"
-
 using namespace muse;
 using namespace muse::rcommand;
 using namespace muse::vst;
@@ -64,16 +62,8 @@ void VstCommandsState::updateCommandStates(const std::vector<Command>& commands)
     }
 }
 
-CommandState VstCommandsState::commandState(const Command& command) const
+CommandState VstCommandsState::commandState(const Command&) const
 {
-    bool isNewView = configuration()->usedVstView() == "newview";
-
-    if (command == UseOldViewCommand::id) {
-        return CommandState(true, !isNewView);
-    } else if (command == UseNewViewCommand::id) {
-        return CommandState(true, isNewView);
-    }
-
     return CommandState(true, false);
 }
 
