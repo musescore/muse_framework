@@ -32,10 +32,14 @@ qt_add_qml_module(muse_extensions_qml
         devtools/apidumpmodel.h
         extensionbuilder.cpp
         extensionbuilder.h
+        extensionnavigation.cpp
+        extensionnavigation.h
         extensionslistmodel.cpp
         extensionslistmodel.h
         extensionstoolbarmodel.cpp
         extensionstoolbarmodel.h
+        qtcontrolnavigation.cpp
+        qtcontrolnavigation.h
     QML_FILES
         ExtensionErrorMessage.qml
         ExtensionPanel.qml

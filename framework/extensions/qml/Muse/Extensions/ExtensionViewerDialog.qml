@@ -40,6 +40,8 @@ StyledDialogView {
     ExtensionViewer {
         id: viewer
 
+        navigationSection: dialog.navigationSection
+
         onCloseRequested: {
             dialog.close();
         }

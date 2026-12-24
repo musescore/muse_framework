@@ -34,13 +34,22 @@
 
 #include "global/async/asyncable.h"
 
+Q_MOC_INCLUDE("ui/qml/Muse/Ui/navigationsection.h")
+
+namespace muse::ui {
+class NavigationSection;
+}
+
 namespace muse::extensions {
+class ExtensionNavigation;
 class ExtensionBuilder : public QObject, public Contextable, public async::Asyncable
 {
     Q_OBJECT
 
     Q_PROPERTY(QString title READ title NOTIFY titleChanged FINAL)
     Q_PROPERTY(QQuickItem * contentItem READ contentItem NOTIFY contentItemChanged FINAL)
+    Q_PROPERTY(muse::ui::NavigationSection * navigationSection READ navigationSection WRITE setNavigationSection
+               NOTIFY navigationSectionChanged FINAL)
 
     QML_ELEMENT
 
@@ -53,22 +62,29 @@ public:
     QString title() const;
     QQuickItem* contentItem() const;
 
+    ui::NavigationSection* navigationSection() const;
+    void setNavigationSection(ui::NavigationSection* section);
+
     Q_INVOKABLE void load(const QString& extension, const QString& action, QObject* itemParent);
     Q_INVOKABLE void unload();
 
 signals:
     void titleChanged();
     void contentItemChanged();
+    void navigationSectionChanged();
 
     void closeRequested();
 
 private:
 
     void setTitle(QString title);
+    void setupNavigation();
 
     QString validateImports(const io::path_t& qmlFilePath) const;
 
     QString m_title;
     QPointer<QQuickItem> m_contentItem;
+    QPointer<ui::NavigationSection> m_navigationSection;
+    ExtensionNavigation* m_navigation = nullptr;
 };
 }

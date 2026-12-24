@@ -31,6 +31,7 @@ Rectangle {
     property string action: "main"  // action code
 
     property alias title: builder.title
+    property alias navigationSection: builder.navigationSection
 
     signal closeRequested
 

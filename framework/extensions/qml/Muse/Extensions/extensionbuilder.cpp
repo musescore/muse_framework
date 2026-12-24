@@ -27,7 +27,10 @@
 #include "global/types/number.h"
 #include "global/io/file.h"
 
+#include "ui/qml/Muse/Ui/navigationsection.h"
+
 #include "api/v1/ipluginapiv1.h"
+#include "extensionnavigation.h"
 
 #include "log.h"
 
@@ -145,6 +148,8 @@ void ExtensionBuilder::load(const QString& extension, const QString& action, QOb
 
     emit contentItemChanged();
 
+    setupNavigation();
+
     if (a.apiversion == 1) {
         apiv1::IPluginApiV1* plugin = dynamic_cast<apiv1::IPluginApiV1*>(m_contentItem.data());
 
@@ -178,6 +183,9 @@ void ExtensionBuilder::load(const QString& extension, const QString& action, QOb
 //! Destroy the plug-in synchronously when its dock closes or the active score changes.
 void ExtensionBuilder::unload()
 {
+    delete m_navigation;
+    m_navigation = nullptr;
+
     auto item = m_contentItem.data();
     m_contentItem = nullptr;
     emit contentItemChanged();
@@ -187,6 +195,33 @@ void ExtensionBuilder::unload()
 QQuickItem* ExtensionBuilder::contentItem() const
 {
     return m_contentItem;
+}
+
+muse::ui::NavigationSection* ExtensionBuilder::navigationSection() const
+{
+    return m_navigationSection;
+}
+
+void ExtensionBuilder::setNavigationSection(ui::NavigationSection* section)
+{
+    if (m_navigationSection == section) {
+        return;
+    }
+
+    m_navigationSection = section;
+    emit navigationSectionChanged();
+
+    setupNavigation();
+}
+
+void ExtensionBuilder::setupNavigation()
+{
+    delete m_navigation;
+    m_navigation = nullptr;
+
+    if (m_contentItem && m_navigationSection) {
+        m_navigation = new ExtensionNavigation(m_contentItem, m_navigationSection, this);
+    }
 }
 
 void ExtensionBuilder::setTitle(QString title)

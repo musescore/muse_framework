@@ -25,7 +25,16 @@ set(MODULE_TEST_SRC
 set(MODULE_TEST_LINK
     muse::extensions
     muse::ui
-    Qt6::Qml
 )
+
+if (MUSE_MODULE_EXTENSIONS_QML)
+    list(APPEND MODULE_TEST_SRC ${CMAKE_CURRENT_LIST_DIR}/extensionnavigation_tests.cpp)
+    list(APPEND MODULE_TEST_LINK
+        muse::extensions_qml
+        muse::ui_qml
+        Qt6::Qml
+        Qt6::Quick
+    )
+endif()
 
 include(SetupGTest)
