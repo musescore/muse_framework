@@ -47,6 +47,7 @@ set(MODULE_TEST_SRC
     ${CMAKE_CURRENT_LIST_DIR}/flags_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/allocator_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/mnemonicstring_tests.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/translatablestring_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/containers_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/vectorview_tests.cpp
     ${CMAKE_CURRENT_LIST_DIR}/version_tests.cpp

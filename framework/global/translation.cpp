@@ -33,7 +33,7 @@
 
 using namespace muse;
 
-static String translate(const char* context, const char* key, const char* disambiguation, int n)
+String muse::translate(const char* context, const char* key, const char* disambiguation, int n)
 {
 #ifndef NO_QT_SUPPORT
     return String::fromQString(QCoreApplication::translate(context, key, disambiguation, n));
