@@ -56,8 +56,14 @@ find_pr() {
 # heading.
 migration_of() {
     gh pr view "$1" --repo "$repo" --json body --jq '.body // ""' | tr -d '\r' | awk '
-        /^[[:space:]]*(```|~~~)/ { code = !code }
-        !code && /^#+/ {
+        # A code block ends at a fence of the same character, at least as long
+        match($0, /^ *(```+|~~~+)/) {
+            fence = substr($0, 1, RLENGTH); sub(/^ */, "", fence)
+            rest = substr($0, RLENGTH + 1)
+            if (code == "") code = fence
+            else if (index(fence, code) == 1 && rest ~ /^[[:space:]]*$/) code = ""
+        }
+        code == "" && /^#+/ {
             match($0, /^#+/)
             if (!on && tolower($0) ~ /^#+[[:space:]]*migration[[:space:]]*$/) { on = 1; level = RLENGTH; next }
             if (on && RLENGTH <= level && /^#+[[:space:]]/) exit
