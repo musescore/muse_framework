@@ -19,6 +19,14 @@ Complete only if applicable:
 <!-- List all AI tools used in the creation of this PR here -->
 
 
+## Version
+<!--
+Set one label on this pull request: semver:minor if a consumer may need changes
+to take it or if it adds an API for consumers, semver:patch if not
+(docs/versioning.md). Say why in one sentence.
+For semver:minor, add a "## Migration" section: what a consumer has to change, or "None".
+-->
+
 ## Build configuration
 <!--
 Comment `/build` on this PR to dispatch consumer-app builds against this

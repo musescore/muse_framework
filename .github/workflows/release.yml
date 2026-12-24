@@ -1,0 +1,36 @@
+name: Release
+
+# Tags each merge to main with the next version and publishes a GitHub release
+# (docs/versioning.md). Runs in musescore/muse_framework; a fork runs it only
+# with the repository variable MUSE_RELEASES set to true, to test the flow.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One run at a time. A run tags every untagged commit up to its own,
+# so a pending run that is replaced by a newer one loses nothing.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  release:
+    # Only main gets versions, also when the workflow is started by hand
+    if: github.ref == 'refs/heads/main' && (github.repository == 'musescore/muse_framework' || vars.MUSE_RELEASES == 'true')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Tag and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash buildscripts/ci/versioning/release.sh
