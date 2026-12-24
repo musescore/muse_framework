@@ -42,8 +42,8 @@ void SynthResolver::init(const AudioInputParams& defaultInputParams, const Outpu
     m_defaultOutputSpec = defaultOutputSpec;
 }
 
-ISynthesizerPtr SynthResolver::resolveSynth(const TrackId trackId, const AudioInputParams& params, const audio::OutputSpec& spec,
-                                            const PlaybackSetupData& setupData) const
+ISynthesizerPtr SynthResolver::resolveSynth(const AudioCtxId ctxId, const TrackId trackId, const AudioInputParams& params,
+                                            const audio::OutputSpec& spec, const PlaybackSetupData& setupData) const
 {
     ONLY_AUDIO_ENGINE_THREAD;
 
@@ -68,14 +68,14 @@ ISynthesizerPtr SynthResolver::resolveSynth(const TrackId trackId, const AudioIn
         return nullptr;
     }
 
-    return resolver->resolveSynth(trackId, params, spec);
+    return resolver->resolveSynth(ctxId, trackId, params, spec);
 }
 
-ISynthesizerPtr SynthResolver::resolveDefaultSynth(const TrackId trackId) const
+ISynthesizerPtr SynthResolver::resolveDefaultSynth(const AudioCtxId ctxId, const TrackId trackId) const
 {
     ONLY_AUDIO_ENGINE_THREAD;
 
-    return resolveSynth(trackId, m_defaultInputParams, m_defaultOutputSpec, {});
+    return resolveSynth(ctxId, trackId, m_defaultInputParams, m_defaultOutputSpec, {});
 }
 
 AudioInputParams SynthResolver::resolveDefaultInputParams() const

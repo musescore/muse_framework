@@ -43,15 +43,15 @@ public:
     virtual AudioResourceMetaList availableOutputResources() const = 0;
 
     // Make audio sources
-    virtual RetVal<synth::ISynthesizerPtr> makeSynth(const TrackId trackId, const AudioInputParams& params,
+    virtual RetVal<synth::ISynthesizerPtr> makeSynth(const AudioCtxId ctxId, const TrackId trackId, const AudioInputParams& params,
                                                      const PlaybackSetupData& setupData) const = 0;
 
-    virtual RetVal<synth::ISynthesizerPtr> makeDefaultSynth(const TrackId trackId) const = 0;
+    virtual RetVal<synth::ISynthesizerPtr> makeDefaultSynth(const AudioCtxId ctxId, const TrackId trackId) const = 0;
 
-    virtual RetVal<AudioSourceNodePtr> makeEventSource(const TrackId trackId, const mpe::PlaybackData& playbackData,
+    virtual RetVal<AudioSourceNodePtr> makeEventSource(const AudioCtxId ctxId, const TrackId trackId, const mpe::PlaybackData& playbackData,
                                                        const AudioInputParams& params,
                                                        const std::function<void()> onOffStreamReceived = nullptr) const = 0;
 
-    virtual IFxProcessorPtr makeFx(const TrackId trackId, const AudioFxParams& fxParams) const = 0;
+    virtual IFxProcessorPtr makeFx(const AudioCtxId ctxId, const TrackId trackId, const AudioFxParams& fxParams) const = 0;
 };
 }

@@ -37,10 +37,10 @@ static const std::set<Steinberg::Vst::CtrlNumber> SUPPORTED_CONTROLLERS = {
     Steinberg::Vst::kPitchBend,
 };
 
-VstSynthesiser::VstSynthesiser(IVstPluginInstancePtr instance, const muse::audio::AudioInputParams& params)
+VstSynthesiser::VstSynthesiser(const AudioCtxId ctxId, IVstPluginInstancePtr instance, const muse::audio::AudioInputParams& params)
     : AbstractSynthesizer(params),
     m_pluginPtr(instance),
-    m_vstAudioClient(std::make_unique<VstAudioClient>())
+    m_vstAudioClient(std::make_unique<VstAudioClient>(ctxId))
 {
 }
 

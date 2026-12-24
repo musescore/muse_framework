@@ -34,9 +34,9 @@ class SynthResolver : public ISynthResolver
 public:
     void init(const AudioInputParams& defaultInputParams, const audio::OutputSpec& defaultOutputSpec) override;
 
-    ISynthesizerPtr resolveSynth(const TrackId trackId, const AudioInputParams& params, const OutputSpec& spec,
+    ISynthesizerPtr resolveSynth(const AudioCtxId ctxId, const TrackId trackId, const AudioInputParams& params, const OutputSpec& spec,
                                  const PlaybackSetupData& setupData) const override;
-    ISynthesizerPtr resolveDefaultSynth(const TrackId trackId) const override;
+    ISynthesizerPtr resolveDefaultSynth(const AudioCtxId ctxId, const TrackId trackId) const override;
     AudioInputParams resolveDefaultInputParams() const override;
     AudioResourceMetaList resolveAvailableResources() const override;
     SoundPresetList resolveAvailableSoundPresets(const AudioResourceMeta& resourceMeta) const override;

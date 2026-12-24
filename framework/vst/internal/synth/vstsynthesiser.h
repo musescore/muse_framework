@@ -35,7 +35,8 @@ namespace muse::vst {
 class VstSynthesiser : public muse::audio::synth::AbstractSynthesizer
 {
 public:
-    explicit VstSynthesiser(IVstPluginInstancePtr instance, const muse::audio::AudioInputParams& params);
+    explicit VstSynthesiser(const muse::audio::AudioCtxId ctxId, IVstPluginInstancePtr instance,
+                            const muse::audio::AudioInputParams& params);
 
     void init(const audio::OutputSpec& spec);
 

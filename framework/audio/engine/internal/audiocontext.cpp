@@ -192,7 +192,7 @@ RetVal2<TrackId, TrackParams> AudioContext::addTrack(const std::string& trackNam
     };
 
     // Make source
-    RetVal<AudioSourceNodePtr> source = audioFactory()->makeEventSource(trackId, playbackData, params.source, onOffStreamReceived);
+    RetVal<AudioSourceNodePtr> source = audioFactory()->makeEventSource(m_ctxId, trackId, playbackData, params.source, onOffStreamReceived);
     if (!source.ret) {
         return RetType::make_ret(source.ret);
     }
@@ -362,7 +362,7 @@ void AudioContext::onFxChainParamsChanged(Track& track, const AudioFxChain& para
             continue;
         }
 
-        if (IFxProcessorPtr fx = audioFactory()->makeFx(trackId, fxParams)) {
+        if (IFxProcessorPtr fx = audioFactory()->makeFx(m_ctxId, trackId, fxParams)) {
             fxMap.emplace(chainOrder, std::move(fx));
         }
     }

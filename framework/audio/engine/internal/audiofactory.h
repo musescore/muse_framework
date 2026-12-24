@@ -44,13 +44,14 @@ public:
     AudioResourceMetaList availableOutputResources() const override;
 
     // Make audio sources
-    RetVal<synth::ISynthesizerPtr> makeSynth(const TrackId trackId, const AudioInputParams& params,
+    RetVal<synth::ISynthesizerPtr> makeSynth(const AudioCtxId ctxId, const TrackId trackId, const AudioInputParams& params,
                                              const PlaybackSetupData& setupData) const override;
-    RetVal<synth::ISynthesizerPtr> makeDefaultSynth(const TrackId trackId) const override;
+    RetVal<synth::ISynthesizerPtr> makeDefaultSynth(const AudioCtxId ctxId, const TrackId trackId) const override;
 
-    RetVal<AudioSourceNodePtr> makeEventSource(const TrackId trackId, const mpe::PlaybackData& playbackData, const AudioInputParams& params,
+    RetVal<AudioSourceNodePtr> makeEventSource(const AudioCtxId ctxId, const TrackId trackId, const mpe::PlaybackData& playbackData,
+                                               const AudioInputParams& params,
                                                const std::function<void()> onOffStreamReceived = nullptr) const override;
 
-    IFxProcessorPtr makeFx(const TrackId trackId, const AudioFxParams& fxParams) const override;
+    IFxProcessorPtr makeFx(const AudioCtxId ctxId, const TrackId trackId, const AudioFxParams& fxParams) const override;
 };
 }

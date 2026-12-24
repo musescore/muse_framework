@@ -32,7 +32,8 @@ namespace muse::audio::fx {
 class FxResolver : public IFxResolver
 {
 public:
-    IFxProcessorPtr makeFx(const TrackId trackId, const AudioFxParams& fxParams, const OutputSpec& outputSpec) const override;
+    IFxProcessorPtr makeFx(const AudioCtxId ctxId, const TrackId trackId, const AudioFxParams& fxParams,
+                           const OutputSpec& outputSpec) const override;
     AudioResourceMetaList resolveAvailableResources() const override;
     void registerResolver(const AudioFxType type, IResolverPtr resolver) override;
 

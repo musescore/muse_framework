@@ -42,7 +42,7 @@ public:
     FluidResolver();
     ~FluidResolver() override;
 
-    ISynthesizerPtr resolveSynth(const audio::TrackId trackId, const audio::AudioInputParams& params,
+    ISynthesizerPtr resolveSynth(const audio::AudioCtxId ctxId, const audio::TrackId trackId, const audio::AudioInputParams& params,
                                  const OutputSpec& spec) const override;
     bool hasCompatibleResources(const audio::PlaybackSetupData& setup) const override;
 

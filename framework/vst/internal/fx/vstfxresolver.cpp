@@ -35,7 +35,7 @@ AudioResourceMetaList VstFxResolver::resolveResources() const
     return pluginModulesRepo()->fxModulesMeta();
 }
 
-IFxProcessorPtr VstFxResolver::makeFx(const TrackId trackId, const AudioFxParams& fxParams,
+IFxProcessorPtr VstFxResolver::makeFx(const AudioCtxId ctxId, const TrackId trackId, const AudioFxParams& fxParams,
                                       const audio::OutputSpec& outputSpec) const
 {
     if (!pluginModulesRepo()->exists(fxParams.resourceMeta.id)) {
@@ -47,7 +47,7 @@ IFxProcessorPtr VstFxResolver::makeFx(const TrackId trackId, const AudioFxParams
 
     IVstPluginInstancePtr pluginPtr = instancesRegister()->makeAndRegisterFxPlugin(fxParams.resourceMeta.id, trackId, fxParams.chainOrder);
 
-    VstFxPtr fx = std::make_shared<VstFxProcessor>(pluginPtr, fxParams);
+    VstFxPtr fx = std::make_shared<VstFxProcessor>(ctxId, pluginPtr, fxParams);
     fx->init(outputSpec);
 
     return fx;

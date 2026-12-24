@@ -52,7 +52,8 @@ FluidResolver::~FluidResolver()
     fluid::FluidVorbisDecoder::decoder = nullptr;
 }
 
-ISynthesizerPtr FluidResolver::resolveSynth(const TrackId /*trackId*/, const AudioInputParams& params, const OutputSpec& spec) const
+ISynthesizerPtr FluidResolver::resolveSynth(const AudioCtxId /*ctxId*/, const TrackId /*trackId*/, const AudioInputParams& params,
+                                            const OutputSpec& spec) const
 {
     ONLY_AUDIO_ENGINE_THREAD;
 
