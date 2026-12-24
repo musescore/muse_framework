@@ -21,6 +21,8 @@
  */
 #include "audiocontext.h"
 
+#include <algorithm>
+
 #include "audio/common/audiosanitizer.h"
 #include "audio/common/audioerrors.h"
 #include "audio/common/audioutils.h"
@@ -189,7 +191,7 @@ RetVal2<TrackId, TrackParams> AudioContext::addTrack(const std::string& trackNam
     };
 
     // Make source
-    RetVal<AudioSourceNodePtr> source = audioFactory()->makeEventSource(trackId, playbackData, params.source, onOffStreamReceived);
+    RetVal<AudioSourceNodePtr> source = audioFactory()->makeEventSource(m_ctxId, trackId, playbackData, params.source, onOffStreamReceived);
     if (!source.ret) {
         return RetType::make_ret(source.ret);
     }
@@ -342,8 +344,37 @@ void AudioContext::onFxChainParamsChanged(Track& track, const AudioFxChain& para
     const TrackId trackId = track.id;
     std::shared_ptr<IPlayheadPosition> playheadPosition = std::static_pointer_cast<IPlayheadPosition>(m_player);
 
-    // Make fx chain
-    FxChainPtr fxChain = audioFactory()->makeTrackFxChain(trackId, params);
+    std::map<AudioFxChainOrder, IFxProcessorPtr> fxMap;
+
+    if (FxChainPtr currentFxChain = track.chain->fxChain()) {
+        for (const IFxProcessorPtr& fx : currentFxChain->fxList()) {
+            const AudioFxParams& fxParams = fx->params();
+            auto it = params.find(fxParams.chainOrder);
+            if (it != params.end() && it->second.resourceMeta == fxParams.resourceMeta) {
+                fxMap.emplace(it->first, fx);
+            }
+        }
+    }
+
+    for (const auto& [chainOrder, fxParams] : params) {
+        if (!fxParams.isValid() || muse::contains(fxMap, chainOrder)) {
+            continue;
+        }
+
+        if (IFxProcessorPtr fx = audioFactory()->makeFx(m_ctxId, trackId, fxParams)) {
+            fxMap.emplace(chainOrder, std::move(fx));
+        }
+    }
+
+    std::vector<IFxProcessorPtr> fxList = muse::values(fxMap);
+    std::stable_sort(fxList.begin(), fxList.end(), [](const IFxProcessorPtr& fx1, const IFxProcessorPtr& fx2) {
+        return fx1->type() < fx2->type();
+    });
+
+    FxChainPtr fxChain = std::make_shared<FxChain>();
+    fxChain->setName(trackId == MASTER_TRACK_ID ? "FxChain [master]" : "FxChain [track " + std::to_string(trackId) + "]");
+    fxChain->setFxList(fxList);
+    fxChain->setFxChainSpec(params);
     fxChain->setPlayheadPosition(playheadPosition);
     fxChain->fxChainSpecChanged().onReceive(this, [this, trackId](const AudioFxChain& fxChainSpec) {
         if (Track* t = this->track(trackId)) {
@@ -661,12 +692,6 @@ void AudioContext::clearCache(const TrackId trackId) const
     }
 }
 
-void AudioContext::clearSources()
-{
-    ONLY_AUDIO_ENGINE_THREAD;
-    audioFactory()->clearSynthSources();
-}
-
 AudioResourceMetaList AudioContext::availableOutputResources() const
 {
     ONLY_AUDIO_ENGINE_THREAD;
@@ -702,12 +727,6 @@ void AudioContext::clearMasterOutputParams()
     ONLY_AUDIO_ENGINE_THREAD;
     setControlParams(MASTER_TRACK_ID, ControlParams());
     setFxChainParams(MASTER_TRACK_ID, AudioFxChain());
-}
-
-void AudioContext::clearAllFx()
-{
-    ONLY_AUDIO_ENGINE_THREAD;
-    audioFactory()->clearAllFx();
 }
 
 // Play

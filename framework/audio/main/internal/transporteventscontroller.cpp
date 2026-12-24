@@ -32,8 +32,7 @@ void TransportEventsController::init()
 {
     ONLY_AUDIO_MAIN_THREAD;
 
-    //! TODO These events are contextual, we need to add context passing here
-    channel()->onNotification(rpc::GLOBAL_CTX_ID, MsgCode::TransportEventReceived, [this](const Msg& msg) {
+    channel()->onNotification(rpc::ctxId(iocContext()), MsgCode::TransportEventReceived, [this](const Msg& msg) {
         ONLY_AUDIO_MAIN_THREAD;
 
         TransportEvent event;
@@ -48,8 +47,7 @@ void TransportEventsController::init()
 void TransportEventsController::deinit()
 {
     ONLY_AUDIO_MAIN_THREAD;
-    //! TODO These events are contextual, we need to add context passing here
-    channel()->onNotification(rpc::GLOBAL_CTX_ID, MsgCode::TransportEventReceived, nullptr);
+    channel()->onNotification(rpc::ctxId(iocContext()), MsgCode::TransportEventReceived, nullptr);
 }
 
 void TransportEventsController::onEventReceived(const TransportEvent& event)

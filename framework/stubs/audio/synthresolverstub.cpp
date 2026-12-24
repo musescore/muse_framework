@@ -32,13 +32,13 @@ void SynthResolverStub::init(const AudioInputParams& defaultInputParams, const O
     m_defaultOutputSpec = defaultOutputSpec;
 }
 
-ISynthesizerPtr SynthResolverStub::resolveSynth(const TrackId, const AudioInputParams& params, const audio::OutputSpec&,
+ISynthesizerPtr SynthResolverStub::resolveSynth(const AudioCtxId, const TrackId, const AudioInputParams& params, const audio::OutputSpec&,
                                                 const PlaybackSetupData&) const
 {
     return std::make_shared<SynthesizerStub>(params);
 }
 
-ISynthesizerPtr SynthResolverStub::resolveDefaultSynth(const TrackId) const
+ISynthesizerPtr SynthResolverStub::resolveDefaultSynth(const AudioCtxId, const TrackId) const
 {
     return std::make_shared<SynthesizerStub>(m_defaultInputParams);
 }
@@ -59,9 +59,5 @@ SoundPresetList SynthResolverStub::resolveAvailableSoundPresets(const AudioResou
 }
 
 void SynthResolverStub::registerResolver(const AudioSourceType, IResolverPtr)
-{
-}
-
-void SynthResolverStub::clearSources()
 {
 }

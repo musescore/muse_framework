@@ -114,8 +114,6 @@ else()
         internal/dsp/smoothlinearvalue.h
 
         # FX
-        internal/fx/abstractfxresolver.cpp
-        internal/fx/abstractfxresolver.h
         internal/fx/fxresolver.cpp
         internal/fx/fxresolver.h
         internal/fx/musefxresolver.cpp

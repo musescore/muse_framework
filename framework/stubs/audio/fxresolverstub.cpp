@@ -24,14 +24,9 @@
 using namespace muse::audio;
 using namespace muse::audio::fx;
 
-std::vector<IFxProcessorPtr> FxResolverStub::resolveMasterFxList(const AudioFxChain&, const OutputSpec&)
+IFxProcessorPtr FxResolverStub::makeFx(const AudioCtxId, const TrackId, const AudioFxParams&, const OutputSpec&) const
 {
-    return {};
-}
-
-std::vector<IFxProcessorPtr> FxResolverStub::resolveFxList(const TrackId, const AudioFxChain&, const OutputSpec&)
-{
-    return {};
+    return nullptr;
 }
 
 AudioResourceMetaList FxResolverStub::resolveAvailableResources() const
@@ -40,9 +35,5 @@ AudioResourceMetaList FxResolverStub::resolveAvailableResources() const
 }
 
 void FxResolverStub::registerResolver(const AudioFxType, IResolverPtr)
-{
-}
-
-void FxResolverStub::clearAllFx()
 {
 }

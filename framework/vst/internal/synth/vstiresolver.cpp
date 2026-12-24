@@ -26,10 +26,10 @@ using namespace muse::vst;
 using namespace muse::audio;
 using namespace muse::audio::synth;
 
-ISynthesizerPtr VstiResolver::resolveSynth(const audio::TrackId trackId, const audio::AudioInputParams& params,
-                                           const audio::OutputSpec& outputSpec) const
+ISynthesizerPtr VstiResolver::resolveSynth(const audio::AudioCtxId ctxId, const audio::TrackId trackId,
+                                           const audio::AudioInputParams& params, const audio::OutputSpec& outputSpec) const
 {
-    return createSynth(trackId, params, outputSpec);
+    return createSynth(ctxId, trackId, params, outputSpec);
 }
 
 bool VstiResolver::hasCompatibleResources(const muse::audio::PlaybackSetupData& /*setup*/) const
@@ -37,18 +37,16 @@ bool VstiResolver::hasCompatibleResources(const muse::audio::PlaybackSetupData& 
     return true;
 }
 
-void VstiResolver::refresh()
-{
-    pluginModulesRepo()->refresh();
-}
-
-VstSynthPtr VstiResolver::createSynth(const TrackId trackId, const AudioInputParams& params, const OutputSpec& outputSpec) const
+VstSynthPtr VstiResolver::createSynth(const AudioCtxId ctxId, const TrackId trackId, const AudioInputParams& params,
+                                      const OutputSpec& outputSpec) const
 {
     if (!pluginModulesRepo()->exists(params.resourceMeta.id)) {
         return nullptr;
     }
 
-    auto synth = std::make_shared<VstSynthesiser>(trackId, params);
+    IVstPluginInstancePtr pluginPtr = instancesRegister()->makeAndRegisterInstrPlugin(ctxId, params.resourceMeta.id, trackId);
+
+    auto synth = std::make_shared<VstSynthesiser>(ctxId, pluginPtr, params);
     synth->init(outputSpec);
 
     return synth;
@@ -62,9 +60,4 @@ AudioResourceMetaList VstiResolver::resolveResources() const
 SoundPresetList VstiResolver::resolveSoundPresets(const muse::audio::AudioResourceMeta&) const
 {
     return SoundPresetList();
-}
-
-void VstiResolver::clearSources()
-{
-    instancesRegister()->unregisterAllInstrPlugin();
 }

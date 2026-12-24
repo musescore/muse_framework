@@ -647,24 +647,10 @@ void Playback::clearCache(const TrackId trackId) const
     channel()->send(msg);
 }
 
-void Playback::clearSources()
-{
-    ONLY_AUDIO_MAIN_THREAD;
-    Msg msg = rpc::make_request(ctxId(), MsgCode::ClearSources);
-    channel()->send(msg);
-}
-
 void Playback::clearMasterOutputParams()
 {
     ONLY_AUDIO_MAIN_THREAD;
     Msg msg = rpc::make_request(ctxId(), MsgCode::ClearMasterOutputParams);
-    channel()->send(msg);
-}
-
-void Playback::clearAllFx()
-{
-    ONLY_AUDIO_MAIN_THREAD;
-    Msg msg = rpc::make_request(ctxId(), MsgCode::ClearAllFx);
     channel()->send(msg);
 }
 

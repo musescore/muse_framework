@@ -39,6 +39,6 @@ public:
 
     virtual void init() = 0;
 
-    virtual void dispatch(const TransportEvents& events) = 0;
+    virtual void dispatch(const AudioCtxId ctxId, const TransportEvents& events) = 0;
 };
 }

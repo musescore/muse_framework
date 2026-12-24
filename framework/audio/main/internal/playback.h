@@ -103,9 +103,7 @@ public:
 
     // Clear cache
     void clearCache(const TrackId trackId) const override;
-    void clearSources() override;
     void clearMasterOutputParams() override;
-    void clearAllFx() override;
 
     // Play
     IPlayerPtr player() const override;

@@ -45,69 +45,37 @@ AudioResourceMetaList AudioFactory::availableOutputResources() const
     return fxResolver()->resolveAvailableResources();
 }
 
-RetVal<synth::ISynthesizerPtr> AudioFactory::makeSynth(const TrackId trackId, const AudioInputParams& params,
+RetVal<synth::ISynthesizerPtr> AudioFactory::makeSynth(const AudioCtxId ctxId, const TrackId trackId, const AudioInputParams& params,
                                                        const PlaybackSetupData& setupData) const
 {
-    auto synth = synthResolver()->resolveSynth(trackId, params, audioEngine()->outputSpec(), setupData);
+    auto synth = synthResolver()->resolveSynth(ctxId, trackId, params, audioEngine()->outputSpec(), setupData);
     if (!synth) {
         return RetVal<synth::ISynthesizerPtr>::make_ret(Err::InvalidSynth);
     }
     return RetVal<synth::ISynthesizerPtr>::make_ok(synth);
 }
 
-RetVal<synth::ISynthesizerPtr> AudioFactory::makeDefaultSynth(const TrackId trackId) const
+RetVal<synth::ISynthesizerPtr> AudioFactory::makeDefaultSynth(const AudioCtxId ctxId, const TrackId trackId) const
 {
-    auto synth = synthResolver()->resolveDefaultSynth(trackId);
+    auto synth = synthResolver()->resolveDefaultSynth(ctxId, trackId);
     if (!synth) {
         return RetVal<synth::ISynthesizerPtr>::make_ret(Err::InvalidSynth);
     }
     return RetVal<synth::ISynthesizerPtr>::make_ok(synth);
 }
 
-void AudioFactory::clearSynthSources()
-{
-    synthResolver()->clearSources();
-}
-
-RetVal<AudioSourceNodePtr> AudioFactory::makeEventSource(const TrackId trackId, const mpe::PlaybackData& playbackData,
+RetVal<AudioSourceNodePtr> AudioFactory::makeEventSource(const AudioCtxId ctxId, const TrackId trackId,
+                                                         const mpe::PlaybackData& playbackData,
                                                          const AudioInputParams& params,
                                                          const std::function<void()> onOffStreamReceived) const
 {
-    EventAudioNodePtr source = std::make_shared<EventAudioNode>(trackId, playbackData, onOffStreamReceived);
+    EventAudioNodePtr source = std::make_shared<EventAudioNode>(ctxId, trackId, playbackData, onOffStreamReceived);
     source->setOutputSpec(audioEngine()->outputSpec());
     source->applyInputParams(params);
     return RetVal<AudioSourceNodePtr>::make_ok(source);
 }
 
-FxChainPtr AudioFactory::makeMasterFxChain(const AudioFxChain& fxChain) const
+IFxProcessorPtr AudioFactory::makeFx(const AudioCtxId ctxId, const TrackId trackId, const AudioFxParams& fxParams) const
 {
-    std::vector<IFxProcessorPtr> fxlist = fxResolver()->resolveMasterFxList(fxChain, audioEngine()->outputSpec());
-
-    FxChainPtr chain = std::make_shared<FxChain>();
-    chain->setName("FxChain [master]");
-    chain->setFxList(fxlist);
-    chain->setFxChainSpec(fxChain);
-
-    return chain;
-}
-
-FxChainPtr AudioFactory::makeTrackFxChain(const TrackId trackId, const AudioFxChain& fxChain) const
-{
-    std::vector<IFxProcessorPtr> fxlist = fxResolver()->resolveFxList(trackId, fxChain, audioEngine()->outputSpec());
-
-    FxChainPtr chain = std::make_shared<FxChain>();
-    if (trackId == MASTER_TRACK_ID) {
-        chain->setName("FxChain [master]");
-    } else {
-        chain->setName("FxChain [track " + std::to_string(trackId) + "]");
-    }
-    chain->setFxList(fxlist);
-    chain->setFxChainSpec(fxChain);
-
-    return chain;
-}
-
-void AudioFactory::clearAllFx()
-{
-    fxResolver()->clearAllFx();
+    return fxResolver()->makeFx(ctxId, trackId, fxParams, audioEngine()->outputSpec());
 }

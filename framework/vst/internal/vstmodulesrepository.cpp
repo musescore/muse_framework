@@ -119,10 +119,6 @@ muse::audio::AudioResourceMetaList VstModulesRepository::fxModulesMeta() const
     return modulesMetaList(PluginType::Fx);
 }
 
-void VstModulesRepository::refresh()
-{
-}
-
 muse::audio::AudioResourceMetaList VstModulesRepository::modulesMetaList(PluginType type) const
 {
     auto infoAccepted = [type](const audioplugins::AudioPluginInfo& info) {

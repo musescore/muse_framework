@@ -85,8 +85,6 @@ void EngineController::init(const OutputSpec& outputSpec, const AudioEngineConfi
 {
     //! AUDIO THREAD
 
-    //! NOTE These services are global, but EngineController is contextual...
-    //! There are currently design issues, we need to figure out how to fix them.
     configuration()->setConfig(conf);
     synthResolver()->init(configuration()->defaultAudioInputParams(), outputSpec);
     // ------------------------------------------------------------

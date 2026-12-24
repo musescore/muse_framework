@@ -33,6 +33,8 @@ void FxChain::setFxList(const std::vector<IFxProcessorPtr>& fxList)
 {
     clear();
 
+    m_fxList = fxList;
+
     for (auto it = fxList.rbegin(); it != fxList.rend(); ++it) {
         FxNodePtr node = std::make_shared<FxNode>(*it);
         doAdd(node);
@@ -50,6 +52,11 @@ void FxChain::setFxList(const std::vector<IFxProcessorPtr>& fxList)
     if (!name().empty() && !m_nodes.empty()) {
         LOGD() << name() << ": " << m_nodes.front()->dump();
     }
+}
+
+const std::vector<IFxProcessorPtr>& FxChain::fxList() const
+{
+    return m_fxList;
 }
 
 void FxChain::setFxChainSpec(const AudioFxChain& fxChainSpec)

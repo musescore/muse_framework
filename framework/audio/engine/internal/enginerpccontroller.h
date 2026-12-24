@@ -69,8 +69,7 @@ private:
     std::map<std::string /*sfname*/, std::vector<PendingTrack> > m_pendingTracks;
     bool m_soundFontsChangedSubscribed = false;
 
-    async::Channel<int64_t, int64_t, SaveSoundTrackStage> m_saveSoundTrackProgressStream;
-    rpc::StreamId m_saveSoundTrackProgressStreamId = 0;
+    std::map<rpc::CtxId, rpc::StreamId> m_saveSoundTrackProgressStreamIds;
 
     //! NOTE The streams of the track are removed on the track removal, on the context deinit all streams of the context are removed by the channel
     void addTrackStream(rpc::CtxId ctxId, TrackId trackId, rpc::StreamId streamId);
