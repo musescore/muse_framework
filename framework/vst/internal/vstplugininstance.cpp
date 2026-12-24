@@ -56,12 +56,6 @@ VstPluginInstance::VstPluginInstance(const muse::audio::AudioResourceId& resourc
     ONLY_AUDIO_THREAD(threadSecurer);
 
     m_id = ++s_lastId;
-
-    m_componentHandlerPtr->pluginParamsChanged().onNotify(this, [this]() {
-        Async::call(this, [this]() {
-            rescanParams();
-        }, threadSecurer()->mainThreadId());
-    });
 }
 
 VstPluginInstance::~VstPluginInstance()
@@ -121,7 +115,30 @@ VstPluginInstanceId VstPluginInstance::id() const
  */
 void VstPluginInstance::load()
 {
-    Async::call(this, [this]() {
+    std::weak_ptr<VstPluginInstance> weak = weak_from_this();
+
+    m_componentHandlerPtr->pluginParamsChanged().onNotify(this, [this, weak]() {
+        std::shared_ptr<VstPluginInstance> self = weak.lock();
+        if (!self) {
+            return;
+        }
+
+        Async::call(this, [this, weak]() {
+            std::shared_ptr<VstPluginInstance> self = weak.lock();
+            if (!self) {
+                return;
+            }
+
+            rescanParams();
+        }, threadSecurer()->mainThreadId());
+    });
+
+    Async::call(this, [this, weak]() {
+        std::shared_ptr<VstPluginInstance> self = weak.lock();
+        if (!self) {
+            return;
+        }
+
         ONLY_MAIN_THREAD(threadSecurer);
 
         m_module = modulesRepo()->pluginModule(m_resourceId);
@@ -359,7 +376,12 @@ void VstPluginInstance::updatePluginConfig(const audio::AudioUnitConfig& config)
 {
     ONLY_AUDIO_THREAD(threadSecurer);
 
-    Async::call(this, [this, config]() {
+    Async::call(this, [this, weak = weak_from_this(), config]() {
+        std::shared_ptr<VstPluginInstance> self = weak.lock();
+        if (!self) {
+            return;
+        }
+
         setPluginConfig(config);
     }, threadSecurer()->mainThreadId());
 }
