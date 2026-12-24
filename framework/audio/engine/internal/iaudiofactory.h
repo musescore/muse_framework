@@ -57,7 +57,6 @@ public:
                                                        const AudioInputParams& params,
                                                        const std::function<void()> onOffStreamReceived = nullptr) const = 0;
     // Make FX
-    virtual FxChainPtr makeMasterFxChain(const AudioFxChain& fxChain) const = 0;
     virtual FxChainPtr makeTrackFxChain(const TrackId trackId, const AudioFxChain& fxChain) const = 0;
 
     //! NOTE For internal purposes,

@@ -53,7 +53,6 @@ public:
                                                const std::function<void()> onOffStreamReceived = nullptr) const override;
 
     // Make FX
-    FxChainPtr makeMasterFxChain(const AudioFxChain& fxChain) const override;
     FxChainPtr makeTrackFxChain(const TrackId trackId, const AudioFxChain& fxChain) const override;
     void clearAllFx() override;
 };

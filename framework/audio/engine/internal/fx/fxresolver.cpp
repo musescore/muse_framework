@@ -30,36 +30,6 @@ using namespace muse::async;
 using namespace muse::audio;
 using namespace muse::audio::fx;
 
-std::vector<IFxProcessorPtr> FxResolver::resolveMasterFxList(const AudioFxChain& fxChain, const OutputSpec& outputSpec)
-{
-    ONLY_AUDIO_ENGINE_THREAD;
-
-    TRACEFUNC;
-
-    std::lock_guard lock(m_mutex);
-
-    std::vector<IFxProcessorPtr> result;
-
-    for (const auto& resolver : m_resolvers) {
-        AudioFxChain fxChainByType;
-
-        for (const auto& fx : fxChain) {
-            if (resolver.first == fx.second.type() || fx.second.type() == AudioFxType::Undefined) {
-                fxChainByType.insert(fx);
-            }
-        }
-
-        if (fxChainByType.empty()) {
-            continue;
-        }
-
-        std::vector<IFxProcessorPtr> fxList = resolver.second->resolveMasterFxList(std::move(fxChainByType), outputSpec);
-        result.insert(result.end(), fxList.begin(), fxList.end());
-    }
-
-    return result;
-}
-
 std::vector<IFxProcessorPtr> FxResolver::resolveFxList(const TrackId trackId, const AudioFxChain& fxChain, const OutputSpec& outputSpec)
 {
     ONLY_AUDIO_ENGINE_THREAD;
