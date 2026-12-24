@@ -71,7 +71,7 @@ Ret FileSystem::clear(const io::path_t& path)
 {
     const QString qPath = path.toQString();
     if (!QFileInfo::exists(qPath)) {
-        return true;
+        return make_ok();
     }
 
     using ItFlag = QDirListing::IteratorFlag;
@@ -146,7 +146,7 @@ Ret FileSystem::move(const io::path_t& src, const io::path_t& dst, bool replace)
         }
     }
 
-    return make_ret(Ret::Code::Ok);
+    return make_ok();
 }
 
 RetVal<ByteArray> FileSystem::readFile(const io::path_t& filePath) const

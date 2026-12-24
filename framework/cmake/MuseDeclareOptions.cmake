@@ -87,7 +87,7 @@ option(MUSE_MODULE_EXTENSIONS_LEGACY_MIGRATION "Migrate extensions config from t
 
 declare_muse_module_opt(GLOBAL ON)
 option(MUSE_MODULE_GLOBAL_LOGGER_DEBUGLEVEL "Enable logging debug level" ON)
-option(MUSE_MODULE_GLOBAL_MULTI_IOC "Enable multi ioc (multi windows)" OFF)
+option(MUSE_MODULE_GLOBAL_RETCODE_AS_INT "Use RetCode as int (for backward compatibility)" ON)
 
 declare_muse_module_opt(INTERACTIVE ON)
 option(MUSE_MODULE_INTERACTIVE_SYNC_SUPPORTED "Sync interactive supported" ON)

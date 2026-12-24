@@ -43,7 +43,8 @@ inline JSRet retToJs(const Ret& r)
 
 inline Ret retFromJs(const JSRet& r)
 {
-    return Ret(r.value("errcode", 0).toInt(), r.value("text").toString().toStdString());
+    return Ret(RetCode::fromQVariant(r.value("errcode", 0)),
+               TranslatableString::untranslatable(r.value("text").toString()));
 }
 
 inline QVariant toQVariant(const QString& v)
