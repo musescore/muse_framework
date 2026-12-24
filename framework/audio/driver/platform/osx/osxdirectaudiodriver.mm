@@ -258,7 +258,7 @@ std::optional<std::array<uint32_t, 2> > getPreferredStereoHardwareChannels(OSXAu
 {
     AudioObjectPropertyAddress addr{
         kAudioDevicePropertyPreferredChannelsForStereo,
-        kAudioDevicePropertyScopeOutput, kAudioObjectPropertyElementMaster };
+        kAudioDevicePropertyScopeOutput, kAudioObjectPropertyElementMain };
     UInt32 stereo[2] = {};
     UInt32 size = sizeof(stereo);
 
@@ -308,7 +308,7 @@ std::vector<ChannelBufferDetails> getChannelBufferDetails(const OSXAudioDeviceID
     UInt32 size{};
     AudioObjectPropertyAddress address = { kAudioDevicePropertyStreamConfiguration,
                                            kAudioDevicePropertyScopeOutput,
-                                           kAudioObjectPropertyElementMaster };
+                                           kAudioObjectPropertyElementMain };
     if (auto status = AudioObjectGetPropertyDataSize(deviceId, &address, 0, nullptr, &size); status != noErr) {
         onError("Failed to get device " + std::to_string(deviceId) + " stream configuration" + ", err: " + std::to_string(status), status);
         return result;
@@ -363,7 +363,7 @@ static bool validateOutputStreamFormats(OSXAudioDeviceID deviceId,
     AudioObjectPropertyAddress streamsAddress {
         kAudioDevicePropertyStreams,
         kAudioDevicePropertyScopeOutput,
-        kAudioObjectPropertyElementMaster
+        kAudioObjectPropertyElementMain
     };
 
     UInt32 streamsSize = 0;
@@ -397,7 +397,7 @@ static bool validateOutputStreamFormats(OSXAudioDeviceID deviceId,
         AudioObjectPropertyAddress formatAddress {
             kAudioStreamPropertyVirtualFormat,
             kAudioObjectPropertyScopeGlobal,
-            kAudioObjectPropertyElementMaster
+            kAudioObjectPropertyElementMain
         };
 
         status = AudioObjectGetPropertyData(streamIds[detail.streamNumber], &formatAddress, 0, nullptr, &formatSize, &format);
@@ -476,7 +476,7 @@ static std::optional<Float64> closestAvailableSampleRate(OSXAudioDeviceID device
     AudioObjectPropertyAddress address {
         kAudioDevicePropertyAvailableNominalSampleRates,
         kAudioObjectPropertyScopeGlobal,
-        kAudioObjectPropertyElementMaster
+        kAudioObjectPropertyElementMain
     };
 
     UInt32 size = 0;
@@ -520,7 +520,7 @@ static std::optional<OutputSpec> prepareDeviceWithOutputSpec(OSXAudioDeviceID de
 {
     AudioObjectPropertyAddress requestedSampleRate{
         kAudioDevicePropertyNominalSampleRate, kAudioObjectPropertyScopeGlobal,
-        kAudioObjectPropertyElementMaster };
+        kAudioObjectPropertyElementMain };
 
     Float64 currentSampleRate = 0.0;
     UInt32 sampleRateSize = sizeof(currentSampleRate);
@@ -558,7 +558,7 @@ static std::optional<OutputSpec> prepareDeviceWithOutputSpec(OSXAudioDeviceID de
     AudioObjectPropertyAddress bufferSizeRangeAddress = {
         .mSelector = kAudioDevicePropertyBufferFrameSizeRange,
         .mScope = kAudioObjectPropertyScopeGlobal,
-        .mElement = kAudioObjectPropertyElementMaster
+        .mElement = kAudioObjectPropertyElementMain
     };
 
     result = AudioObjectGetPropertyData(deviceId, &bufferSizeRangeAddress, 0, 0, &bufferSizeRangeSize, &bufferSizeRange);
@@ -574,7 +574,7 @@ static std::optional<OutputSpec> prepareDeviceWithOutputSpec(OSXAudioDeviceID de
     AudioObjectPropertyAddress preferredBufferSizeAddress = {
         .mSelector = kAudioDevicePropertyBufferFrameSize,
         .mScope = kAudioObjectPropertyScopeGlobal,
-        .mElement = kAudioObjectPropertyElementMaster
+        .mElement = kAudioObjectPropertyElementMain
     };
 
     result = AudioObjectSetPropertyData(deviceId, &preferredBufferSizeAddress, 0, 0, sizeof(bufferSizeOut), (void*)&bufferSizeOut);
@@ -602,7 +602,7 @@ AudioWorkGroup createAudioWorkgroup(OSXAudioDeviceID deviceId)
     AudioObjectPropertyAddress pa;
     pa.mSelector = kAudioDevicePropertyIOThreadOSWorkgroup;
     pa.mScope = kAudioObjectPropertyScopeWildcard;
-    pa.mElement = kAudioObjectPropertyElementMaster;
+    pa.mElement = kAudioObjectPropertyElementMain;
     os_workgroup_t workgroup;
     uint32_t workgroupSize = sizeof(workgroup);
     if (AudioObjectGetPropertyData(deviceId, &pa, 0, nullptr, &workgroupSize,
@@ -763,13 +763,13 @@ void OSXDirectAudioDriver::updateDeviceMap()
     AudioObjectPropertyAddress devicesPropertyAddress = {
         .mSelector = kAudioHardwarePropertyDevices,
         .mScope = kAudioObjectPropertyScopeGlobal,
-        .mElement = kAudioObjectPropertyElementMaster,
+        .mElement = kAudioObjectPropertyElementMain,
     };
 
     AudioObjectPropertyAddress namePropertyAddress = {
         .mSelector = kAudioDevicePropertyDeviceNameCFString,
         .mScope = kAudioObjectPropertyScopeGlobal,
-        .mElement = kAudioObjectPropertyElementMaster,
+        .mElement = kAudioObjectPropertyElementMain,
     };
 
     auto getStreamsCount
@@ -843,7 +843,7 @@ std::vector<samples_t> OSXDirectAudioDriver::availableOutputDeviceBufferSizes() 
     AudioObjectPropertyAddress bufferFrameSizePropertyAddress = {
         .mSelector = kAudioDevicePropertyBufferFrameSizeRange,
         .mScope = kAudioObjectPropertyScopeGlobal,
-        .mElement = kAudioObjectPropertyElementMaster
+        .mElement = kAudioObjectPropertyElementMain
     };
 
     AudioValueRange range = { 0, 0 };
@@ -887,7 +887,7 @@ static std::optional<OSXAudioDeviceID> getDefaultDeviceId(const std::function<vo
     AudioObjectPropertyAddress deviceNamePropertyAddress = {
         .mSelector = kAudioHardwarePropertyDefaultOutputDevice,
         .mScope = kAudioDevicePropertyScopeOutput,
-        .mElement = kAudioObjectPropertyElementMaster
+        .mElement = kAudioObjectPropertyElementMain
     };
 
     OSStatus result = AudioObjectGetPropertyData(kAudioObjectSystemObject, &deviceNamePropertyAddress, 0, 0, &deviceIdSize, &osxDeviceId);
@@ -952,7 +952,7 @@ void OSXDirectAudioDriver::initDeviceMapListener()
     AudioObjectPropertyAddress propertyAddress;
     propertyAddress.mSelector = kAudioHardwarePropertyDevices;
     propertyAddress.mScope = kAudioObjectPropertyScopeGlobal;
-    propertyAddress.mElement = kAudioObjectPropertyElementMaster;
+    propertyAddress.mElement = kAudioObjectPropertyElementMain;
 
     auto result = AudioObjectAddPropertyListener(kAudioObjectSystemObject, &propertyAddress, &onDeviceListChanged, this);
     if (result != noErr) {
@@ -972,7 +972,7 @@ void OSXDirectAudioDriver::removeDeviceMapListener()
     AudioObjectPropertyAddress propertyAddress;
     propertyAddress.mSelector = kAudioHardwarePropertyDevices;
     propertyAddress.mScope = kAudioObjectPropertyScopeGlobal;
-    propertyAddress.mElement = kAudioObjectPropertyElementMaster;
+    propertyAddress.mElement = kAudioObjectPropertyElementMain;
 
     auto result = AudioObjectRemovePropertyListener(kAudioObjectSystemObject, &propertyAddress, &onDeviceListChanged, this);
     if (result != noErr) {

@@ -25,3 +25,12 @@ qt_add_qml_module(muse_mpe_qml
 )
 
 fixup_qml_module_dependencies(muse_mpe_qml)
+
+if (CC_IS_GCC)
+    # False positives of GCC 14 inside std::string.
+    # Check whether they are still needed when the compiler is updated
+    set_source_files_properties(
+        articulationsprofileeditormodel.cpp
+        PROPERTIES COMPILE_OPTIONS "-Wno-array-bounds;-Wno-stringop-overflow"
+    )
+endif()

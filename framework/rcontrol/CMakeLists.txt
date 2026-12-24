@@ -45,6 +45,8 @@ set_target_properties(musescore-mcpbridge PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )
 
+target_warnings_as_errors(musescore-mcpbridge)
+
 #if (MUSE_MODULE_RCONTROL_TESTS)
 #    add_subdirectory(tests)
 #endif()

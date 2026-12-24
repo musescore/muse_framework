@@ -57,6 +57,11 @@ find_package(Qt6 REQUIRED COMPONENTS GuiPrivate QuickPrivate)
 
 kddockwidgets_add_to_build()
 
+# Third-party code: its warnings only hide the ones from our own code
+if (NOT MSVC)
+    target_compile_options(kddockwidgets PRIVATE -w)
+endif()
+
 target_link_libraries(muse_dockwindow PRIVATE kddockwidgets)
 
 get_property(kddockwidgets_src_dir GLOBAL PROPERTY kddockwidgets_SOURCE_DIR)

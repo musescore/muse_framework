@@ -130,47 +130,37 @@ public:
 
     //! =================================
     //! NOTE Please don't use this
+    //! The methods are marked as deprecated in IInteractive
     //! =================================
 #ifdef MUSE_MODULE_INTERACTIVE_SYNC_SUPPORTED
-    [[deprecated("Use question() instead")]]
     Result questionSync(const std::string& contentTitle, const Text& text, const ButtonDatas& buttons, int defBtn = int(Button::NoButton),
                         const Options& options = {}, const std::string& dialogTitle = "") override;
 
-    [[deprecated("Use info() instead")]]
     Result infoSync(const std::string& contentTitle, const Text& text, const ButtonDatas& buttons, int defBtn = int(Button::NoButton),
                     const Options& options = {}, const std::string& dialogTitle = "") override;
 
-    [[deprecated("Use warning() instead")]]
     Result warningSync(const std::string& contentTitle, const Text& text, const ButtonDatas& buttons, int defBtn = int(Button::NoButton),
                        const Options& options = {}, const std::string& dialogTitle = "") override;
 
-    [[deprecated("Use error() instead")]]
     Result errorSync(const std::string& contentTitle, const Text& text, const ButtonDatas& buttons, int defBtn = int(Button::NoButton),
                      const Options& options = { WithIcon }, const std::string& dialogTitle = "") override;
 
-    [[deprecated("Use selectOpeningFile() instead")]]
     io::path_t selectOpeningFileSync(const std::string& title, const io::path_t& dir, const std::vector<std::string>& filter,
                                      const int options) override;
 
-    [[deprecated("Use selectOpeningFiles() instead")]]
     io::paths_t selectOpeningFilesSync(const std::string& title, const io::path_t& dir, const std::vector<std::string>& filter,
                                        const int options) override;
 
-    [[deprecated("Use selectSavingFile() instead")]]
     io::path_t selectSavingFileSync(const std::string& title, const io::path_t& path, const std::vector<std::string>& filter,
                                     bool confirmOverwrite = true) override;
 
-    [[deprecated("Use selectDirectory() instead")]]
     io::path_t selectDirectorySync(const std::string& title, const io::path_t& dir) override;
 
-    [[deprecated("Use selectMultipleDirectories() instead")]]
     io::paths_t selectMultipleDirectoriesSync(const std::string& title, const io::path_t& dir,
                                               const io::paths_t& selectedDirectories) override;
 
-    [[deprecated("Use open() instead")]]
     RetVal<Val> openSync(const UriQuery& uri) override;
 
-    [[deprecated("Use closeAllDialogs() instead")]]
     Ret closeAllDialogsSync() override;
 #endif
 

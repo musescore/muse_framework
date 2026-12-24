@@ -26,11 +26,17 @@
 
 #if (defined (_MSCVER) || defined (_MSC_VER))
 #pragma warning(push)
+#pragma warning(disable: 4244) // conversion, possible loss of data
 #pragma warning(disable: 4456) // declaration hides previous local declaration
+#elif defined (__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wtautological-compare"
 #endif
 #include "thirdparty/stb/stb_vorbis.c"
 #if (defined (_MSCVER) || defined (_MSC_VER))
 #pragma warning(pop)
+#elif defined (__clang__)
+#pragma clang diagnostic pop
 #endif
 
 using namespace muse::audio::codec;

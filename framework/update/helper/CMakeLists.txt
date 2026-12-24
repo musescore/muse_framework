@@ -61,6 +61,8 @@ set_target_properties(${UPDATE_HELPER_TARGET} PROPERTIES
     CXX_STANDARD_REQUIRED ON
 )
 
+target_warnings_as_errors(${UPDATE_HELPER_TARGET})
+
 if (OS_IS_LIN)
     # The helper is copied out of the AppImage and runs after it has been
     # unmounted, so it cannot rely on the libraries bundled inside it. Those are

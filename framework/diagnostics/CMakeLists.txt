@@ -75,6 +75,9 @@ if (MUSE_MODULE_DIAGNOSTICS_CRASHPAD_CLIENT)
     crashpad_client_add_to_build()
     target_link_libraries(muse_diagnostics PRIVATE gcrashpad)
 
+    # Third-party headers: no warnings from them
+    set_target_properties(gcrashpad PROPERTIES SYSTEM ON)
+
     # Install crashpad handler
     if (NOT MUSE_MODULE_DIAGNOSTICS_CRASHPAD_HANDLER_PATH)
         message(FATAL_ERROR "Crashpad client is enabled, but MUSE_MODULE_DIAGNOSTICS_CRASHPAD_HANDLER_PATH is not set")
