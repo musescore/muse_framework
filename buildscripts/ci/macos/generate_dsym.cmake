@@ -9,11 +9,18 @@
 # The dSYM keeps matching the shipped binary afterwards, because LC_UUID
 # survives strip, install_name_tool and codesign.
 #
+# A dSYM can have debug information even when the app's own code was
+# compiled without it, because prebuilt dependencies may bring their own.
+# REQUIRED_SOURCE catches that: the dSYM must then have debug information
+# for that source file, given as a path relative to the source root,
+# e.g. 'src/app/main.cpp'.
+#
 # Usage:
-#   cmake -DBIN=<binary> [-DDSYM=<output.dSYM>] -P generate_dsym.cmake
+#   cmake -DBIN=<binary> [-DDSYM=<output.dSYM>] [-DREQUIRED_SOURCE=<path>] -P generate_dsym.cmake
 
 set(BIN "" CACHE STRING "Path to the binary")
 set(DSYM "" CACHE STRING "Path to the dSYM bundle to write, default '<binary>.dSYM'")
+set(REQUIRED_SOURCE "" CACHE STRING "Source file that the dSYM must have debug information for, relative to the source root")
 
 # Check
 if(NOT BIN)
@@ -28,6 +35,7 @@ endif()
 
 message(STATUS "BIN: ${BIN}")
 message(STATUS "DSYM: ${DSYM}")
+message(STATUS "REQUIRED_SOURCE: ${REQUIRED_SOURCE}")
 
 find_program(DSYMUTIL dsymutil REQUIRED)
 find_program(DWARFDUMP dwarfdump REQUIRED)
@@ -51,6 +59,25 @@ endif()
 if("${output}${error}" MATCHES "no debug symbols in executable")
     message(FATAL_ERROR "error: no debug map in ${BIN}\n"
                         "       the build has no debug info, or the binary is already stripped")
+endif()
+
+if(REQUIRED_SOURCE)
+    execute_process(
+        COMMAND ${DWARFDUMP} --show-sources ${DSYM}
+        OUTPUT_VARIABLE sources
+        RESULT_VARIABLE result
+    )
+
+    if(NOT result EQUAL 0)
+        message(FATAL_ERROR "Failed to list the sources in ${DSYM}, code: ${result}")
+    endif()
+
+    # One absolute path per line
+    string(FIND "${sources}\n" "/${REQUIRED_SOURCE}\n" pos)
+    if(pos EQUAL -1)
+        message(FATAL_ERROR "error: no debug information for ${REQUIRED_SOURCE} in ${DSYM}\n"
+                            "       the code was built without debug info, or REQUIRED_SOURCE is wrong")
+    endif()
 endif()
 
 execute_process(COMMAND du -sh ${BIN} ${DSYM})
