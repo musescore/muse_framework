@@ -77,6 +77,11 @@ jobs:
           ENABLE_CODE_COVERAGE='false'
         fi
 
+        # gcov counters and the sanitizers slow each other down, so coverage runs go without
+        if [[ "$ENABLE_CODE_COVERAGE" == 'false' ]]; then
+          export MUSE_COMPILE_ASAN=ON MUSE_COMPILE_UBSAN=ON
+        fi
+
         bash ./buildscripts/ci/linux/build_utest.sh -n ${{ env.BUILD_NUMBER }} --enable_code_coverage ${ENABLE_CODE_COVERAGE}
 
     - name: Show ccache stats
@@ -87,6 +92,7 @@ jobs:
         bash ./buildscripts/ci/linux/runutests.sh
       env:
         ASAN_OPTIONS: "detect_leaks=0"
+        UBSAN_OPTIONS: "print_stacktrace=1"
 
     - name: Code coverage
       if: ( github.event_name == 'schedule' || inputs.code_coverage ) && github.repository == 'musescore/muse_framework'
