@@ -24,7 +24,6 @@
 #define MUSE_AUDIO_FXRESOLVER_H
 
 #include <map>
-#include <mutex>
 
 #include "../../ifxresolver.h"
 
@@ -39,7 +38,6 @@ public:
 
 private:
     std::map<AudioFxType, IResolverPtr> m_resolvers;
-    mutable std::mutex m_mutex;
 };
 }
 
