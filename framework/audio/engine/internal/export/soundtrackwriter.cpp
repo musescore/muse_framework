@@ -25,8 +25,7 @@
 #include <algorithm>
 #include <cstdint>
 
-#include "global/defer.h"
-
+#include "audio/engine/internal/nodes/sanitizernode.h"
 #include "audio/common/audioerrors.h"
 
 #include "mp3encoder.h"
@@ -35,7 +34,8 @@
 #include "wavencoder.h"
 #include "aacencoder.h"
 
-#include "log.h"
+#include "global/defer.h"
+#include "global/log.h"
 
 using namespace muse;
 using namespace muse::audio;
@@ -67,6 +67,10 @@ SoundTrackWriter::SoundTrackWriter(io::IODevice& dstDevice, const SoundTrackForm
         return;
     }
 
+    auto sanitizer = std::make_shared<engine::SanitizerNode>();
+    m_source->connect(sanitizer);
+    m_outputNode = sanitizer;
+
     const OutputSpec& outputSpec = format.outputSpec;
 
     auto durationToSamples = [&](const secs_t& duration) {
@@ -93,6 +97,13 @@ SoundTrackWriter::SoundTrackWriter(io::IODevice& dstDevice, const SoundTrackForm
     }
 }
 
+SoundTrackWriter::~SoundTrackWriter()
+{
+    if (m_source && m_outputNode) {
+        m_source->disconnect(m_outputNode);
+    }
+}
+
 Ret SoundTrackWriter::write()
 {
     TRACEFUNC;
@@ -101,8 +112,8 @@ Ret SoundTrackWriter::write()
         return false;
     }
 
-    m_source->setOutputSpec(m_encoderPtr->format().outputSpec);
-    m_source->setMode(ProcessMode::PlayingOffline);
+    m_outputNode->setOutputSpec(m_encoderPtr->format().outputSpec);
+    m_outputNode->setMode(ProcessMode::PlayingOffline);
 
     DEFER {
         if (!m_isAborted) {
@@ -170,7 +181,7 @@ Ret SoundTrackWriter::writeStreaming()
         //! (real time does this via AudioEngine::fillSilent), so clear it before each block.
         std::fill(m_intermBuffer.begin(), m_intermBuffer.end(), 0.f);
 
-        m_source->process(m_intermBuffer.data(), chunk);
+        m_outputNode->process(m_intermBuffer.data(), chunk);
 
         const size_t encoded = m_encoderPtr->encode(chunk, m_intermBuffer.data());
         if (encoded == 0) {

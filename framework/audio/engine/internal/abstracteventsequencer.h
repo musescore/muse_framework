@@ -24,6 +24,8 @@
 
 #include <map>
 #include <set>
+#include <span>
+#include <vector>
 
 #include "global/async/asyncable.h"
 #include "mpe/events.h"
@@ -39,12 +41,15 @@ public:
     using EventType = std::variant<Types...>;
     using EventSequence = std::vector<EventType>;
     using EventSequenceMap = std::map<msecs_t, EventSequence>;
+    using ForwardEntry = std::pair<msecs_t, EventSequence>;
+    using ForwardResult = std::span<const ForwardEntry>;
 
     typedef typename EventSequenceMap::const_iterator SequenceIterator;
     typedef typename EventSequence::const_iterator EventIterator;
 
     AbstractEventSequencer()
     {
+        m_forwardResult.reserve(16);
         resetAllIterators();
     }
 
@@ -164,36 +169,37 @@ public:
         m_onMainStreamFlushed = flushed;
     }
 
-    EventSequenceMap movePlaybackForward(const msecs_t nextMsecs)
+    // Valid until the next movePlaybackForward() call
+    ForwardResult movePlaybackForward(const msecs_t nextMsecs)
     {
         ONLY_AUDIO_ENGINE_THREAD;
 
-        EventSequenceMap result;
+        m_forwardResultSize = 0;
 
         if (!m_isActive) {
-            result.emplace(m_offstreamPosition, EventSequence());
+            forwardSequence(m_offstreamPosition);
 
             if (m_currentOffSequenceIt == m_offStreamEvents.cend()) {
-                return result;
+                return forwardResult();
             }
 
             m_offstreamPosition += nextMsecs;
-            handleOffStream(result);
+            advanceOffStream();
 
-            return result;
+            return forwardResult();
         }
 
         // Empty sequence means to continue the previous sequence
-        result.emplace(m_playbackPosition, EventSequence());
+        forwardSequence(m_playbackPosition);
         m_playbackPosition += nextMsecs;
 
         if (m_currentMainSequenceIt == m_mainStreamEvents.cend()) {
-            return result;
+            return forwardResult();
         }
 
-        handleMainStream(result);
+        advanceMainStream();
 
-        return result;
+        return forwardResult();
     }
 
 protected:
@@ -217,18 +223,18 @@ protected:
         m_offstreamPosition = 0;
     }
 
-    void handleMainStream(EventSequenceMap& result)
+    void advanceMainStream()
     {
         while (m_currentMainSequenceIt != m_mainStreamEvents.end()
                && m_currentMainSequenceIt->first <= m_playbackPosition) {
-            EventSequence& sequence = result[m_currentMainSequenceIt->first];
+            EventSequence& sequence = forwardSequence(m_currentMainSequenceIt->first);
             sequence.insert(sequence.end(), m_currentMainSequenceIt->second.cbegin(),
                             m_currentMainSequenceIt->second.cend());
             m_currentMainSequenceIt = std::next(m_currentMainSequenceIt);
         }
     }
 
-    void handleOffStream(EventSequenceMap& result)
+    void advanceOffStream()
     {
         if (m_offStreamEvents.empty()) {
             return;
@@ -236,7 +242,7 @@ protected:
 
         while (m_currentOffSequenceIt != m_offStreamEvents.end()
                && m_currentOffSequenceIt->first <= m_offstreamPosition) {
-            EventSequence& sequence = result[m_currentOffSequenceIt->first];
+            EventSequence& sequence = forwardSequence(m_currentOffSequenceIt->first);
             sequence.insert(sequence.end(), std::make_move_iterator(m_currentOffSequenceIt->second.begin()),
                             std::make_move_iterator(m_currentOffSequenceIt->second.end()));
             m_currentOffSequenceIt = m_offStreamEvents.erase(m_currentOffSequenceIt);
@@ -263,7 +269,34 @@ protected:
     OnFlushedCallback m_onMainStreamFlushed;
 
 private:
+    EventSequence& forwardSequence(msecs_t timestamp)
+    {
+        if (m_forwardResultSize > 0) {
+            ForwardEntry& last = m_forwardResult[m_forwardResultSize - 1];
+            if (last.first == timestamp) {
+                return last.second;
+            }
+        }
+
+        if (m_forwardResultSize == m_forwardResult.size()) {
+            m_forwardResult.emplace_back();
+        }
+
+        ForwardEntry& entry = m_forwardResult[m_forwardResultSize++];
+        entry.first = timestamp;
+        entry.second.clear();
+        return entry.second;
+    }
+
+    ForwardResult forwardResult() const
+    {
+        return ForwardResult(m_forwardResult.data(), m_forwardResultSize);
+    }
+
     bool m_shouldUpdateMainStreamEvents = false;
     bool m_updateMainStreamWhenInactive = false;
+
+    std::vector<ForwardEntry> m_forwardResult;
+    size_t m_forwardResultSize = 0;
 };
 }
