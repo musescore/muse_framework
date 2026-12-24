@@ -45,7 +45,8 @@ IFxProcessorPtr VstFxResolver::makeFx(const AudioCtxId ctxId, const TrackId trac
         return nullptr;
     }
 
-    IVstPluginInstancePtr pluginPtr = instancesRegister()->makeAndRegisterFxPlugin(fxParams.resourceMeta.id, trackId, fxParams.chainOrder);
+    IVstPluginInstancePtr pluginPtr = instancesRegister()->makeAndRegisterFxPlugin(ctxId, fxParams.resourceMeta.id, trackId,
+                                                                                   fxParams.chainOrder);
 
     VstFxPtr fx = std::make_shared<VstFxProcessor>(ctxId, pluginPtr, fxParams);
     fx->init(outputSpec);

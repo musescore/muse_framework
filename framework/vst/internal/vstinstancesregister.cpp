@@ -31,32 +31,34 @@
 using namespace muse::vst;
 using namespace muse::audio;
 
-IVstPluginInstancePtr VstInstancesRegister::makeAndRegisterInstrPlugin(const AudioResourceId& resourceId,
+IVstPluginInstancePtr VstInstancesRegister::makeAndRegisterInstrPlugin(const AudioCtxId ctxId, const AudioResourceId& resourceId,
                                                                        const muse::audio::TrackId trackId)
 {
     std::shared_ptr<VstPluginInstance> instance = std::make_shared<VstPluginInstance>(resourceId);
 
-    registerInstrPlugin(trackId, instance);
+    registerInstrPlugin(ctxId, trackId, instance);
 
     instance->load();
 
     return instance;
 }
 
-IVstPluginInstancePtr VstInstancesRegister::makeAndRegisterFxPlugin(const muse::audio::AudioResourceId& resourceId,
+IVstPluginInstancePtr VstInstancesRegister::makeAndRegisterFxPlugin(const AudioCtxId ctxId,
+                                                                    const muse::audio::AudioResourceId& resourceId,
                                                                     const muse::audio::TrackId trackId,
                                                                     const muse::audio::AudioFxChainOrder chainOrder)
 {
     std::shared_ptr<VstPluginInstance> instance = std::make_shared<VstPluginInstance>(resourceId);
 
-    registerFxPlugin(trackId, chainOrder, instance);
+    registerFxPlugin(ctxId, trackId, chainOrder, instance);
 
     instance->load();
 
     return instance;
 }
 
-void VstInstancesRegister::registerInstrPlugin(const muse::audio::TrackId trackId, IVstPluginInstancePtr instance)
+void VstInstancesRegister::registerInstrPlugin(const AudioCtxId ctxId, const muse::audio::TrackId trackId,
+                                               IVstPluginInstancePtr instance)
 {
     IF_ASSERT_FAILED(instance) {
         return;
@@ -66,10 +68,10 @@ void VstInstancesRegister::registerInstrPlugin(const muse::audio::TrackId trackI
 
     removeExpired();
 
-    m_instances.insert_or_assign({ Type::Instrument, instance->resourceId(), trackId, 0 }, instance);
+    m_instances.insert_or_assign({ Type::Instrument, ctxId, instance->resourceId(), trackId, 0 }, instance);
 }
 
-void VstInstancesRegister::registerFxPlugin(const muse::audio::TrackId trackId,
+void VstInstancesRegister::registerFxPlugin(const AudioCtxId ctxId, const muse::audio::TrackId trackId,
                                             const AudioFxChainOrder chainOrder,
                                             IVstPluginInstancePtr instance)
 {
@@ -81,7 +83,7 @@ void VstInstancesRegister::registerFxPlugin(const muse::audio::TrackId trackId,
 
     removeExpired();
 
-    m_instances.insert_or_assign({ Type::Effect, instance->resourceId(), trackId, chainOrder }, instance);
+    m_instances.insert_or_assign({ Type::Effect, ctxId, instance->resourceId(), trackId, chainOrder }, instance);
 }
 
 IVstPluginInstancePtr VstInstancesRegister::instanceById(const VstPluginInstanceId id) const
@@ -97,36 +99,38 @@ IVstPluginInstancePtr VstInstancesRegister::instanceById(const VstPluginInstance
     return nullptr;
 }
 
-IVstPluginInstancePtr VstInstancesRegister::instrumentPlugin(const muse::audio::AudioResourceId& resourceId,
+IVstPluginInstancePtr VstInstancesRegister::instrumentPlugin(const AudioCtxId ctxId, const muse::audio::AudioResourceId& resourceId,
                                                              const muse::audio::TrackId trackId) const
 {
     std::lock_guard lock(m_mutex);
 
-    auto it = m_instances.find({ Type::Instrument, resourceId, trackId, 0 });
+    auto it = m_instances.find({ Type::Instrument, ctxId, resourceId, trackId, 0 });
     IVstPluginInstancePtr instance = it != m_instances.end() ? it->second.lock() : nullptr;
     if (instance) {
         return instance;
     }
 
-    LOGE() << "Unable to find instrument plugin, trackId: " << trackId
+    LOGE() << "Unable to find instrument plugin, ctxId: " << ctxId
+           << ", trackId: " << trackId
            << " , resourceId: " << resourceId;
 
     return nullptr;
 }
 
-IVstPluginInstancePtr VstInstancesRegister::fxPlugin(const muse::audio::AudioResourceId& resourceId,
+IVstPluginInstancePtr VstInstancesRegister::fxPlugin(const AudioCtxId ctxId, const muse::audio::AudioResourceId& resourceId,
                                                      const muse::audio::TrackId trackId,
                                                      const AudioFxChainOrder chainOrder) const
 {
     std::lock_guard lock(m_mutex);
 
-    auto it = m_instances.find({ Type::Effect, resourceId, trackId, chainOrder });
+    auto it = m_instances.find({ Type::Effect, ctxId, resourceId, trackId, chainOrder });
     IVstPluginInstancePtr instance = it != m_instances.end() ? it->second.lock() : nullptr;
     if (instance) {
         return instance;
     }
 
-    LOGE() << "Unable to find fx plugin, trackId: " << trackId
+    LOGE() << "Unable to find fx plugin, ctxId: " << ctxId
+           << ", trackId: " << trackId
            << ", resourceId: " << resourceId
            << ", chainOrder: " << chainOrder;
 

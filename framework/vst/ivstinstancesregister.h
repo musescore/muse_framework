@@ -34,25 +34,28 @@ public:
     virtual ~IVstInstancesRegister() = default;
 
     // make
-    virtual IVstPluginInstancePtr makeAndRegisterInstrPlugin(const muse::audio::AudioResourceId& resourceId,
+    virtual IVstPluginInstancePtr makeAndRegisterInstrPlugin(const muse::audio::AudioCtxId ctxId,
+                                                             const muse::audio::AudioResourceId& resourceId,
                                                              const muse::audio::TrackId trackId) = 0;
 
-    virtual IVstPluginInstancePtr makeAndRegisterFxPlugin(const muse::audio::AudioResourceId& resourceId,
+    virtual IVstPluginInstancePtr makeAndRegisterFxPlugin(const muse::audio::AudioCtxId ctxId,
+                                                          const muse::audio::AudioResourceId& resourceId,
                                                           const muse::audio::TrackId trackId,
                                                           const muse::audio::AudioFxChainOrder chainOrder) = 0;
     // register
-    virtual void registerInstrPlugin(const muse::audio::TrackId trackId, IVstPluginInstancePtr instance) = 0;
+    virtual void registerInstrPlugin(const muse::audio::AudioCtxId ctxId, const muse::audio::TrackId trackId,
+                                     IVstPluginInstancePtr instance) = 0;
 
-    virtual void registerFxPlugin(const muse::audio::TrackId trackId, const muse::audio::AudioFxChainOrder chainOrder,
-                                  IVstPluginInstancePtr instance) = 0;
+    virtual void registerFxPlugin(const muse::audio::AudioCtxId ctxId, const muse::audio::TrackId trackId,
+                                  const muse::audio::AudioFxChainOrder chainOrder, IVstPluginInstancePtr instance) = 0;
 
     // get
     virtual IVstPluginInstancePtr instanceById(const VstPluginInstanceId id) const = 0;
 
-    virtual IVstPluginInstancePtr instrumentPlugin(const muse::audio::AudioResourceId& resourceId,
+    virtual IVstPluginInstancePtr instrumentPlugin(const muse::audio::AudioCtxId ctxId, const muse::audio::AudioResourceId& resourceId,
                                                    const muse::audio::TrackId trackId) const = 0;
 
-    virtual IVstPluginInstancePtr fxPlugin(const muse::audio::AudioResourceId& resourceId, const muse::audio::TrackId trackId,
-                                           const muse::audio::AudioFxChainOrder chainOrder) const = 0;
+    virtual IVstPluginInstancePtr fxPlugin(const muse::audio::AudioCtxId ctxId, const muse::audio::AudioResourceId& resourceId,
+                                           const muse::audio::TrackId trackId, const muse::audio::AudioFxChainOrder chainOrder) const = 0;
 };
 }
