@@ -1,8 +1,9 @@
 # Versioning
 
 Muse Framework is versioned with [semantic versioning](https://semver.org/) tags
-`vMAJOR.MINOR.PATCH`, starting at `v0.1.0`. Every commit on `main` gets a version:
-when a pull request is merged, the
+`vMAJOR.MINOR.PATCH`. The first version, `v0.1.0`, is the commit on `main` that the
+release workflow first runs on; earlier commits have no version. From then on, every
+commit on `main` gets one: when a pull request is merged, the
 [release workflow](../.github/workflows/release.yml) tags the merge commit and
 publishes a GitHub release with the list of changes. Nobody tags by hand.
 
