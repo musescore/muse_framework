@@ -77,6 +77,9 @@ static QString titleForTheme(const ThemeInfo& theme)
     } else if (theme.codeKey == DARK_THEME_CODE) {
         //: The name of the dark ui theme
         return muse::qtrc("ui", "Dark");
+    } else if (theme.codeKey == OLED_THEME_CODE) {
+        //: The name of the OLED dark ui theme
+        return muse::qtrc("ui", "OLED");
     } else if (theme.codeKey == HIGH_CONTRAST_WHITE_THEME_CODE) {
         //: The name of the high contrast light ui theme
         return muse::qtrc("ui", "White");
