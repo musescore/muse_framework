@@ -593,30 +593,10 @@ void EngineRpcController::init()
             }
         });
 
-        onLongRequest(ctxId, MsgCode::ClearSources, [this](const Msg& msg) {
-            ONLY_AUDIO_RPC_THREAD;
-            if (auto actx = audioContext(msg.ctxId)) {
-                actx->clearSources();
-                return make_response_ret(msg, make_ok());
-            } else {
-                return make_response_ret(msg, make_ret(Err::InvalidContext));
-            }
-        });
-
         onQuickRequest(ctxId, MsgCode::ClearMasterOutputParams, [this](const Msg& msg) {
             ONLY_AUDIO_RPC_THREAD;
             if (auto actx = audioContext(msg.ctxId)) {
                 actx->clearMasterOutputParams();
-                return make_response_ret(msg, make_ok());
-            } else {
-                return make_response_ret(msg, make_ret(Err::InvalidContext));
-            }
-        });
-
-        onLongRequest(ctxId, MsgCode::ClearAllFx, [this](const Msg& msg) {
-            ONLY_AUDIO_RPC_THREAD;
-            if (auto actx = audioContext(msg.ctxId)) {
-                actx->clearAllFx();
                 return make_response_ret(msg, make_ok());
             } else {
                 return make_response_ret(msg, make_ret(Err::InvalidContext));

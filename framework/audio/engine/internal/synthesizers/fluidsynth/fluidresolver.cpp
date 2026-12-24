@@ -142,7 +142,3 @@ void FluidResolver::refresh()
         }
     }
 }
-
-void FluidResolver::clearSources()
-{
-}

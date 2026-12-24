@@ -56,8 +56,6 @@ public:
     void unregisterById(const VstPluginInstanceId id) override;
     void unregisterInstrPlugin(const muse::audio::AudioResourceId& resourceId, const muse::audio::TrackId trackId) override;
 
-    void unregisterAllInstrPlugin() override;
-
 private:
     mutable std::mutex m_mutex;
 

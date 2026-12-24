@@ -59,7 +59,5 @@ public:
     virtual void unregisterById(const VstPluginInstanceId id) = 0;
 
     virtual void unregisterInstrPlugin(const muse::audio::AudioResourceId& resourceId, const muse::audio::TrackId trackId) = 0;
-
-    virtual void unregisterAllInstrPlugin() = 0;
 };
 }

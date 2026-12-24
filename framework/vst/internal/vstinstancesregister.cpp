@@ -140,12 +140,3 @@ void VstInstancesRegister::unregisterInstrPlugin(const muse::audio::AudioResourc
 
     m_instances.erase({ Type::Instrument, resourceId, trackId, 0 });
 }
-
-void VstInstancesRegister::unregisterAllInstrPlugin()
-{
-    std::lock_guard lock(m_mutex);
-
-    muse::remove_if(m_instances, [](const auto& p) {
-        return p.first.type == Type::Instrument;
-    });
-}

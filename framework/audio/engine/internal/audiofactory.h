@@ -47,7 +47,6 @@ public:
     RetVal<synth::ISynthesizerPtr> makeSynth(const TrackId trackId, const AudioInputParams& params,
                                              const PlaybackSetupData& setupData) const override;
     RetVal<synth::ISynthesizerPtr> makeDefaultSynth(const TrackId trackId) const override;
-    void clearSynthSources() override;
 
     RetVal<AudioSourceNodePtr> makeEventSource(const TrackId trackId, const mpe::PlaybackData& playbackData, const AudioInputParams& params,
                                                const std::function<void()> onOffStreamReceived = nullptr) const override;
