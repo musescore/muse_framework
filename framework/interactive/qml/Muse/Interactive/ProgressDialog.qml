@@ -115,6 +115,7 @@ StyledDialogView {
 
             navigation.panel: navPanel
             navigation.row: 0
+            navigation.column: 0
             navigation.accessible.name: Boolean(model.statusMessage)
                                         ? model.statusMessage
                                         : (Boolean(root.title) ? root.title : qsTrc("ui", "Progress"))
@@ -128,6 +129,7 @@ StyledDialogView {
 
             navigation.panel: navPanel
             navigation.row: 1
+            navigation.column: 0
 
             onClicked: {
                 model.cancel()
