@@ -37,16 +37,11 @@ static const std::set<Steinberg::Vst::CtrlNumber> SUPPORTED_CONTROLLERS = {
     Steinberg::Vst::kPitchBend,
 };
 
-VstSynthesiser::VstSynthesiser(const TrackId trackId, const muse::audio::AudioInputParams& params)
+VstSynthesiser::VstSynthesiser(IVstPluginInstancePtr instance, const muse::audio::AudioInputParams& params)
     : AbstractSynthesizer(params),
-    m_vstAudioClient(std::make_unique<VstAudioClient>()),
-    m_trackId(trackId)
+    m_pluginPtr(instance),
+    m_vstAudioClient(std::make_unique<VstAudioClient>())
 {
-}
-
-VstSynthesiser::~VstSynthesiser()
-{
-    instancesRegister()->unregisterInstrPlugin(m_params.resourceMeta.id, m_trackId);
 }
 
 void VstSynthesiser::init(const OutputSpec& spec)
@@ -56,8 +51,6 @@ void VstSynthesiser::init(const OutputSpec& spec)
     }
 
     m_outputSpec = spec;
-
-    m_pluginPtr = instancesRegister()->makeAndRegisterInstrPlugin(m_params.resourceMeta.id, m_trackId);
 
     m_vstAudioClient->init(PluginType::Instrument, m_pluginPtr);
 

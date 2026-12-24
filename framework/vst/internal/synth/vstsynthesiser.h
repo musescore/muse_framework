@@ -24,25 +24,18 @@
 #include <memory>
 
 #include "audio/engine/internal/synthesizers/abstractsynthesizer.h"
-#include "audio/engine/iaudioengineconfiguration.h"
 #include "audio/common/audiotypes.h"
-#include "modularity/ioc.h"
 #include "mpe/events.h"
 
 #include "../vstaudioclient.h"
-#include "../../ivstinstancesregister.h"
 #include "vstsequencer.h"
 #include "vsttypes.h"
 
 namespace muse::vst {
 class VstSynthesiser : public muse::audio::synth::AbstractSynthesizer
 {
-    GlobalInject<audio::engine::IAudioEngineConfiguration> config;
-    GlobalInject<IVstInstancesRegister> instancesRegister;
-
 public:
-    explicit VstSynthesiser(const muse::audio::TrackId trackId, const muse::audio::AudioInputParams& params);
-    ~VstSynthesiser() override;
+    explicit VstSynthesiser(IVstPluginInstancePtr instance, const muse::audio::AudioInputParams& params);
 
     void init(const audio::OutputSpec& spec);
 
@@ -76,8 +69,6 @@ private:
     audio::OutputSpec m_outputSpec;
 
     VstSequencer m_sequencer;
-
-    muse::audio::TrackId m_trackId = muse::audio::INVALID_TRACK_ID;
 
     bool m_inited = false;
     bool m_useDynamicEvents = false;
