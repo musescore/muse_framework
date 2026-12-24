@@ -24,7 +24,6 @@
 #define MUSE_AUDIO_SYNTHRESOLVER_H
 
 #include <map>
-#include <mutex>
 
 #include "../../isynthresolver.h"
 
@@ -45,8 +44,6 @@ public:
 
 private:
     using SynthPair = std::pair<audio::AudioResourceId, ISynthesizerPtr>;
-
-    mutable std::mutex m_mutex;
 
     std::map<AudioSourceType, IResolverPtr> m_resolvers;
     AudioInputParams m_defaultInputParams;

@@ -54,8 +54,6 @@ ISynthesizerPtr SynthResolver::resolveSynth(const AudioCtxId ctxId, const TrackI
         return nullptr;
     }
 
-    std::lock_guard lock(m_mutex);
-
     auto search = m_resolvers.find(params.type());
 
     if (search == m_resolvers.end()) {
@@ -91,8 +89,6 @@ AudioResourceMetaList SynthResolver::resolveAvailableResources() const
 
     TRACEFUNC;
 
-    std::lock_guard lock(m_mutex);
-
     AudioResourceMetaList result;
 
     for (const auto& pair : m_resolvers) {
@@ -109,8 +105,6 @@ SoundPresetList SynthResolver::resolveAvailableSoundPresets(const AudioResourceM
 
     TRACEFUNC;
 
-    std::lock_guard lock(m_mutex);
-
     auto search = m_resolvers.find(audio::sourceTypeFromResourceType(resourceMeta.type));
     if (search == m_resolvers.end()) {
         return SoundPresetList();
@@ -121,9 +115,7 @@ SoundPresetList SynthResolver::resolveAvailableSoundPresets(const AudioResourceM
 
 void SynthResolver::registerResolver(const AudioSourceType type, IResolverPtr resolver)
 {
-    ONLY_AUDIO_MAIN_OR_ENGINE_THREAD;
-
-    std::lock_guard lock(m_mutex);
+    ONLY_AUDIO_MAIN_THREAD;
 
     m_resolvers.insert_or_assign(type, std::move(resolver));
 }

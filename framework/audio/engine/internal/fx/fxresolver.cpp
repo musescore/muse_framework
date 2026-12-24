@@ -37,8 +37,6 @@ IFxProcessorPtr FxResolver::makeFx(const AudioCtxId ctxId, const TrackId trackId
 
     TRACEFUNC;
 
-    std::lock_guard lock(m_mutex);
-
     for (const auto& resolver : m_resolvers) {
         if (resolver.first != fxParams.type() && fxParams.type() != AudioFxType::Undefined) {
             continue;
@@ -58,8 +56,6 @@ AudioResourceMetaList FxResolver::resolveAvailableResources() const
 
     TRACEFUNC;
 
-    std::lock_guard lock(m_mutex);
-
     AudioResourceMetaList result;
 
     for (const auto& pair : m_resolvers) {
@@ -72,9 +68,7 @@ AudioResourceMetaList FxResolver::resolveAvailableResources() const
 
 void FxResolver::registerResolver(const AudioFxType type, IResolverPtr resolver)
 {
-    ONLY_AUDIO_MAIN_OR_ENGINE_THREAD;
-
-    std::lock_guard lock(m_mutex);
+    ONLY_AUDIO_MAIN_THREAD;
 
     m_resolvers.insert_or_assign(type, std::move(resolver));
 }
