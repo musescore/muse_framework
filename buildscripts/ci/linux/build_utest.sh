@@ -39,15 +39,14 @@ done
 cat $BUILD_TOOLS/environment.sh
 source $BUILD_TOOLS/environment.sh
 
-TESTS_ENABLE_CODE_COVERAGE=OFF
-
-if [[ "$ENABLE_CODE_COVERAGE" == "true" ]]; then
-    TESTS_ENABLE_CODE_COVERAGE=ON
-fi
+PRESET=ci-utest
+if [ "$ENABLE_CODE_COVERAGE" == "true" ]; then PRESET=ci-utest-code-coverage; fi
 
 echo "=== BUILD ==="
 
-MUSE_UNIT_TESTS_ENABLE_CODE_COVERAGE=$TESTS_ENABLE_CODE_COVERAGE \
-bash ./ninja_build_utests.sh -t installdebug
+# --fresh: switching presets must not leave behind values cached by the previous one
+cmake --fresh --preset "$PRESET"
+cmake --build build/debug
+cmake --install build/debug
 
 df -h .
