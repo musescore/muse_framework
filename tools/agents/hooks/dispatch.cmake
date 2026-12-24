@@ -96,14 +96,9 @@ endif()
 if(HOOK_EVENT STREQUAL "PreToolUse" AND HOOK_TOOL STREQUAL "Bash")
     string(JSON HOOK_COMMAND ERROR_VARIABLE JSON_ERROR GET "${HOOK_INPUT}" tool_input command)
     if(NOT JSON_ERROR)
-        # [path/]git [-C <dir>] [-c <name>=<value>] [--<option>] ... commit,
-        # values quoted or not. Best effort: text that only mentions
-        # "git commit" (echo, a heredoc) also matches, and then just formats.
-        set(WS "[ \t\r\n]")
-        set(GIT_WORD "([^ \t\r\n;&|\"']|\"[^\"]*\"|'[^']*')+")
-        set(GIT_OPTS "(${WS}+(-[cC]${WS}+${GIT_WORD}|--[a-zA-Z-]+(=${GIT_WORD})?))*")
-        set(MUSE_GIT "(^|[;&|(]|${WS})([^ \t\r\n;&|()]*/)?git${GIT_OPTS}${WS}+")
-        if(HOOK_COMMAND MATCHES "${MUSE_GIT}commit(${WS}|[;&|)]|$)")
+        # A cheap first check; the handler reads the command properly
+        if(HOOK_COMMAND MATCHES "git" AND HOOK_COMMAND MATCHES "commit")
+            include("${CMAKE_CURRENT_LIST_DIR}/shell_command.cmake")
             include("${CMAKE_CURRENT_LIST_DIR}/cpp_style.cmake")
             include("${CMAKE_CURRENT_LIST_DIR}/commit_gate.cmake")
             include("${MF_ROOT}/tools/docs/module_index.cmake")

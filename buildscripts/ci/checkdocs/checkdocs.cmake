@@ -11,6 +11,9 @@ include("${MF_ROOT}/tools/docs/module_index.cmake")
 
 set(errors "")
 
+if(NOT EXISTS "${MF_ROOT}/README.md")
+    message(FATAL_ERROR "docs check failed: README.md, which has the module table, is missing")
+endif()
 muse_docs_update_module_index("${MF_ROOT}" WORKTREE changed)
 if(changed)
     execute_process(COMMAND git -C "${MF_ROOT}" diff -- README.md)

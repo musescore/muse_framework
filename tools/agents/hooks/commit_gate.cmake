@@ -2,20 +2,21 @@
 # `git commit`: formats the C++ files that the commit takes, the same way
 # MuseScore Studio's pre-commit hook does for people.
 #
-# Works in the repositories the command commits in: the one of its working
-# directory, and of each `git -C <dir>` and `cd <dir>` in it. Other checkouts
-# (the main checkout of a worktree, the muse/ submodule of a consumer when the
-# commit is in the consumer) are left alone.
+# Works in the repositories the command commits in, following `cd <dir>` and
+# `git -C <dir>` in it. Other checkouts (the main checkout of a worktree, the
+# muse/ submodule of a consumer when the commit is in the consumer) are left
+# alone.
 # - Staged files without unstaged changes are formatted and staged again.
-# - If the command also stages files (`git add` or `git commit -a`), changed
-#   tracked files, and with `git add` also new untracked files, are formatted in
-#   place first, since the hook runs before the command.
+# - Files that the command itself stages before the commit (`git add <paths>`,
+#   `git commit -a`) are formatted in place, since the hook runs before the
+#   command. Other changed files are left alone, also if a path is not known
+#   (a variable in it) or only a part is staged (`git add -p`).
 # - If a staged file needs formatting and also has unstaged changes, the commit
 #   is refused: staging the formatted file would also stage those changes.
 # - In the framework's own repository, if the commit changes a module README or
 #   adds or removes a module, the module table in README.md is updated from the
-#   staged files (tools/docs/module_index.cmake) and README.md is staged again,
-#   unless it has other unstaged changes.
+#   files as they will be committed (tools/docs/module_index.cmake) and README.md
+#   is staged again, unless it has other unstaged changes.
 
 function(_muse_git out_var)
     execute_process(
@@ -57,39 +58,306 @@ function(_muse_lines text out_var)
     set(${out_var} "${text}" PARENT_SCOPE)
 endfunction()
 
-# Sets out_var to the directories named by `git -C <dir>` and `cd <dir>` in the
-# command, absolute (relative ones against cwd)
-function(_muse_command_dirs command cwd out_var)
-    set(ws "[ \t\r\n]")
-    set(word "([^ \t\r\n;&|()\"']|\"[^\"]*\"|'[^']*')+")
-    string(REGEX MATCHALL "(-C|(^|[;&|(]|${ws})cd)${ws}+${word}" found "${command}")
-    set(dirs "")
-    foreach(item ${found})
-        string(REGEX REPLACE "^.*(-C|cd)${ws}+" "" dir "${item}")
-        string(REGEX REPLACE "^[\"'](.*)[\"']$" "\\1" dir "${dir}")
-        if(dir STREQUAL "" OR dir MATCHES "^[-~$]")
+# Sets dir_var, a directory, to where `cd <word>` or `git -C <word>` leads from
+# it, or to "" if that is not known. prefix is that of muse_shell_split().
+function(_muse_change_dir prefix word dir_var)
+    muse_shell_word(${prefix} "${word}" target)
+    set(new_dir "")
+    if(target_KNOWN AND NOT target STREQUAL "-" AND NOT ${dir_var} STREQUAL "")
+        if(target MATCHES "${_MUSE_SH_TOPLEVEL}")
+            _muse_git_toplevel("${${dir_var}}" top)
+            string(REPLACE "${_MUSE_SH_TOPLEVEL}" "${top}" target "${target}")
+        endif()
+        muse_hook_normalize_path(target)
+        cmake_path(ABSOLUTE_PATH target BASE_DIRECTORY "${${dir_var}}" NORMALIZE OUTPUT_VARIABLE new_dir)
+    endif()
+    set(${dir_var} "${new_dir}" PARENT_SCOPE)
+endfunction()
+
+# Appends to the caller's list of what the command stages: add_<n>_DIR,
+# add_<n>_FLAG (-A, -u or empty) and add_<n>_PATH (empty: the whole repository)
+macro(_muse_plan_add dir flag path)
+    set(add_${add_count}_DIR "${dir}")
+    set(add_${add_count}_FLAG "${flag}")
+    set(add_${add_count}_PATH "${path}")
+    math(EXPR add_count "${add_count} + 1")
+endmacro()
+
+# Reads the arguments of `git add`: sets flag_var to -A, -u or empty, paths_var to
+# the number of paths, in <paths_var>_0, ...; none and no flag if it stages
+# nothing that is known here
+function(_muse_parse_add prefix words flag_var paths_var)
+    set(flag "")
+    set(count 0)
+    set(only_paths FALSE)
+    set(skip FALSE)
+    foreach(word ${words})
+        if(skip)
+            set(skip FALSE)
+        elseif(word MATCHES "^[0-9]*[<>]+$")
+            set(skip TRUE)
+        elseif(word MATCHES "^[0-9]*[<>]")
+            continue()
+        elseif(only_paths OR NOT word MATCHES "^-")
+            muse_shell_word(${prefix} "${word}" path)
+            if(path_KNOWN AND NOT path MATCHES "${_MUSE_SH_TOPLEVEL}")
+                # The shell expands an unquoted glob; * doesn't match a slash there
+                if(word MATCHES "[*?${_MUSE_SH_OPEN}]" AND NOT path MATCHES "^:")
+                    set(path ":(glob)${path}")
+                endif()
+                set(${paths_var}_${count} "${path}" PARENT_SCOPE)
+            else()
+                set(${paths_var}_${count} "" PARENT_SCOPE)
+            endif()
+            math(EXPR count "${count} + 1")
+        elseif(word STREQUAL "--")
+            set(only_paths TRUE)
+        elseif(word MATCHES "^(--all|--no-ignore-removal|-[a-zA-Z]*A[a-zA-Z]*)$")
+            set(flag "-A")
+        elseif(word MATCHES "^(--update|-[a-zA-Z]*u[a-zA-Z]*)$")
+            set(flag "-u")
+        elseif(word MATCHES "^(--patch|--interactive|--edit|--dry-run|--intent-to-add|-[a-zA-Z]*[pienN][a-zA-Z]*)$")
+            set(flag "")
+            set(count 0)
+            break()
+        endif()
+    endforeach()
+    set(${flag_var} "${flag}" PARENT_SCOPE)
+    set(${paths_var} ${count} PARENT_SCOPE)
+endfunction()
+
+# Sets out_var to TRUE if the arguments of `git commit` have -a or --all
+function(_muse_parse_commit words out_var)
+    set(${out_var} FALSE PARENT_SCOPE)
+    set(skip FALSE)
+    foreach(word ${words})
+        if(skip)
+            set(skip FALSE)
+        elseif(word STREQUAL "--")
+            return()
+        elseif(word STREQUAL "--all")
+            set(${out_var} TRUE PARENT_SCOPE)
+            return()
+        elseif(word MATCHES "^--(message|file|author|date|template|reuse-message|reedit-message|fixup|squash|trailer|cleanup|pathspec-from-file)$")
+            set(skip TRUE)
+        elseif(word MATCHES "^-[a-zA-Z]")
+            # Short options together, up to one that takes a value: -am "text"
+            string(REGEX MATCH "^-[^mFcCtSu]*" flags "${word}")
+            if(flags MATCHES "a")
+                set(${out_var} TRUE PARENT_SCOPE)
+                return()
+            elseif(word MATCHES "^-[^mFcCtSu]*[mFcCt]$")
+                set(skip TRUE)
+            endif()
+        endif()
+    endforeach()
+endfunction()
+
+# Works out what command, run in cwd, commits: sets tops_var to the top levels
+# of the repositories it commits in, and add_count and add_<n>_* (see
+# _muse_plan_add) to what it stages before its last commit
+function(_muse_read_command command cwd tops_var)
+    muse_shell_split("${command}" sh)
+    set(tops "")
+    set(add_count 0)
+    set(committed_adds 0)
+    set(depth 0)
+    set(dir "${cwd}")
+    math(EXPR last "${sh_COUNT} - 1")
+    if(last LESS 0)
+        set(${tops_var} "" PARENT_SCOPE)
+        return()
+    endif()
+    foreach(i RANGE ${last})
+        set(words "${sh_${i}}")
+        if(words STREQUAL "(")
+            set(dir_${depth} "${dir}")
+            math(EXPR depth "${depth} + 1")
+            continue()
+        elseif(words STREQUAL ")")
+            if(depth GREATER 0)
+                math(EXPR depth "${depth} - 1")
+                set(dir "${dir_${depth}}")
+            endif()
             continue()
         endif()
-        muse_hook_normalize_path(dir)
-        cmake_path(ABSOLUTE_PATH dir BASE_DIRECTORY "${cwd}" NORMALIZE)
-        list(APPEND dirs "${dir}")
+
+        # The command name, after variables and words like `if` and `time`
+        set(name "")
+        while(words)
+            list(POP_FRONT words name)
+            if(NOT name MATCHES "^([A-Za-z_][A-Za-z0-9_]*=.*|if|then|elif|else|while|until|do|!|{|time|env|command|exec|sudo)$")
+                break()
+            endif()
+            set(name "")
+        endwhile()
+        muse_shell_word(sh "${name}" name)
+
+        if(name STREQUAL "cd" OR name STREQUAL "pushd")
+            list(LENGTH words length)
+            if(length GREATER 0)
+                list(GET words 0 target)
+                _muse_change_dir(sh "${target}" dir)
+            else()
+                set(dir "")
+            endif()
+            continue()
+        elseif(name STREQUAL "popd")
+            set(dir "")
+            continue()
+        elseif(NOT name MATCHES "(^|[/\\])git(\\.exe)?$")
+            continue()
+        endif()
+
+        # git [-C <dir>] [-c <name>=<value>] [--<option>] ... <subcommand>
+        set(git_dir "${dir}")
+        set(subcommand "")
+        while(words)
+            list(POP_FRONT words word)
+            if(word STREQUAL "-C" AND words)
+                list(POP_FRONT words target)
+                _muse_change_dir(sh "${target}" git_dir)
+            elseif(word STREQUAL "-c" AND words)
+                list(POP_FRONT words ignored)
+            elseif(NOT word MATCHES "^-")
+                set(subcommand "${word}")
+                break()
+            endif()
+        endwhile()
+        if(git_dir STREQUAL "" OR NOT subcommand MATCHES "^(add|stage|commit)$")
+            continue()
+        endif()
+
+        if(subcommand STREQUAL "commit")
+            _muse_git_toplevel("${git_dir}" top)
+            if(top)
+                list(APPEND tops "${top}")
+                _muse_parse_commit("${words}" all)
+                if(all)
+                    _muse_plan_add("${top}" "-u" "")
+                endif()
+                set(committed_adds ${add_count})
+            endif()
+        else()
+            _muse_parse_add(sh "${words}" flag paths)
+            if(paths EQUAL 0)
+                if(NOT flag STREQUAL "")
+                    _muse_plan_add("${git_dir}" "${flag}" "")
+                endif()
+            else()
+                math(EXPR last_path "${paths} - 1")
+                foreach(j RANGE ${last_path})
+                    if(NOT "${paths_${j}}" STREQUAL "")
+                        _muse_plan_add("${git_dir}" "${flag}" "${paths_${j}}")
+                    endif()
+                endforeach()
+            endif()
+        endif()
     endforeach()
-    set(${out_var} "${dirs}" PARENT_SCOPE)
+
+    list(REMOVE_DUPLICATES tops)
+    set(${tops_var} "${tops}" PARENT_SCOPE)
+    set(add_count ${committed_adds} PARENT_SCOPE)
+    if(committed_adds GREATER 0)
+        math(EXPR last "${committed_adds} - 1")
+        foreach(i RANGE ${last})
+            _muse_git_toplevel("${add_${i}_DIR}" top)
+            set(add_${i}_TOP "${top}" PARENT_SCOPE)
+            if(add_${i}_PATH STREQUAL "")
+                set(add_${i}_DIR "${top}")
+            endif()
+            foreach(field DIR FLAG PATH)
+                set(add_${i}_${field} "${add_${i}_${field}}" PARENT_SCOPE)
+            endforeach()
+        endforeach()
+    endif()
+endfunction()
+
+# Sets out_var to the changed files of the repository top that the command
+# stages (paths relative to top)
+function(_muse_selected_files top out_var)
+    set(selected "")
+    if(add_count GREATER 0)
+        math(EXPR last "${add_count} - 1")
+        foreach(i RANGE ${last})
+            if(NOT add_${i}_TOP STREQUAL top)
+                continue()
+            endif()
+            set(kinds --modified)
+            if(NOT add_${i}_FLAG STREQUAL "-u")
+                list(APPEND kinds --others --exclude-standard)
+            endif()
+            set(path "${add_${i}_PATH}")
+            if(path STREQUAL "")
+                set(path ".")
+            endif()
+            # Not _muse_git: a wrong path is for the command itself to report
+            execute_process(
+                COMMAND git -c core.quotepath=off -C "${add_${i}_DIR}" ls-files --full-name ${kinds} -- "${path}"
+                OUTPUT_VARIABLE files ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE
+            )
+            _muse_lines("${files}" files)
+            list(APPEND selected ${files})
+        endforeach()
+        list(REMOVE_DUPLICATES selected)
+    endif()
+    set(${out_var} "${selected}" PARENT_SCOPE)
+endfunction()
+
+# Makes git, until ENV{GIT_INDEX_FILE} is unset, work on a copy of the index of
+# the repository top in which the command's files are staged; sets index_var to
+# the directory of the copy, for the caller to remove
+function(_muse_use_future_index top index_var)
+    _muse_git(git_dir -C "${top}" rev-parse --absolute-git-dir)
+    string(RANDOM LENGTH 12 id)
+    set(copy_dir "${MF_ROOT}/_deps/muse_hooks/index-${id}")
+    file(MAKE_DIRECTORY "${copy_dir}")
+    if(EXISTS "${git_dir}/index")
+        # file(COPY) keeps the modification time: git compares it with that of a
+        # file to tell whether the file may have changed since it was staged
+        file(COPY "${git_dir}/index" DESTINATION "${copy_dir}")
+    endif()
+    set(${index_var} "${copy_dir}" PARENT_SCOPE)
+    set(ENV{GIT_INDEX_FILE} "${copy_dir}/index")
+    math(EXPR last "${add_count} - 1")
+    foreach(i RANGE ${last})
+        if(NOT add_${i}_TOP STREQUAL top)
+            continue()
+        endif()
+        set(path "${add_${i}_PATH}")
+        if(path STREQUAL "")
+            set(path ".")
+        endif()
+        execute_process(
+            COMMAND git -C "${add_${i}_DIR}" add ${add_${i}_FLAG} -- "${path}"
+            OUTPUT_QUIET ERROR_QUIET
+        )
+    endforeach()
 endfunction()
 
 # Updates the module table in README.md of the framework repository top;
-# appends to the restaged/formatted lists of the caller. A plain commit takes
-# the table from the index, and only if the staged changes touch a module
-# README or the set of modules. A command that stages files itself (git add,
-# commit -a) takes it from the working tree, which those files come from.
-function(_muse_update_module_table top changed_files stages_files)
-    if(stages_files)
-        muse_docs_update_module_index("${top}" WORKTREE index_changed)
-        _muse_stage_module_table("${top}" "${changed_files}" ${index_changed})
-        set(restaged ${restaged} PARENT_SCOPE)
-        set(formatted ${formatted} PARENT_SCOPE)
-        return()
+# appends to the restaged/formatted lists of the caller. Takes the table from
+# the files as they will be committed: the index, with what the command stages
+# itself, and only if they touch a module README or the set of modules.
+function(_muse_update_module_table top changed_files)
+    set(future_index "")
+    if(add_count GREATER 0)
+        _muse_use_future_index("${top}" future_index)
     endif()
+    _muse_module_table_from_index("${top}" index_changed)
+    if(future_index)
+        unset(ENV{GIT_INDEX_FILE})
+        file(REMOVE_RECURSE "${future_index}")
+    endif()
+    _muse_stage_module_table("${top}" "${changed_files}" ${index_changed})
+    set(restaged ${restaged} PARENT_SCOPE)
+    set(formatted ${formatted} PARENT_SCOPE)
+endfunction()
+
+# Writes the module table to README.md from the current index; sets changed_var
+# to TRUE if README.md changed
+function(_muse_module_table_from_index top changed_var)
+    set(${changed_var} FALSE PARENT_SCOPE)
     _muse_git(staged_all -C "${top}" diff --cached --name-only)
     _muse_git(index_dirs -C "${top}" ls-files -- framework/)
     string(REGEX MATCHALL "framework/[^/\n]+/" index_modules "${index_dirs}")
@@ -114,9 +382,7 @@ function(_muse_update_module_table top changed_files stages_files)
     endif()
 
     muse_docs_update_module_index("${top}" INDEX index_changed)
-    _muse_stage_module_table("${top}" "${changed_files}" ${index_changed})
-    set(restaged ${restaged} PARENT_SCOPE)
-    set(formatted ${formatted} PARENT_SCOPE)
+    set(${changed_var} ${index_changed} PARENT_SCOPE)
 endfunction()
 
 # Stages README.md after its module table changed, unless it has other
@@ -134,8 +400,6 @@ macro(_muse_stage_module_table top changed_files index_changed)
 endmacro()
 
 function(muse_hook_commit_gate command)
-    set(ws "[ \t\r\n]")
-
     # Working directory of the command
     string(JSON cwd ERROR_VARIABLE json_error GET "${HOOK_INPUT}" cwd)
     if(json_error OR cwd STREQUAL "")
@@ -143,26 +407,7 @@ function(muse_hook_commit_gate command)
     endif()
     muse_hook_normalize_path(cwd)
 
-    _muse_command_dirs("${command}" "${cwd}" command_dirs)
-    set(tops "")
-    foreach(dir "${cwd}" ${command_dirs})
-        _muse_git_toplevel("${dir}" top)
-        if(top)
-            list(APPEND tops "${top}")
-        endif()
-    endforeach()
-    list(REMOVE_DUPLICATES tops)
-
-    # Does the command also stage files before committing?
-    set(stages_new FALSE)
-    set(stages_changed FALSE)
-    if(command MATCHES "${MUSE_GIT}add(${ws}|[;&|)]|$)")
-        set(stages_new TRUE)
-        set(stages_changed TRUE)
-    endif()
-    if(command MATCHES "${MUSE_GIT}commit(${ws}+[^;&|]*)?${ws}+(-[b-zA-Z]*a[a-zA-Z]*|--all)(${ws}|[;&|)]|$)")
-        set(stages_changed TRUE)
-    endif()
+    _muse_read_command("${command}" "${cwd}" tops)
 
     set(restaged "")
     set(formatted "")
@@ -172,13 +417,12 @@ function(muse_hook_commit_gate command)
         _muse_lines("${staged}" staged)
         _muse_git(changed -C "${top}" diff --name-only --diff-filter=ACMR)
         _muse_lines("${changed}" changed)
-        set(untracked "")
-        if(stages_new)
-            _muse_git(untracked -C "${top}" ls-files --others --exclude-standard)
-            _muse_lines("${untracked}" untracked)
-        endif()
+        _muse_selected_files("${top}" selected)
 
-        # Staged files
+        # Staged files; those that the command stages again are handled below
+        if(selected)
+            list(REMOVE_ITEM staged ${selected})
+        endif()
         foreach(rel ${staged})
             set(abs "${top}/${rel}")
             if(NOT EXISTS "${abs}")
@@ -224,29 +468,23 @@ function(muse_hook_commit_gate command)
         endforeach()
 
         # Files the command itself is about to stage
-        if(stages_changed)
-            foreach(rel ${changed} ${untracked})
-                set(abs "${top}/${rel}")
-                if(NOT EXISTS "${abs}" OR IS_DIRECTORY "${abs}")
-                    continue()
+        foreach(rel ${selected})
+            set(abs "${top}/${rel}")
+            if(NOT EXISTS "${abs}" OR IS_DIRECTORY "${abs}")
+                continue()
+            endif()
+            file(REAL_PATH "${abs}" abs)
+            muse_cpp_style_applies("${abs}" "${top}" applies)
+            if(applies)
+                muse_cpp_format("${abs}" was_changed)
+                if(was_changed)
+                    list(APPEND formatted "${abs}")
                 endif()
-                file(REAL_PATH "${abs}" abs)
-                list(FIND blocked "${abs}" is_blocked)
-                if(NOT is_blocked EQUAL -1)
-                    continue()
-                endif()
-                muse_cpp_style_applies("${abs}" "${top}" applies)
-                if(applies)
-                    muse_cpp_format("${abs}" was_changed)
-                    if(was_changed)
-                        list(APPEND formatted "${abs}")
-                    endif()
-                endif()
-            endforeach()
-        endif()
+            endif()
+        endforeach()
 
         if(top STREQUAL MF_ROOT AND EXISTS "${top}/tools/docs/module_index.cmake")
-            _muse_update_module_table("${top}" "${changed}" ${stages_changed})
+            _muse_update_module_table("${top}" "${changed}")
         endif()
     endforeach()
 

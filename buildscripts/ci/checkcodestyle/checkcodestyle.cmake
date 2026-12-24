@@ -32,8 +32,8 @@ if (GIT_DIFF_OUT)
         Please run tools/codestyle/format_file.cmake on these files and
         then amend your commit.
 
-        $ git show --name-only --format= -- '*.h' '*.hpp' '*.cpp' | xargs -n 1 cmake -P tools/codestyle/format_file.cmake
-        $ git show --name-only --format= -- '*.h' '*.hpp' '*.cpp' | xargs git add
+        $ git show --name-only --format= -- '*.h' '*.hpp' '*.cpp' '*.mm' | xargs -n 1 cmake -P tools/codestyle/format_file.cmake
+        $ git show --name-only --format= -- '*.h' '*.hpp' '*.cpp' '*.mm' | xargs git add
         $ git commit --amend --no-edit
 
         If your PR contains multiple commits then you must do an interactive

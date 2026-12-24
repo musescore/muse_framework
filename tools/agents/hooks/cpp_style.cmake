@@ -1,7 +1,7 @@
 # C++ code style helpers for the hook handlers (included by dispatch.cmake).
 #
 # The framework's code style (uncrustify, tools/codestyle/uncrustify_muse.cfg)
-# applies to .h/.hpp/.cpp files in the framework's tree and, in a consumer, in its
+# applies to .h/.hpp/.cpp/.mm files in the framework's tree and, in a consumer, in its
 # src/: the consumers' CI checks src/ with the framework's config. Other files
 # (other submodules such as muse_deps, Audacity's au3/, files outside the
 # project) and files under a directory marked with .untidy are left alone, as
@@ -17,7 +17,7 @@ function(muse_cpp_style_applies file_path top out_var)
 
     get_filename_component(file_ext "${file_path}" LAST_EXT)
     string(TOLOWER "${file_ext}" file_ext)
-    if(NOT file_ext MATCHES "^\\.(h|hpp|cpp)$")
+    if(NOT file_ext MATCHES "^\\.(h|hpp|cpp|mm)$")
         return()
     endif()
 
