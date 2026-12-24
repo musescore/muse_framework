@@ -29,6 +29,9 @@
 #include <QPixmapCache>
 #include <QStaticText>
 #include <QPainterPath>
+#include <QTextDocument>
+#include <QTextBlock>
+#include <QAbstractTextDocumentLayout>
 
 #include "draw/utils/drawlogger.h"
 #include "types/transform.h"
@@ -247,6 +250,42 @@ void QPainterProvider::drawText(const RectF& rect, Alignment alignment, TextFlag
 {
     int flags = static_cast<int>(alignment) | static_cast<int>(textFlags);
     m_painter->drawText(rect.toQRectF(), flags, text.toQString());
+}
+
+bool QPainterProvider::canDrawHtml() const
+{
+    return true;
+}
+
+void QPainterProvider::drawHtml(const PointF& point, const String& htmlText)
+{
+    QTextDocument doc;
+
+    QFont f = font().toQFont();
+    double fontScalingFactor = m_painter->device()->logicalDpiX() / 72.0;
+    f.setPixelSize(qRound(f.pointSizeF() * fontScalingFactor));
+    doc.setDefaultFont(f);
+    //! NOTE Tab stops are scaled by the device DPI, as in drawText()
+    doc.documentLayout()->setPaintDevice(m_painter->device());
+    doc.setUseDesignMetrics(true);
+    doc.setHtml(htmlText);
+    doc.setTextWidth(-1); // No wrapping
+    doc.setDocumentMargin(0);
+
+    //! NOTE Taken from the laid out line: fallback fonts can make it taller than the primary font
+    doc.size(); // forces the layout
+    const QTextBlock block = doc.firstBlock();
+    const QTextLine line = block.layout()->lineAt(0);
+    qreal baselineOffset = doc.documentLayout()->blockBoundingRect(block).top() + line.y() + line.ascent();
+
+    QPointF p = point.toQPointF();
+    m_painter->save();
+    m_painter->translate(p.x(), p.y() - baselineOffset);
+    //! NOTE Text without its own colour follows the pen; QTextDocument::drawContents() would use the application palette
+    QAbstractTextDocumentLayout::PaintContext context;
+    context.palette.setColor(QPalette::Text, m_painter->pen().color());
+    doc.documentLayout()->draw(m_painter, context);
+    m_painter->restore();
 }
 
 void QPainterProvider::drawSymbol(const PointF& point, char32_t ucs4Code)
