@@ -29,6 +29,7 @@ target_sources(muse_ui PRIVATE
     uierrors.h
     uitypes.h
     imainwindow.h
+    iaccessiblecontentowner.h
     inavigation.h
     inavigationcontroller.h
     idragcontroller.h

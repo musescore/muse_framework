@@ -22,6 +22,10 @@
 
 #include "qmlaccessible.h"
 
+#include "navigationcontrol.h"
+#include "ui/iaccessiblecontentowner.h"
+
+#include <QMetaMethod>
 #include <QQuickWindow>
 #include <QTextBoundaryFinder>
 
@@ -86,6 +90,50 @@ bool AccessibleItem::accessibleState(State st) const
     return m_state.value(st, false);
 }
 
+bool AccessibleItem::accessibleSupportsAction(Action action) const
+{
+    if (!navigationControl()) {
+        return false;
+    }
+
+    switch (action) {
+    case Action::Press:
+    case Action::SetFocus:
+        return accessibleState(State::Enabled);
+    case Action::Undefined:
+        break;
+    }
+
+    return false;
+}
+
+void AccessibleItem::accessibleDoAction(Action action)
+{
+    NavigationControl* control = navigationControl();
+    if (!control || !accessibleSupportsAction(action)) {
+        return;
+    }
+
+    switch (action) {
+    case Action::Press:
+        //! NOTE: Activate first, so that the control is the active one while it handles the trigger,
+        //! like it would be when the user reaches it with the keyboard
+        control->requestActive();
+        control->trigger();
+        break;
+    case Action::SetFocus:
+        control->requestActive();
+        break;
+    case Action::Undefined:
+        break;
+    }
+}
+
+NavigationControl* AccessibleItem::navigationControl() const
+{
+    return qobject_cast<NavigationControl*>(parent());
+}
+
 size_t AccessibleItem::accessibleChildCount() const
 {
     return static_cast<size_t>(m_children.size());
@@ -115,6 +163,12 @@ muse::modularity::ContextPtr AccessibleItem::iocContext() const
     return Contextable::iocContext();
 }
 
+static QRect sceneToGlobal(const QQuickItem* vitem, const QRectF& sceneRect)
+{
+    QPoint globalPos = vitem->window()->mapToGlobal(sceneRect.topLeft().toPoint());
+    return QRect(globalPos, sceneRect.size().toSize());
+}
+
 QRect AccessibleItem::accessibleRect() const
 {
     QQuickItem* vitem = resolveVisualItem();
@@ -122,9 +176,28 @@ QRect AccessibleItem::accessibleRect() const
         return QRect();
     }
 
-    QPointF scenePos = vitem->mapToScene(QPointF(0, 0));
-    QPoint globalPos = vitem->window()->mapToGlobal(scenePos.toPoint());
-    return QRect(globalPos.x(), globalPos.y(), vitem->width(), vitem->height());
+    return sceneToGlobal(vitem, QRectF(vitem->mapToScene(QPointF(0, 0)), vitem->size()));
+}
+
+QRect AccessibleItem::accessibleVisibleRect() const
+{
+    QQuickItem* vitem = resolveVisualItem();
+    if (!vitem || !vitem->window()) {
+        return QRect();
+    }
+
+    QRectF sceneRect(vitem->mapToScene(QPointF(0, 0)), vitem->size());
+    for (const QQuickItem* ancestor = vitem->parentItem(); ancestor; ancestor = ancestor->parentItem()) {
+        if (ancestor->clip()) {
+            sceneRect &= ancestor->mapRectToScene(ancestor->clipRect());
+        }
+    }
+
+    if (sceneRect.isEmpty()) {
+        return QRect();
+    }
+
+    return sceneToGlobal(vitem, sceneRect);
 }
 
 bool AccessibleItem::accessibleIgnored() const
@@ -166,6 +239,21 @@ void AccessibleItem::accessibleSelection(int selectionIndex, int* startOffset, i
 int AccessibleItem::accessibleSelectionCount() const
 {
     return m_selectedText.size();
+}
+
+bool AccessibleItem::accessibleTextEditable() const
+{
+    static const QMetaMethod textEditRequestedSignal = QMetaMethod::fromSignal(&AccessibleItem::textEditRequested);
+    return accessibleState(State::Enabled) && isSignalConnected(textEditRequestedSignal);
+}
+
+void AccessibleItem::accessibleSetText(const QString& text)
+{
+    if (!accessibleTextEditable()) {
+        return;
+    }
+
+    emit textEditRequested(text);
 }
 
 int AccessibleItem::accessibleCursorPosition() const
@@ -504,8 +592,11 @@ void AccessibleItem::setAccessibleParent(AccessibleItem* p)
 
     if (m_accessibleParent) {
         m_accessibleParent->addChild(this);
-        m_accessiblePropertyChanged.send(IAccessible::Property::Parent, Val());
     }
+
+    //! NOTE: Also when the item is left without a parent of its own, because it becomes a child
+    //! of the root again, which the controller has to know about too
+    m_accessiblePropertyChanged.send(IAccessible::Property::Parent, Val());
 
     emit accessiblePrnChanged();
 }
@@ -705,10 +796,16 @@ QQuickItem* AccessibleItem::resolveVisualItem() const
 
     QObject* prn = parent();
     while (prn) {
-        QQuickItem* vitem = qobject_cast<QQuickItem*>(prn);
-        if (vitem) {
+        if (QQuickItem* vitem = qobject_cast<QQuickItem*>(prn)) {
             return vitem;
         }
+
+        if (auto contentOwner = qobject_cast<IAccessibleContentOwner*>(prn)) {
+            if (QQuickItem* contentItem = contentOwner->accessibleContentItem()) {
+                return contentItem;
+            }
+        }
+
         prn = prn->parent();
     }
 
