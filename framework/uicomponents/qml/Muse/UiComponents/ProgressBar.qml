@@ -46,29 +46,28 @@ FocusScope {
 
         name: root.objectName != "" ? root.objectName : "ProgressBar"
         enabled: root.enabled && root.visible
-        panel: navCtrl.panel
         order: 1000
 
         accessible.role: MUAccessible.Range
-        accessible.name: root.progressStatus
-        accessible.ignored: true
+        accessible.name: Boolean(root.progressStatus) ? root.progressStatus : qsTrc("ui", "Progress")
         accessible.visualItem: root
 
         accessible.value: {
-            var current = Math.trunc((root.value * 100) / root.to) // to percent
-            if (current % 10 !== 0) {
-                return accessible.value
+            var range = root.to - root.from
+            if (range <= 0) {
+                return 0
             }
 
-            return current
+            var current = Math.trunc(((root.value - root.from) * 100) / range) // to percent
+            return Math.max(0, Math.min(100, current - (current % 10)))
         }
         accessible.minimumValue: 0
         accessible.maximumValue: 100
         accessible.stepSize: 1
 
-        onActiveChanged: function(active) {
-            if (active) {
-                accessible.ignored = false
+        onActiveChanged: {
+            if (navCtrl.active) {
+                root.ensureActiveFocus()
             }
         }
     }
