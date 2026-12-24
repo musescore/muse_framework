@@ -241,6 +241,7 @@ private:
     QVector<QPointF> polylinePx() const;
     bool isNearLinePx(const QPointF& px) const;
     GhostPoint ghostPointToPolylinePx(const QPointF& px) const;
+    int hoveredPointIndex() const;
 
     void updateCursor();
     void resetGestureState();
@@ -313,6 +314,7 @@ private:
     bool m_drawBackground = true;
 
     bool m_hoveredOnLine = false;
+    bool m_hovered = false;
     QPointF m_hoverPx;
     QPointF m_hoverGhostPx;
 
