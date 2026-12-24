@@ -35,7 +35,6 @@ namespace muse {
 class SystemInfo;
 class GlobalConfiguration;
 class BaseApplication;
-class IApplicationEventController;
 class TickerProvider;
 class MainEventLoop;
 class GlobalModule : public modularity::IModuleSetup
@@ -63,7 +62,6 @@ private:
     std::shared_ptr<GlobalConfiguration> m_configuration;
     std::shared_ptr<SystemInfo> m_systemInfo;
     std::shared_ptr<TickerProvider> m_tickerProvider;
-    std::shared_ptr<IApplicationEventController> m_eventController;
 
     std::optional<muse::logger::Level> m_loggerLevel;
 

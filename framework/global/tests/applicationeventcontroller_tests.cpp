@@ -137,3 +137,31 @@ TEST_F(Global_ApplicationEventControllerTests, BufferingStopsAfterTheFirstTake)
 
     EXPECT_TRUE(m_controller->takePendingEvents().empty());
 }
+
+TEST_F(Global_ApplicationEventControllerTests, BufferedEventIsNotConsumed)
+{
+    //! NOTE The application must still receive the event as usual
+    class Receiver : public QObject
+    {
+    public:
+        bool event(QEvent* e) override
+        {
+            if (e->type() == QEvent::FileOpen) {
+                received = true;
+                return true;
+            }
+            return QObject::event(e);
+        }
+
+        bool received = false;
+    };
+
+    m_controller->setPendingEventTypes({ QEvent::FileOpen });
+
+    Receiver receiver;
+    QFileOpenEvent event(QUrl("file:///tmp/project.aup4"));
+    QCoreApplication::sendEvent(&receiver, &event);
+
+    EXPECT_TRUE(receiver.received);
+    EXPECT_EQ(m_controller->takePendingEvents().size(), 1u);
+}
