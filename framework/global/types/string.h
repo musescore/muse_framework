@@ -22,6 +22,7 @@
 #ifndef MUSE_GLOBAL_STRING_H
 #define MUSE_GLOBAL_STRING_H
 
+#include <compare>
 #include <memory>
 #include <cstring>
 #include <vector>
@@ -110,22 +111,18 @@ public:
     }
 #endif
 
-    constexpr bool operator ==(Char c) const { return m_ch == c.m_ch; }
+    constexpr bool operator ==(const Char& c) const = default;
     constexpr bool operator ==(char16_t c) const { return m_ch == c; }
 #ifndef NO_QT_SUPPORT
     constexpr bool operator ==(QChar c) const { return m_ch == c.unicode(); }
 #endif
     constexpr bool operator ==(AsciiChar c) const { return m_ch == c.unicode(); }
 
-    constexpr bool operator >(Char c) const { return m_ch > c.m_ch; }
-    constexpr bool operator >(char16_t c) const { return m_ch > c; }
-    constexpr bool operator <(Char c) const { return m_ch < c.m_ch; }
-    constexpr bool operator <(char16_t c) const { return m_ch < c; }
-
-    constexpr bool operator >=(Char c) const { return m_ch >= c.m_ch; }
-    constexpr bool operator >=(char16_t c) const { return m_ch >= c; }
-    constexpr bool operator <=(Char c) const { return m_ch <= c.m_ch; }
-    constexpr bool operator <=(char16_t c) const { return m_ch <= c; }
+    constexpr auto operator <=>(const Char& c) const = default;
+    constexpr auto operator <=>(char16_t c) const { return m_ch <=> c; }
+#ifndef NO_QT_SUPPORT
+    constexpr auto operator <=>(QChar c) const { return m_ch <=> c.unicode(); }
+#endif
 
     constexpr char16_t unicode() const { return m_ch; }
 
@@ -231,10 +228,10 @@ public:
     bool operator ==(const AsciiStringView& s) const;
     inline bool operator ==(const char16_t* s) const { return constStr() == s; }
     bool operator ==(const char* s) const;
-    inline bool operator <(const String& s) const { return constStr() < s.constStr(); }
-    inline bool operator >(const String& s) const { return constStr() > s.constStr(); }
-    inline bool operator <=(const String& s) const { return constStr() <= s.constStr(); }
-    inline bool operator >=(const String& s) const { return constStr() >= s.constStr(); }
+    inline auto operator <=>(const String& s) const { return constStr() <=> s.constStr(); }
+#ifndef NO_QT_SUPPORT
+    inline auto operator <=>(const QString& s) const { return *this <=> fromQString(s); }
+#endif
 
     inline String& operator +=(const String& s) { return append(s); }
     String& operator +=(const char16_t* s);
