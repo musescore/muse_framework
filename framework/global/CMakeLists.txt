@@ -277,10 +277,6 @@ if (MUSE_MODULE_GLOBAL_LOGGER_DEBUGLEVEL)
     target_compile_definitions(muse_global PRIVATE MUSE_MODULE_GLOBAL_LOGGER_DEBUGLEVEL)
 endif()
 
-if (MUSE_MODULE_GLOBAL_MULTI_IOC)
-    target_compile_definitions(muse_global PUBLIC MUSE_MODULE_GLOBAL_MULTI_IOC)
-endif()
-
 if (MUSE_MODULE_GLOBAL_TESTS)
     add_subdirectory(tests)
 endif()

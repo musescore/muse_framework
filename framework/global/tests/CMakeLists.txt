@@ -20,6 +20,10 @@
 
 set(MODULE_TEST muse_global_tests)
 
+set(MODULE_TEST_DEF
+    muse_global_tests_BINARY_DIR="${CMAKE_CURRENT_BINARY_DIR}"
+)
+
 set(MODULE_TEST_SRC
     ${CMAKE_CURRENT_LIST_DIR}/mocks/applicationmock.h
     ${CMAKE_CURRENT_LIST_DIR}/mocks/filesystemmock.h
