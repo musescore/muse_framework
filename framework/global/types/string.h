@@ -22,6 +22,7 @@
 #ifndef MUSE_GLOBAL_STRING_H
 #define MUSE_GLOBAL_STRING_H
 
+#include <compare>
 #include <memory>
 #include <cstring>
 #include <vector>
@@ -110,22 +111,18 @@ public:
     }
 #endif
 
-    constexpr bool operator ==(Char c) const { return m_ch == c.m_ch; }
-    constexpr bool operator !=(Char c) const { return !operator ==(c); }
+    constexpr bool operator ==(const Char& c) const = default;
     constexpr bool operator ==(char16_t c) const { return m_ch == c; }
-    constexpr bool operator !=(char16_t c) const { return !operator ==(c); }
+#ifndef NO_QT_SUPPORT
+    constexpr bool operator ==(QChar c) const { return m_ch == c.unicode(); }
+#endif
     constexpr bool operator ==(AsciiChar c) const { return m_ch == c.unicode(); }
-    constexpr bool operator !=(AsciiChar c) const { return !operator ==(c); }
 
-    constexpr bool operator >(Char c) const { return m_ch > c.m_ch; }
-    constexpr bool operator >(char16_t c) const { return m_ch > c; }
-    constexpr bool operator <(Char c) const { return m_ch < c.m_ch; }
-    constexpr bool operator <(char16_t c) const { return m_ch < c; }
-
-    constexpr bool operator >=(Char c) const { return m_ch >= c.m_ch; }
-    constexpr bool operator >=(char16_t c) const { return m_ch >= c; }
-    constexpr bool operator <=(Char c) const { return m_ch <= c.m_ch; }
-    constexpr bool operator <=(char16_t c) const { return m_ch <= c; }
+    constexpr auto operator <=>(const Char& c) const = default;
+    constexpr auto operator <=>(char16_t c) const { return m_ch <=> c; }
+#ifndef NO_QT_SUPPORT
+    constexpr auto operator <=>(QChar c) const { return m_ch <=> c.unicode(); }
+#endif
 
     constexpr char16_t unicode() const { return m_ch; }
 
@@ -219,27 +216,22 @@ public:
     QString toQString() const;
 
     inline bool operator ==(const QString& s) const { return toQString() == s; }
-    inline bool operator !=(const QString& s) const { return !operator ==(s); }
 #endif
 
     String& operator=(const char16_t* str);
     void reserve(size_t i);
 
     inline bool operator ==(const String& s) const { return constStr() == s.constStr(); }
-    inline bool operator !=(const String& s) const { return !operator ==(s); }
 
     bool isEqualIgnoreCase(const String& s) const;
 
     bool operator ==(const AsciiStringView& s) const;
-    inline bool operator !=(const AsciiStringView& s) const { return !operator ==(s); }
     inline bool operator ==(const char16_t* s) const { return constStr() == s; }
-    inline bool operator !=(const char16_t* s) const { return !operator ==(s); }
     bool operator ==(const char* s) const;
-    inline bool operator !=(const char* s) const { return !operator ==(s); }
-    inline bool operator <(const String& s) const { return constStr() < s.constStr(); }
-    inline bool operator >(const String& s) const { return constStr() > s.constStr(); }
-    inline bool operator <=(const String& s) const { return constStr() <= s.constStr(); }
-    inline bool operator >=(const String& s) const { return constStr() >= s.constStr(); }
+    inline auto operator <=>(const String& s) const { return constStr() <=> s.constStr(); }
+#ifndef NO_QT_SUPPORT
+    inline auto operator <=>(const QString& s) const { return *this <=> fromQString(s); }
+#endif
 
     inline String& operator +=(const String& s) { return append(s); }
     String& operator +=(const char16_t* s);
@@ -448,14 +440,11 @@ public:
     }
 
     inline bool operator ==(const AsciiStringView& s) const { return m_size == s.m_size && std::memcmp(m_data, s.m_data, m_size) == 0; }
-    inline bool operator !=(const AsciiStringView& s) const { return !this->operator ==(s); }
     inline bool operator ==(const char* s) const
     {
         size_t sz = (s ? std::char_traits<char>::length(s) : 0);
         return m_size == sz && (s ? std::memcmp(m_data, s, m_size) == 0 : true);
     }
-
-    inline bool operator !=(const char* s) const { return !this->operator ==(s); }
 
     inline bool operator <(const AsciiStringView& s) const
     {
@@ -485,17 +474,8 @@ inline String operator+(const char16_t* s1, const String& s2) { String t(s1); t 
 } // namespace muse
 
 // ============================
-// Char (UTF-16)
-// ============================
-inline bool operator ==(const char16_t c1, const muse::Char c2) { return c2 == c1; }
-inline bool operator !=(const char16_t c1, const muse::Char c2) { return c2 != c1; }
-
-// ============================
 // String (UTF-16)
 // ============================
-inline bool operator ==(const char16_t* s1, const muse::String& s2) { return s2 == s1; }
-inline bool operator !=(const char16_t* s1, const muse::String& s2) { return s2 != s1; }
-
 template<>
 struct std::hash<muse::String>
 {
@@ -511,9 +491,6 @@ inline muse::logger::Stream& operator<<(muse::logger::Stream& s, const muse::Str
 // ============================
 // AsciiStringView (ASCII)
 // ============================
-inline bool operator ==(const char* s1, const muse::AsciiStringView& s2) { return s2 == s1; }
-inline bool operator !=(const char* s1, const muse::AsciiStringView& s2) { return s2 != s1; }
-
 inline muse::logger::Stream& operator<<(muse::logger::Stream& s, const muse::AsciiStringView& str)
 {
     s << str.ascii();
