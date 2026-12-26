@@ -43,6 +43,9 @@
 
 #include <QTimer>
 
+#include <algorithm>
+#include <iterator>
+
 using namespace muse::dock;
 using namespace KDDockWidgets;
 
@@ -130,9 +133,28 @@ bool DockSeparator::showResizeCursor() const
         return false;
     }
     auto* coreSepa = static_cast<Core::Separator*>(controller());
-    auto* layoutingSep = coreSepa->asLayoutingSeparator();
-    auto* container = layoutingSep->parentContainer();
-    return container
-           && (container->minPosForSeparator_global(layoutingSep)
-               != container->maxPosForSeparator_global(layoutingSep));
+    auto* layoutingSep = coreSepa ? coreSepa->asLayoutingSeparator() : nullptr;
+    auto* container = layoutingSep ? layoutingSep->parentContainer() : nullptr;
+    if (!container) {
+        return false;
+    }
+
+    // The layout can be transiently inconsistent, for example while items are being inserted
+    // or while a restored layout drops a group whose dock widget is unknown to this version.
+    // minPosForSeparator_global() and maxPosForSeparator_global() assert that the separator is
+    // still in the container and has a visible child on both sides, so check that first.
+    const auto separators = container->separators();
+    const auto separatorIt = std::find(separators.cbegin(), separators.cend(), layoutingSep);
+    if (separatorIt == separators.cend()) {
+        return false;
+    }
+
+    const auto children = container->visibleChildren();
+    const int separatorIndex = int(std::distance(separators.cbegin(), separatorIt));
+    if (separatorIndex < 0 || separatorIndex + 1 >= int(children.size())) {
+        return false;
+    }
+
+    return container->minPosForSeparator_global(layoutingSep)
+           != container->maxPosForSeparator_global(layoutingSep);
 }
