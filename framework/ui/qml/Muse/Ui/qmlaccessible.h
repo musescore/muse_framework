@@ -114,6 +114,7 @@ public:
     STATE_PROPERTY(selected, State::Selected)
     STATE_PROPERTY(focused, State::Focused)
     STATE_PROPERTY(checked, State::Checked)
+    STATE_PROPERTY(checkable, State::Checkable)
 
     AccessibleItem(QObject* parent = nullptr);
     explicit AccessibleItem(const muse::modularity::ContextPtr& iocCtx, QObject* parent = nullptr);

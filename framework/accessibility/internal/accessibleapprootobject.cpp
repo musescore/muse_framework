@@ -66,9 +66,11 @@ void AccessibleAppRootObject::init()
 
 AccessibleAppRootObject::~AccessibleAppRootObject()
 {
-    QAccessible::installActivationObserver(nullptr);
-    delete s_activationObserver;
-    s_activationObserver = nullptr;
+    if (s_activationObserver) {
+        QAccessible::removeActivationObserver(s_activationObserver);
+        delete s_activationObserver;
+        s_activationObserver = nullptr;
+    }
 }
 
 QObject* AccessibleAppRootObject::asQObject()

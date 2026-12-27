@@ -79,7 +79,8 @@ public:
         Active,
         Focused,
         Selected,
-        Checked
+        Checked,
+        Checkable
     };
 
     //! Actions that an accessibility client (a screen reader, or the platform itself) can perform on an item
@@ -120,7 +121,7 @@ public:
         {
             startPosition = map.value("startPosition").toInt();
             endPosition = map.value("endPosition").toInt();
-            text = map.value("startPosition").toString();
+            text = map.value("text").toString();
         }
 
         QVariantMap toMap() const

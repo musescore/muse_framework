@@ -195,7 +195,12 @@ QAccessibleInterface* AccessibleWindowInterface::focusChild() const
 QAccessible::State AccessibleWindowInterface::state() const
 {
     QAccessible::State st;
-    st.active = true;
+    if (!m_window) {
+        st.invalid = true;
+        return st;
+    }
+    st.active = m_window->isActive();
+    st.invisible = !m_window->isVisible();
     return st;
 }
 
@@ -204,9 +209,9 @@ QAccessible::Role AccessibleWindowInterface::role() const
     return QAccessible::Window;
 }
 
-QString AccessibleWindowInterface::text(QAccessible::Text) const
+QString AccessibleWindowInterface::text(QAccessible::Text textType) const
 {
-    if (!m_window) {
+    if (!m_window || textType != QAccessible::Name) {
         return {};
     }
     return m_window->title();
