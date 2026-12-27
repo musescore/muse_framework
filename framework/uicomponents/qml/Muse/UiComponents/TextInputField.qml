@@ -60,8 +60,7 @@ FocusScope {
 
     readonly property alias clearTextButton: clearTextButtonItem
     readonly property bool showIndeterminateAccessible: root.isIndeterminate
-                                                        && (!valueInput.activeFocus
-                                                            || valueInput.text === String(root.currentText === undefined ? "" : root.currentText))
+                                                        && (!valueInput.activeFocus || !prv.editedSinceFocus)
 
     signal textChanged(var newTextValue)
     signal textEdited(var newTextValue)
@@ -75,6 +74,7 @@ FocusScope {
     }
 
     function clear() {
+        prv.editedSinceFocus = valueInput.activeFocus
         valueInput.text = ""
         currentText = ""
         textCleared()
@@ -98,10 +98,20 @@ FocusScope {
         }
     }
 
+    onIsIndeterminateChanged: {
+        prv.editedSinceFocus = false
+    }
+
     implicitHeight: 30
     implicitWidth: parent.width
 
     opacity: root.enabled ? 1.0 : ui.theme.itemOpacityDisabled
+
+    QtObject {
+        id: prv
+
+        property bool editedSinceFocus: false
+    }
 
     FocusListener {
         item: root
@@ -167,6 +177,7 @@ FocusScope {
                 return
             }
 
+            prv.editedSinceFocus = valueInput.activeFocus
             root.textChanged(valueInput.text)
             root.textEdited(valueInput.text)
         }
@@ -279,6 +290,8 @@ FocusScope {
             }
 
             onActiveFocusChanged: {
+                prv.editedSinceFocus = false
+
                 if (activeFocus) {
                     navCtrl.requestActive()
                     selectAll()
@@ -296,7 +309,13 @@ FocusScope {
             }
 
             onTextEdited: {
-                if (!acceptableInput || accessibleTextEdits.isApplying) {
+                if (accessibleTextEdits.isApplying) {
+                    return
+                }
+
+                prv.editedSinceFocus = true
+
+                if (!acceptableInput) {
                     return
                 }
 
