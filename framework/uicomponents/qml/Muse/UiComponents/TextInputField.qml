@@ -59,6 +59,9 @@ FocusScope {
     readonly property alias accessible: navCtrl.accessible
 
     readonly property alias clearTextButton: clearTextButtonItem
+    readonly property bool showIndeterminateAccessible: root.isIndeterminate
+                                                        && (!valueInput.activeFocus
+                                                            || valueInput.text === String(root.currentText === undefined ? "" : root.currentText))
 
     signal textChanged(var newTextValue)
     signal textEdited(var newTextValue)
@@ -110,16 +113,16 @@ FocusScope {
         enabled: root.enabled && root.visible
 
         accessible.role: MUAccessible.EditableText
-        accessible.name: root.isIndeterminate
+        accessible.name: root.showIndeterminateAccessible
                          ? root.indeterminateText
                          : (Boolean(valueInput.text) ? valueInput.text + (measureUnitsLabel.text !== "" ? " " + measureUnitsLabel.text : "")
                                                      : valueInput.placeholderText)
         accessible.visualItem: root
-        accessible.text: (root.isIndeterminate && !valueInput.activeFocus) ? root.indeterminateText : valueInput.text
-        accessible.selectedText: valueInput.selectedText
-        accessible.selectionStart: valueInput.selectionStart
-        accessible.selectionEnd: valueInput.selectionEnd
-        accessible.cursorPosition: valueInput.cursorPosition
+        accessible.text: root.showIndeterminateAccessible ? root.indeterminateText : valueInput.text
+        accessible.selectedText: root.showIndeterminateAccessible ? "" : valueInput.selectedText
+        accessible.selectionStart: root.showIndeterminateAccessible ? 0 : valueInput.selectionStart
+        accessible.selectionEnd: root.showIndeterminateAccessible ? 0 : valueInput.selectionEnd
+        accessible.cursorPosition: root.showIndeterminateAccessible ? 0 : valueInput.cursorPosition
 
         onActiveChanged: {
             if (navCtrl.active) {

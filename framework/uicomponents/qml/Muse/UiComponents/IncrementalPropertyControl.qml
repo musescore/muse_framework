@@ -154,9 +154,10 @@ Item {
         currentText: ui.df.formatReal(root.currentValue ? root.currentValue : 0.0, decimals)
 
         navigation.accessible.role: MUAccessible.SpinBox
-        navigation.accessible.text: root.isIndeterminate ? textInputField.indeterminateText : textInputField.inputField.text
         navigation.accessible.value: root.isIndeterminate
-                                     ? textInputField.indeterminateText
+                                     ? (textInputField.showIndeterminateAccessible
+                                        ? textInputField.indeterminateText
+                                        : textInputField.inputField.text)
                                      : currentValue + (measureUnitsSymbol !== "" ? " " + measureUnitsSymbol : "")
         navigation.accessible.minimumValue: root.minValue
         navigation.accessible.maximumValue: root.maxValue
