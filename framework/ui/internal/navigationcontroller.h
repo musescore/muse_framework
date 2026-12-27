@@ -158,6 +158,7 @@ private:
     async::Notification m_highlightChanged;
 
     INavigationControl* m_defaultNavigationControl = nullptr;
+    QMetaObject::Connection m_defaultControlDestroyedConn;
     INavigationSection* m_prioritySection = nullptr;
     INavigationControl* m_lastActiveControl = nullptr;
 

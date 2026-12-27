@@ -364,6 +364,16 @@ void NavigationController::unreg(INavigationSection* section)
     if (m_prioritySection == section) {
         m_prioritySection = nullptr;
     }
+
+    for (const INavigationPanel* panel : section->panels()) {
+        if (m_defaultNavigationControl && muse::contains(panel->controls(), m_defaultNavigationControl)) {
+            QObject::disconnect(m_defaultControlDestroyedConn);
+            m_defaultNavigationControl = nullptr;
+        }
+        if (m_lastActiveControl && muse::contains(panel->controls(), m_lastActiveControl)) {
+            m_lastActiveControl = nullptr;
+        }
+    }
 }
 
 const std::set<INavigationSection*>& NavigationController::sections() const
@@ -495,9 +505,8 @@ void NavigationController::resetNavigation()
     if (m_defaultNavigationControl) {
         INavigationPanel* panel = m_defaultNavigationControl->panel();
         INavigationSection* section = panel ? panel->section() : nullptr;
-        if (section->enabled()) {
-            m_defaultNavigationControl->setActive(true);
-            m_navigationChanged.notify();
+        if (section && section->enabled() && panel->enabled() && m_defaultNavigationControl->enabled()) {
+            onActiveRequested(section, panel, m_defaultNavigationControl, true);
         }
     } else {
         doActivateFirst();
@@ -718,7 +727,20 @@ const INavigationControl* NavigationController::findControl(const std::string& s
 
 void NavigationController::setDefaultNavigationControl(INavigationControl* control)
 {
+    if (m_defaultNavigationControl == control) {
+        return;
+    }
+
+    QObject::disconnect(m_defaultControlDestroyedConn);
     m_defaultNavigationControl = control;
+
+    if (QObject* obj = dynamic_cast<QObject*>(control)) {
+        m_defaultControlDestroyedConn = QObject::connect(obj, &QObject::destroyed, this, [this, control]() {
+            if (m_defaultNavigationControl == control) {
+                m_defaultNavigationControl = nullptr;
+            }
+        });
+    }
 }
 
 void NavigationController::setPrioritySection(INavigationSection* section)
@@ -892,6 +914,11 @@ void NavigationController::goToPrevSection(bool isActivateLastPanel)
     INavigationSection* prevSec = prevEnabled(m_sections, activeSec->index());
     if (!prevSec) { // active is first
         prevSec = lastEnabled(m_sections); // the last to be the prev
+    }
+
+    if (!prevSec) {
+        LOGI() << "no enabled sections!";
+        return;
     }
 
     doActivateSection(prevSec, isActivateLastPanel);

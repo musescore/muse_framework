@@ -23,6 +23,7 @@
 #pragma once
 
 #include <QObject>
+#include <QPointer>
 #include <QTimer>
 #include <qqmlintegration.h>
 
@@ -70,7 +71,7 @@ private:
     void clearBuffer();
 
     QStringList m_stringList;
-    NavigationPanel* m_panel = nullptr;
+    QPointer<NavigationPanel> m_panel;
     int m_controlColumn = -1;
 
     QString m_inputString;

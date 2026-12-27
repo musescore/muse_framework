@@ -154,7 +154,7 @@ QVariant AccessibleItem::accessibleValueStepSize() const
 
 void AccessibleItem::accessibleSelection(int selectionIndex, int* startOffset, int* endOffset) const
 {
-    if (selectionIndex == 0) {
+    if (selectionIndex == 0 && m_selectionStart != m_selectionEnd) {
         *startOffset = m_selectionStart;
         *endOffset = m_selectionEnd;
     } else {
@@ -165,7 +165,7 @@ void AccessibleItem::accessibleSelection(int selectionIndex, int* startOffset, i
 
 int AccessibleItem::accessibleSelectionCount() const
 {
-    return m_selectedText.size();
+    return (m_selectionStart != m_selectionEnd) ? 1 : 0;
 }
 
 int AccessibleItem::accessibleCursorPosition() const
@@ -175,11 +175,10 @@ int AccessibleItem::accessibleCursorPosition() const
 
 QString AccessibleItem::accessibleText(int start, int end) const
 {
-#if defined(Q_OS_LINUX)
-    return text().mid(start, end - start + 1);
-#else
+    if (start < 0 || end <= start) {
+        return QString();
+    }
     return text().mid(start, end - start);
-#endif
 }
 
 //! NOTE: qaccessible.cpp - textLineBoundary
@@ -226,7 +225,7 @@ QString AccessibleItem::accessibleTextBeforeOffset(int offset, TextBoundaryType 
     }
 
     *startOffset = *endOffset = -1;
-    if (txt.isEmpty() || offset < 0 || offset >= txt.length()) {
+    if (txt.isEmpty() || offset <= 0 || offset > txt.length()) {
         return QString();
     }
 
@@ -265,6 +264,11 @@ QString AccessibleItem::accessibleTextBeforeOffset(int offset, TextBoundaryType 
     } while (boundary.toPreviousBoundary() > 0);
     Q_ASSERT(boundary.position() >= 0);
     *endOffset = boundary.position();
+
+    if (*endOffset <= 0) {
+        *startOffset = *endOffset = -1;
+        return QString();
+    }
 
     while (boundary.toPreviousBoundary() > 0) {
         if ((boundary.boundaryReasons() & (QTextBoundaryFinder::StartOfItem | QTextBoundaryFinder::EndOfItem))) {
@@ -346,18 +350,80 @@ QString AccessibleItem::accessibleTextAfterOffset(int offset, TextBoundaryType b
     if ((*startOffset == -1) || (*endOffset == -1) || (*startOffset == *endOffset)) {
         *endOffset = -1;
         *startOffset = -1;
+        return QString();
     }
 
     return txt.mid(*startOffset, *endOffset - *startOffset);
 }
 
-QString AccessibleItem::accessibleTextAtOffset(int, TextBoundaryType, int* startOffset, int* endOffset) const
+QString AccessibleItem::accessibleTextAtOffset(int offset, TextBoundaryType boundaryType, int* startOffset, int* endOffset) const
 {
-    //! NOTE: very simplified selection mode
-    *startOffset = m_selectionStart;
-    *endOffset = m_selectionEnd;
+    const QString txt = accessibleText(0, accessibleCharacterCount());
 
-    return accessibleText(*startOffset, *endOffset);
+    if (offset == -1) {
+        offset = txt.length();
+    }
+
+    *startOffset = *endOffset = -1;
+    if (txt.isEmpty() || offset < 0 || offset > txt.length()) {
+        return QString();
+    }
+
+    if (boundaryType == TextBoundaryType::NoBoundary) {
+        *startOffset = 0;
+        *endOffset = txt.length();
+        return txt;
+    }
+
+    if (boundaryType == TextBoundaryType::LineBoundary || boundaryType == TextBoundaryType::ParagraphBoundary) {
+        return textLineBoundary(0, txt, offset, startOffset, endOffset);
+    }
+
+    if (offset >= txt.length()) {
+        return QString();
+    }
+
+    QTextBoundaryFinder::BoundaryType type = QTextBoundaryFinder::Grapheme;
+    switch (boundaryType) {
+    case TextBoundaryType::CharBoundary:
+        type = QTextBoundaryFinder::Grapheme;
+        break;
+    case TextBoundaryType::WordBoundary:
+        type = QTextBoundaryFinder::Word;
+        break;
+    case TextBoundaryType::SentenceBoundary:
+        type = QTextBoundaryFinder::Sentence;
+        break;
+    default:
+        Q_UNREACHABLE();
+    }
+
+    QTextBoundaryFinder boundary(type, txt);
+    boundary.setPosition(offset);
+
+    do {
+        if ((boundary.boundaryReasons() & (QTextBoundaryFinder::StartOfItem | QTextBoundaryFinder::EndOfItem))) {
+            break;
+        }
+    } while (boundary.toPreviousBoundary() > 0);
+    Q_ASSERT(boundary.position() >= 0);
+    *startOffset = boundary.position();
+
+    while (true) {
+        int toNext = boundary.toNextBoundary();
+        if (toNext < 0) {
+            boundary.setPosition(txt.length());
+            break;
+        }
+        if ((boundary.boundaryReasons() & (QTextBoundaryFinder::StartOfItem | QTextBoundaryFinder::EndOfItem))
+            || toNext >= txt.length()) {
+            break;
+        }
+    }
+    Q_ASSERT(boundary.position() <= txt.length());
+    *endOffset = boundary.position();
+
+    return txt.mid(*startOffset, *endOffset - *startOffset);
 }
 
 int AccessibleItem::accessibleCharacterCount() const
