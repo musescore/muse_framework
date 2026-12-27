@@ -58,12 +58,13 @@ FocusScope {
         enabled: root.enabled && root.visible
 
         accessible.role: MUAccessible.CheckBox
-        accessible.name: root.text
+        accessible.name: Boolean(root.text) ? root.text : root.toolTipTitle
+        accessible.description: root.toolTipDescription
         accessible.checked: root.checked
 
         onActiveChanged: {
-            if (!root.activeFocus) {
-                root.forceActiveFocus()
+            if (navCtrl.active) {
+                root.ensureActiveFocus()
             }
         }
 

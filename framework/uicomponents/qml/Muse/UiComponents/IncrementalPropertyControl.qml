@@ -154,7 +154,12 @@ Item {
         currentText: ui.df.formatReal(root.currentValue ? root.currentValue : 0.0, decimals)
 
         navigation.accessible.role: MUAccessible.SpinBox
-        navigation.accessible.value: currentValue + (measureUnitsSymbol !== "" ? " " + measureUnitsSymbol : "")
+        navigation.accessible.value: root.isIndeterminate
+                                     ? textInputField.indeterminateText
+                                     : currentValue + (measureUnitsSymbol !== "" ? " " + measureUnitsSymbol : "")
+        navigation.accessible.minimumValue: root.minValue
+        navigation.accessible.maximumValue: root.maxValue
+        navigation.accessible.stepSize: root.step
         navigation.onNavigationEvent: function(event) {
             if (!textInputField.activeFocus) {
                 return

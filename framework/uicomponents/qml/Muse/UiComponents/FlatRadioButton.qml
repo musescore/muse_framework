@@ -99,7 +99,8 @@ RadioDelegate {
         enabled: root.enabled && root.visible
 
         accessible.role: MUAccessible.RadioButton
-        accessible.name: root.text
+        accessible.name: Boolean(root.text) ? root.text : root.toolTipTitle
+        accessible.description: root.toolTipDescription
         accessible.checked: root.checked
 
         onTriggered: root.toggled()

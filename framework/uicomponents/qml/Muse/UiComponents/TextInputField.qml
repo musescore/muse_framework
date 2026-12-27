@@ -110,8 +110,10 @@ FocusScope {
         enabled: root.enabled && root.visible
 
         accessible.role: MUAccessible.EditableText
-        accessible.name: Boolean(valueInput.text) ? valueInput.text + (measureUnitsLabel.text !== "" ? " " + measureUnitsLabel.text : "")
-                                                  : valueInput.placeholderText
+        accessible.name: root.isIndeterminate
+                         ? root.indeterminateText
+                         : (Boolean(valueInput.text) ? valueInput.text + (measureUnitsLabel.text !== "" ? " " + measureUnitsLabel.text : "")
+                                                     : valueInput.placeholderText)
         accessible.visualItem: root
         accessible.text: valueInput.text
         accessible.selectedText: valueInput.selectedText
@@ -327,7 +329,8 @@ FocusScope {
             accentButton: true
 
             navigation.panel: navCtrl.panel
-            navigation.order: navCtrl.order + 1
+            navigation.row: navCtrl.row
+            navigation.column: Math.max(navCtrl.order, navCtrl.column) + 1
 
             onClicked: {
                 root.clear()

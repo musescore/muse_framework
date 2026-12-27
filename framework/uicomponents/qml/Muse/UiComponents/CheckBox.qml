@@ -60,10 +60,11 @@ FocusScope {
         accessible.role: MUAccessible.CheckBox
         accessible.name: root.text
         accessible.checked: root.checked
+        accessible.description: root.isIndeterminate ? qsTrc("ui", "mixed", "checkstate") : ""
 
         onActiveChanged: {
-            if (!root.activeFocus) {
-                root.forceActiveFocus()
+            if (navCtrl.active) {
+                root.ensureActiveFocus()
             }
         }
 
