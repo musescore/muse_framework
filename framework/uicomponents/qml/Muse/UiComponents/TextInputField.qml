@@ -115,7 +115,7 @@ FocusScope {
                          : (Boolean(valueInput.text) ? valueInput.text + (measureUnitsLabel.text !== "" ? " " + measureUnitsLabel.text : "")
                                                      : valueInput.placeholderText)
         accessible.visualItem: root
-        accessible.text: valueInput.text
+        accessible.text: (root.isIndeterminate && !valueInput.activeFocus) ? root.indeterminateText : valueInput.text
         accessible.selectedText: valueInput.selectedText
         accessible.selectionStart: valueInput.selectionStart
         accessible.selectionEnd: valueInput.selectionEnd

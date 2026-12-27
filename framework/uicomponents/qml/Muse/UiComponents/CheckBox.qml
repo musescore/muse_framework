@@ -58,9 +58,12 @@ FocusScope {
         name: root.objectName != "" ? root.objectName : "CheckBox"
         enabled: root.enabled && root.visible
         accessible.role: MUAccessible.CheckBox
-        accessible.name: root.text
+        accessible.name: root.isIndeterminate
+                         ? (Boolean(root.text)
+                            ? root.text + ", " + qsTrc("ui", "mixed", "checkstate")
+                            : qsTrc("ui", "mixed", "checkstate"))
+                         : root.text
         accessible.checked: root.checked
-        accessible.description: root.isIndeterminate ? qsTrc("ui", "mixed", "checkstate") : ""
 
         onActiveChanged: {
             if (navCtrl.active) {
