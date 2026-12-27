@@ -135,7 +135,7 @@ Item {
             accessible.name: root.displayText
 
             onActiveChanged: {
-                if (!mainItem.activeFocus) {
+                if (navCtrl.active && !mainItem.activeFocus) {
                     mainItem.forceActiveFocus()
                 }
             }

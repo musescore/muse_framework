@@ -52,7 +52,7 @@ Item {
 
             for (var i = 0; i < view.count; ++i) {
                 var item = view.itemAtIndex(i)
-                if (currentItemNavigationName === item.navigation.name) {
+                if (Boolean(item) && currentItemNavigationName === item.navigation.name) {
                     return currentItemNavigationName
                 }
             }

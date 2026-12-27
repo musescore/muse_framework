@@ -47,7 +47,10 @@ RadioButtonGroup {
             return
         }
 
-        (root.itemAtIndex(0) as FlatRadioButton).navigation.requestActive()
+        var btn = root.itemAtIndex(0) as FlatRadioButton
+        if (btn) {
+            btn.navigation.requestActive()
+        }
     }
 
     implicitHeight: ui.theme.defaultButtonSize

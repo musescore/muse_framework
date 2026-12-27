@@ -159,9 +159,8 @@ DropdownView {
                 onNavigationEvent: function(event) {
                     if (event.type === NavigationEvent.AboutActive) {
                         var item = view.itemAtIndex(root.currentIndex)
-                        var controlName = item.navigation.name
-                        if (controlName !== "") {
-                            event.setData("controlName", controlName)
+                        if (Boolean(item) && item.navigation.name !== "") {
+                            event.setData("controlName", item.navigation.name)
                         }
                     }
                 }
@@ -286,7 +285,7 @@ DropdownView {
                 }
 
                 mouseArea.onContainsMouseChanged: {
-                    if (!loader.item.truncated) {
+                    if (!loader.item || !loader.item.truncated) {
                         return
                     }
 
