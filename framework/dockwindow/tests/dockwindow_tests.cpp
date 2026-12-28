@@ -61,7 +61,7 @@
 #include "rcommand/internal/commandsregister.h"
 #include "rcommand/internal/commandsstate.h"
 
-#include "shortcuts_v2/tests/mocks/commandshortcutsregistermock.h"
+#include "shortcuts/tests/mocks/commandshortcutsregistermock.h"
 #include "ui/tests/mocks/uistatemock.h"
 
 using ::testing::_;

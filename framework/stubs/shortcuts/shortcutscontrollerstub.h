@@ -28,8 +28,12 @@ namespace muse::shortcuts {
 class ShortcutsControllerStub : public IShortcutsController
 {
 public:
+
+    bool active() override;
+    void setActive(bool active) override;
+    async::Notification activeChanged() const override;
+
     void activate(const std::string& sequence) override;
-    bool isRegistered(const std::string& sequence) const override;
 };
 }
 

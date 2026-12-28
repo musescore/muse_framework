@@ -35,7 +35,7 @@
 #include "rcommand/icommanddispatcher.h"
 #include "rcommand/icommandsregister.h"
 #include "rcommand/icommandsstate.h"
-#include "shortcuts_v2/icommandshortcutsregister.h"
+#include "shortcuts/icommandshortcutsregister.h"
 
 #include "muse_framework_config.h"
 

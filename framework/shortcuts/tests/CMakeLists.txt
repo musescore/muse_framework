@@ -31,7 +31,7 @@ set(MODULE_TEST_LINK
 )
 
 set(MODULE_TEST_INCLUDE
-    ${MUSE_FRAMEWORK_SRC_PATH}/shortcuts_v2
+    ${MUSE_FRAMEWORK_SRC_PATH}/shortcuts
     ${MUSE_FRAMEWORK_SRC_PATH}/multiwindows
 )
 

@@ -5,7 +5,7 @@
  * MuseScore Studio
  * Music Composition & Notation
  *
- * Copyright (C) 2021 MuseScore Limited and others
+ * Copyright (C) 2026 MuseScore Limited and others
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License version 3 as
@@ -25,9 +25,12 @@
 #include <QKeySequence>
 
 #include "shortcuts/shortcutstypes.h"
+#include "ui/navigationcommands.h"
 
 using namespace muse::uicomponents;
 using namespace muse::shortcuts;
+using namespace muse::rcommand;
+using namespace muse::ui;
 
 ShortcutOverrideModel::ShortcutOverrideModel(QObject* parent)
     : QObject(parent), muse::Contextable(muse::iocCtxForQmlObject(this))
@@ -66,7 +69,7 @@ bool ShortcutOverrideModel::handleShortcut(Qt::Key key, Qt::KeyboardModifiers mo
     const Shortcut& shortcut = this->disallowedOverride(newKey, newModifiers);
     bool found = shortcut.isValid();
     if (found) {
-        dispatcher()->dispatch(shortcut.action);
+        dispatcher()->dispatch(shortcut.command);
     }
 
     return found;
@@ -90,35 +93,37 @@ void ShortcutOverrideModel::setDirectionKeysForOverride(const ShortcutOverrideMo
 
 void ShortcutOverrideModel::loadDisallowedOverrides()
 {
+    m_notAllowedForOverrideShortcuts.clear();
+
     //! NOTE: navigation shortcuts cannot be overridden...
-    static const std::vector<std::string> actionCodes {
-        "nav-next-section",
-        "nav-prev-section",
-        "nav-next-panel",
-        "nav-prev-panel",
-        "nav-next-tab",
-        "nav-prev-tab",
-        "nav-trigger-control",
-        "nav-first-control",
-        "nav-last-control",
-        "nav-nextrow-control",
-        "nav-prevrow-control"
+    static const std::vector<Command> commands {
+        NextSectionCommand::id,
+        PrevSectionCommand::id,
+        NextPanelCommand::id,
+        PrevPanelCommand::id,
+        NextTabCommand::id,
+        PrevTabCommand::id,
+        TriggerControlCommand::id,
+        FirstControlCommand::id,
+        LastControlCommand::id,
+        NextRowControlCommand::id,
+        PrevRowControlCommand::id
     };
 
-    for (const std::string& actionCode : actionCodes) {
-        m_notAllowedForOverrideShortcuts.push_back(shortcutsRegister()->shortcut(actionCode));
+    for (const Command& command : commands) {
+        m_notAllowedForOverrideShortcuts.push_back(shortcutsRegister()->shortcut(command));
     }
 
     if (!m_directionKeysForOverride.testFlag(DirectionKey::LeftRight)) {
         // We don't want to override left/right - dispatch navigation instead...
-        m_notAllowedForOverrideShortcuts.push_back(shortcutsRegister()->shortcut("nav-left"));
-        m_notAllowedForOverrideShortcuts.push_back(shortcutsRegister()->shortcut("nav-right"));
+        m_notAllowedForOverrideShortcuts.push_back(shortcutsRegister()->shortcut(LeftCommand::id));
+        m_notAllowedForOverrideShortcuts.push_back(shortcutsRegister()->shortcut(RightCommand::id));
     }
 
     if (!m_directionKeysForOverride.testFlag(DirectionKey::UpDown)) {
         // We don't want to override up/down - dispatch navigation instead...
-        m_notAllowedForOverrideShortcuts.push_back(shortcutsRegister()->shortcut("nav-up"));
-        m_notAllowedForOverrideShortcuts.push_back(shortcutsRegister()->shortcut("nav-down"));
+        m_notAllowedForOverrideShortcuts.push_back(shortcutsRegister()->shortcut(UpCommand::id));
+        m_notAllowedForOverrideShortcuts.push_back(shortcutsRegister()->shortcut(DownCommand::id));
     }
 }
 

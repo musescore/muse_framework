@@ -107,8 +107,8 @@ qt_add_qml_module(muse_uicomponents_qml
         widgetview.h
         windowview.cpp
         windowview.h
-        shortcutoverridemodel_v2.cpp
-        shortcutoverridemodel_v2.h
+        shortcutoverridemodel.cpp
+        shortcutoverridemodel.h
 
         testtableviewmodel.cpp
         testtableviewmodel.h

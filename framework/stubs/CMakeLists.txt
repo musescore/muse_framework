@@ -71,7 +71,7 @@ if (NOT MUSE_MODULE_NETWORK)
 endif()
 
 if (NOT MUSE_MODULE_SHORTCUTS)
-    add_subdirectory(shortcuts_v2)
+    add_subdirectory(shortcuts)
 endif()
 
 if (NOT MUSE_MODULE_TOURS)

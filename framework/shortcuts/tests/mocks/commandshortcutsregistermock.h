@@ -23,7 +23,7 @@
 
 #include <gmock/gmock.h>
 
-#include "shortcuts_v2/icommandshortcutsregister.h"
+#include "shortcuts/icommandshortcutsregister.h"
 
 namespace muse::shortcuts {
 class CommandShortcutsRegisterMock : public ICommandShortcutsRegister

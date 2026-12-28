@@ -32,7 +32,7 @@
 #include "modularity/ioc.h"
 #include "rcommand/icommandsstate.h"
 #include "rcommand/icommandsregister.h"
-#include "shortcuts_v2/icommandshortcutsregister.h"
+#include "shortcuts/icommandshortcutsregister.h"
 
 #include "muse_framework_config.h"
 

@@ -5,7 +5,7 @@
  * MuseScore Studio
  * Music Composition & Notation
  *
- * Copyright (C) 2021 MuseScore Limited and others
+ * Copyright (C) 2026 MuseScore Limited and others
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License version 3 as
@@ -28,8 +28,8 @@
 #include "async/asyncable.h"
 
 #include "modularity/ioc.h"
-#include "shortcuts/ishortcutsregister.h"
-#include "actions/iactionsdispatcher.h"
+#include "shortcuts/icommandshortcutsregister.h"
+#include "rcommand/icommanddispatcher.h"
 
 namespace muse::uicomponents {
 class ShortcutOverrideModel : public QObject, public muse::Contextable, public async::Asyncable
@@ -41,8 +41,8 @@ class ShortcutOverrideModel : public QObject, public muse::Contextable, public a
 
     QML_ELEMENT;
 
-    muse::ContextInject<shortcuts::IShortcutsRegister> shortcutsRegister = { this };
-    muse::ContextInject<actions::IActionsDispatcher> dispatcher = { this };
+    muse::GlobalInject<shortcuts::ICommandShortcutsRegister> shortcutsRegister;
+    muse::ContextInject<rcommand::ICommandDispatcher> dispatcher = { this };
 
 public:
     explicit ShortcutOverrideModel(QObject* parent = nullptr);

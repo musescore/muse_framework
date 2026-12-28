@@ -40,6 +40,7 @@ std::string ShortcutsModule::moduleName() const
 void ShortcutsModule::registerExports()
 {
     globalIoc()->registerExport<IShortcutsConfiguration>(mname, new ShortcutsConfigurationStub());
+    globalIoc()->registerExport<ICommandShortcutsRegister>(mname, new ShortcutsRegisterStub());
 }
 
 IContextSetup* ShortcutsModule::newContext(const muse::modularity::ContextPtr& ctx) const
@@ -49,6 +50,5 @@ IContextSetup* ShortcutsModule::newContext(const muse::modularity::ContextPtr& c
 
 void ShortcutsContext::registerExports()
 {
-    ioc()->registerExport<IShortcutsRegister>(mname, new ShortcutsRegisterStub());
     ioc()->registerExport<IShortcutsController>(mname, new ShortcutsControllerStub());
 }

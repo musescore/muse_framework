@@ -21,7 +21,9 @@
  */
 #pragma once
 
-#include "shortcuts_v2/ishortcutsconfiguration.h"
+#include "shortcuts/ishortcutsconfiguration.h"
+
+#include "muse_framework_config.h"
 
 namespace muse::shortcuts {
 class ShortcutsConfigurationStub : public IShortcutsConfiguration
@@ -29,9 +31,6 @@ class ShortcutsConfigurationStub : public IShortcutsConfiguration
 public:
     QString currentKeyboardLayout() const override;
     void setCurrentKeyboardLayout(const QString& layout) override;
-
-    io::path_t shortcutsUserAppDataPath() const override;
-    io::path_t shortcutsAppDataPath() const override;
 
     std::string defaultShortcutsName() const override;
     std::vector<std::string> availableShortcutsPresets() const override;

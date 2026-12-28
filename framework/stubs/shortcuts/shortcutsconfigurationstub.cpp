@@ -33,16 +33,6 @@ void ShortcutsConfigurationStub::setCurrentKeyboardLayout(const QString&)
 {
 }
 
-io::path_t ShortcutsConfigurationStub::shortcutsUserAppDataPath() const
-{
-    return io::path_t();
-}
-
-io::path_t ShortcutsConfigurationStub::shortcutsAppDataPath() const
-{
-    return io::path_t();
-}
-
 std::string ShortcutsConfigurationStub::defaultShortcutsName() const
 {
     return "shortcuts";

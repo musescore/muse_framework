@@ -27,7 +27,7 @@
 #include "extensionscommands.h"
 
 #include "muse_framework_config.h"
-#include "shortcuts_v2/shortcutstypes.h"
+#include "shortcuts/shortcutstypes.h"
 
 #include "log.h"
 

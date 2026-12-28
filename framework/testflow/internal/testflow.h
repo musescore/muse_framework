@@ -36,7 +36,7 @@
 #include "global/iapplication.h"
 #include "actions/iactionsdispatcher.h"
 #include "rcommand/icommanddispatcher.h"
-#include "shortcuts_v2/icommandshortcutsregister.h"
+#include "shortcuts/icommandshortcutsregister.h"
 
 #include "scriptengine.h"
 #include "testcaserunner.h"
