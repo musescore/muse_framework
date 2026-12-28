@@ -13,15 +13,20 @@
                 "CMAKE_BUILD_TYPE": "Debug",
                 "CMAKE_PREFIX_PATH": "$env{QT_DIR}/lib/cmake",
                 "MUSE_ENABLE_UNIT_TESTS": "ON",
+                "MUSE_COMPILE_ASAN": "ON",
+                "MUSE_COMPILE_UBSAN": "ON",
                 "MUSE_MODULE_GLOBAL_LOGGER_DEBUGLEVEL": "OFF"
             }
         },
         {
             "name": "ci-utest-code-coverage",
             "displayName": "CI unit tests (code coverage)",
+            "description": "Without the sanitizers: they and the gcov counters slow each other down.",
             "inherits": "ci-utest",
             "cacheVariables": {
-                "MUSE_ENABLE_UNIT_TESTS_CODE_COVERAGE": "ON"
+                "MUSE_ENABLE_UNIT_TESTS_CODE_COVERAGE": "ON",
+                "MUSE_COMPILE_ASAN": "OFF",
+                "MUSE_COMPILE_UBSAN": "OFF"
             }
         }
     ]

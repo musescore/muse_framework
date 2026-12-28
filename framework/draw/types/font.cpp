@@ -159,6 +159,44 @@ void Font::setHinting(Hinting hinting)
 }
 
 #ifndef NO_QT_SUPPORT
+// Font::Weight keeps the 0-99 scale of Qt 5 (it is stored in draw data), Qt 6 uses 100-900
+struct WeightPair {
+    Font::Weight weight;
+    QFont::Weight qtWeight;
+};
+
+static constexpr WeightPair WEIGHTS[] = {
+    { Font::Weight::Thin, QFont::Thin },
+    { Font::Weight::ExtraLight, QFont::ExtraLight },
+    { Font::Weight::Light, QFont::Light },
+    { Font::Weight::Normal, QFont::Normal },
+    { Font::Weight::Medium, QFont::Medium },
+    { Font::Weight::DemiBold, QFont::DemiBold },
+    { Font::Weight::Bold, QFont::Bold },
+    { Font::Weight::ExtraBold, QFont::ExtraBold },
+    { Font::Weight::Black, QFont::Black },
+};
+
+static QFont::Weight toQtWeight(Font::Weight weight)
+{
+    for (const WeightPair& p : WEIGHTS) {
+        if (weight <= p.weight) {
+            return p.qtWeight;
+        }
+    }
+    return QFont::Black;
+}
+
+static Font::Weight fromQtWeight(int qtWeight)
+{
+    for (const WeightPair& p : WEIGHTS) {
+        if (qtWeight <= p.qtWeight) {
+            return p.weight;
+        }
+    }
+    return Font::Weight::Black;
+}
+
 QFont Font::toQFont() const
 {
     QFont qf(family().id());
@@ -168,8 +206,11 @@ QFont Font::toQFont() const
     } else if (pixelSize() > 0) {
         qf.setPixelSize(pixelSize());
     }
-    qf.setWeight(static_cast<QFont::Weight>(weight()));
-    qf.setBold(bold());
+    qf.setWeight(toQtWeight(weight()));
+    // The bold flag wins, but QFont::setBold() overwrites the weight, so only call it if they disagree
+    if (qf.bold() != bold()) {
+        qf.setBold(bold());
+    }
     qf.setItalic(italic());
     qf.setUnderline(underline());
     qf.setStrikeOut(strike());
@@ -190,7 +231,7 @@ Font Font::fromQFont(const QFont& qf, Font::Type type)
     } else if (qf.pixelSize() > 0) {
         f.setPixelSize(qf.pixelSize());
     }
-    f.setWeight(static_cast<Font::Weight>(qf.weight()));
+    f.setWeight(fromQtWeight(qf.weight()));
     f.setBold(qf.bold());
     f.setItalic(qf.italic());
     f.setUnderline(qf.underline());
