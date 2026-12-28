@@ -4,16 +4,49 @@ if (MSVC)
     add_compile_options(/W4)
     add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
     add_compile_options(/wd4127) # disabled warning: C4127: conditional expression is constant
+    add_compile_options(/wd4324) # disabled warning: C4324: structure was padded due to alignment specifier; this is what alignas is for
     add_compile_options(/wd4864) # Qt QML-generated code: missing dependent-template keyword in third-party headers
     add_compile_definitions(_SILENCE_STDEXT_ARR_ITERS_DEPRECATION_WARNING) # needed for VS 17.8.1 to suppress tons of C4996 warnings
     # either the above or the below, or even both
     #add_compile_options(/wd4996) # disabled warning: C4996, needed for VS 17.8.1 to suppress tons (some 1000) of them in VS' own code
+    if (MUSE_COMPILE_WARNINGS_AS_ERRORS)
+        # C4702: unreachable code, reported inside the Qt headers.
+        # Set for all targets, because the state is taken from the precompiled header
+        add_compile_options(/wd4702)
+    endif()
 else()
     add_compile_options(
         $<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-Wall>
         $<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-Wextra>
     )
 endif()
+
+# Treats warnings as errors for the given target, if MUSE_COMPILE_WARNINGS_AS_ERRORS is on.
+# Only for our own code: third-party targets don't call it.
+function(target_warnings_as_errors TARGET)
+    if (NOT MUSE_COMPILE_WARNINGS_AS_ERRORS)
+        return()
+    endif()
+
+    # Deprecated calls stay warnings: otherwise marking a function as deprecated
+    # in the framework would break the build of its consumers.
+    if (MSVC)
+        # MSVC can't exclude a warning from /WX, so C4996 (deprecated calls) is off in such a build
+        target_compile_options(${TARGET} PRIVATE
+            $<$<COMPILE_LANGUAGE:C,CXX>:/WX>
+            $<$<COMPILE_LANGUAGE:C,CXX>:/wd4996>
+        )
+    else()
+        target_compile_options(${TARGET} PRIVATE
+            $<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-Werror>
+            $<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-Wno-error=deprecated-declarations>
+        )
+        if (CC_IS_GCC)
+            # The build is only slower if the precompiled header can't be used
+            target_compile_options(${TARGET} PRIVATE $<$<COMPILE_LANGUAGE:C,CXX>:-Wno-error=invalid-pch>)
+        endif()
+    endif()
+endfunction()
 
 # Target
 function(target_no_warning TARGET WNAME)

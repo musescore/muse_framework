@@ -111,6 +111,9 @@ function(muse_create_module target_name)
         set_target_properties(${target_name} PROPERTIES UNITY_BUILD ON)
     endif()
 
+    # Warnings
+    target_warnings_as_errors(${target_name})
+
     # Code coverage
     if (MUSE_ENABLE_UNIT_TESTS_CODE_COVERAGE AND MODULE_USE_COVERAGE)
         set(COVERAGE_FLAGS -fprofile-arcs -ftest-coverage --coverage)

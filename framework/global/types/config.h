@@ -31,7 +31,15 @@ struct Config {
     Config(const ValMap& v)
         : m_data(v) {}
 
-    const Val& value(const std::string& key, const Val& def = Val()) const
+    const Val& value(const std::string& key) const
+    {
+        static const Val empty;
+        return value(key, empty);
+    }
+
+    //! NOTE Returns a reference to def if there is no such key,
+    //! so don't keep the result if def is a temporary
+    const Val& value(const std::string& key, const Val& def) const
     {
         auto it = m_data.find(key);
         if (it != m_data.end()) {

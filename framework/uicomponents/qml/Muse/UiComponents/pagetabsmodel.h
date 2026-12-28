@@ -32,7 +32,7 @@ struct PageTab {
     QString uri;
 
     //! NOTE The other pages on which the tab is also checked
-    QStringList alsoCheckedOnUris;
+    QStringList alsoCheckedOnUris = {};
 
     bool isTitleBold = false;
 };
