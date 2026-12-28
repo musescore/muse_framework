@@ -35,6 +35,7 @@ Loader {
 
     property int itemWidth: 0
     property int itemHeight: 0
+    property bool fitsContents: false
 
     property color itemColor: ui.theme.buttonColor
     property color backgroundColor: ui.theme.popupBackgroundColor
@@ -70,6 +71,7 @@ Loader {
         currentIndex: loader.currentIndex
         itemWidth: loader.itemWidth
         itemHeight: loader.itemHeight
+        fitsContents: loader.fitsContents
 
         contentListItem: loader.contentListItem
         textRole: loader.textRole

@@ -52,6 +52,7 @@ Item {
     property string indeterminateText: "--"
 
     property int popupItemsCount: 18
+    property bool popupFitsContents: false
 
     property alias navigation: mainItem.navigation
 
@@ -238,6 +239,7 @@ Item {
 
             itemWidth: mainItem.width
             itemHeight: mainItem.height
+            fitsContents: root.popupFitsContents
 
             visibleItemsCount: root.popupItemsCount
 
