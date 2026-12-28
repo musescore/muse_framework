@@ -38,9 +38,14 @@ class Global_IO_FileTests : public ::testing::Test
 public:
 };
 
+static path_t testFilePath(const char* fileName)
+{
+    return path_t(muse_global_tests_BINARY_DIR).appendingComponent(fileName);
+}
+
 TEST_F(Global_IO_FileTests, FileTests_RW)
 {
-    path_t filePath("FileTests_RW.txt");
+    path_t filePath = testFilePath("FileTests_RW.txt");
     std::string ref = "Hello World!";
     {
         //! GIVEN Some file
@@ -86,7 +91,7 @@ static void createFile(const io::path_t& p, const std::string& content)
 
 TEST_F(Global_IO_FileTests, FileTests_Exists_WriteOnly)
 {
-    path_t filePath("FileTests_Exists_WriteOnly.txt");
+    path_t filePath = testFilePath("FileTests_Exists_WriteOnly.txt");
     createFile(filePath, "Hello World!");
 
     {
@@ -127,7 +132,7 @@ TEST_F(Global_IO_FileTests, FileTests_Exists_WriteOnly)
 
 TEST_F(Global_IO_FileTests, FileTests_Exists_ReadWrite)
 {
-    path_t filePath("FileTests_Exists_ReadWrite.txt");
+    path_t filePath = testFilePath("FileTests_Exists_ReadWrite.txt");
     createFile(filePath, "Hello World!");
 
     {
@@ -171,7 +176,7 @@ TEST_F(Global_IO_FileTests, FileTests_Exists_ReadWrite)
 
 TEST_F(Global_IO_FileTests, FileTests_Exists_Append)
 {
-    path_t filePath("FileTests_Exists_Append.txt");
+    path_t filePath = testFilePath("FileTests_Exists_Append.txt");
     createFile(filePath, "Hello World!");
 
     {

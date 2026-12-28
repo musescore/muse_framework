@@ -33,6 +33,8 @@
 #include "../types/bytearray.h"
 #include "../io/path.h"
 
+#include "muse_framework_config.h"
+
 void pack_custom(std::vector<uint8_t>& data, const size_t& value);
 bool unpack_custom(muse::msgpack::Cursor& cursor, size_t& value);
 
@@ -55,6 +57,8 @@ template<typename T>
 bool unpack_custom(muse::msgpack::Cursor& cursor, muse::Flags<T>& value);
 
 // Ret[Val]
+void pack_custom(std::vector<uint8_t>& data, const muse::RetCode& value);
+bool unpack_custom(muse::msgpack::Cursor& cursor, muse::RetCode& value);
 void pack_custom(std::vector<uint8_t>& data, const muse::Ret& value);
 bool unpack_custom(muse::msgpack::Cursor& cursor, muse::Ret& value);
 template<typename T>
@@ -174,6 +178,23 @@ inline bool unpack_custom(muse::msgpack::Cursor& cursor, muse::Flags<T>& value)
 }
 
 // Ret[Val]
+inline void pack_custom(std::vector<uint8_t>& data, const muse::RetCode& value)
+{
+    muse::msgpack::Packer::pack(data, value.value());
+}
+
+inline bool unpack_custom(muse::msgpack::Cursor& cursor, muse::RetCode& value)
+{
+    std::string_view str;
+    bool ok = muse::msgpack::UnPacker::unpack(cursor, str);
+    if (!ok) {
+        return false;
+    }
+
+    value = str.empty() ? muse::RetCode() : muse::RetCode(str);
+    return true;
+}
+
 inline void pack_custom(std::vector<uint8_t>& data, const muse::Ret& value)
 {
     muse::msgpack::Packer::pack(data, value.code(), value.text());
@@ -181,7 +202,7 @@ inline void pack_custom(std::vector<uint8_t>& data, const muse::Ret& value)
 
 inline bool unpack_custom(muse::msgpack::Cursor& cursor, muse::Ret& value)
 {
-    int code = 0;
+    muse::RetCode code;
     std::string text;
     bool ok = muse::msgpack::UnPacker::unpack(cursor, code, text);
     value = muse::Ret(code, text);

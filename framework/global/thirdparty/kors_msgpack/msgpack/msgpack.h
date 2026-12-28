@@ -30,6 +30,7 @@ SOFTWARE.
 #include <limits>
 #include <cmath>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <type_traits>
 
@@ -646,6 +647,7 @@ inline bool unpack_type(Cursor& cursor, std::string& value) {
         len = ui32;
     } else {
         // invalid string marker
+        cursor.error = true;
         return false;
     }
 
@@ -655,6 +657,82 @@ inline bool unpack_type(Cursor& cursor, std::string& value) {
     }
 
     value = std::string(cursor.pdata(), cursor.pdata() + len);
+    cursor.next(len);
+
+    return true;
+}
+
+// string_view
+inline void pack_type(std::vector<uint8_t>& data, const std::string_view& value) {
+
+    const size_t len = value.size();
+
+    if (len <= 31) {
+        data.emplace_back(static_cast<uint8_t>(fixstr | len));
+    } else if (len <= 0xFF) {
+        data.emplace_back(str8);
+        data.emplace_back(static_cast<uint8_t>(len));
+    }
+    else if (len <= 0xFFFF) {
+        data.emplace_back(str16);
+        data.emplace_back(static_cast<uint8_t>((len >> 8) & 0xFF));
+        data.emplace_back(static_cast<uint8_t>(len & 0xFF));
+    }
+    else if (len <= 0xFFFFFFFF) {
+        data.emplace_back(str32);
+        data.emplace_back(static_cast<uint8_t>((len >> 24) & 0xFF));
+        data.emplace_back(static_cast<uint8_t>((len >> 16) & 0xFF));
+        data.emplace_back(static_cast<uint8_t>((len >> 8) & 0xFF));
+        data.emplace_back(static_cast<uint8_t>(len & 0xFF));
+    } else {
+        // too long for MessagePack
+        return;
+    }
+
+    data.reserve(data.size() + len + 5);
+    for (char i : value) {
+        data.emplace_back(static_cast<uint8_t>(i));
+    }
+}
+
+inline bool unpack_type(Cursor& cursor, std::string_view& value) {
+
+    size_t len = 0;
+    uint8_t marker = cursor.read();
+    if ((marker & 0xE0) == fixstr) {
+        len = marker & 0x1F;
+    } else if (marker == str8) {
+        len = cursor.read();;
+    } else if (marker == str16) {
+        uint16_t ui16 = 0;
+        for (int i = 0; i < 2; ++i) {
+            uint8_t byte = cursor.read();
+            ui16 = (ui16 << 8) | byte;
+        }
+        len = ui16;
+    } else if (marker == str32) {
+        uint32_t ui32 = 0;
+        for (int i = 0; i < 4; ++i) {
+            uint8_t byte = cursor.read();
+            ui32 = (ui32 << 8) | byte;
+        }
+        len = ui32;
+    } else {
+        // invalid string marker
+        cursor.error = true;
+        return false;
+    }
+
+    if (cursor.remain() < len) {
+        cursor.error = true;
+        return false;
+    }
+
+    if (len == 0) {
+        value = std::string_view();
+    } else {
+        value = std::string_view(reinterpret_cast<const char*>(cursor.pdata()), len);
+    }
     cursor.next(len);
 
     return true;
@@ -1040,7 +1118,8 @@ public:
 private:
     template<class ... Types>
     static bool do_unpack(Cursor& c, Types&... args) {
-        bool ok = (do_unpack_type(c, std::forward<Types&>(args)), ...);
+        bool ok = true;
+        ((ok &= do_unpack_type(c, std::forward<Types&>(args))), ...);
         return ok && !c.error;
     }
 

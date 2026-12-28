@@ -39,7 +39,7 @@ struct RetVal {
     static RetVal<T> make_ok(const T& v)
     {
         RetVal<T> rv;
-        rv.ret = muse::make_ret(Ret::Code::Ok);
+        rv.ret = muse::make_ok();
         rv.val = v;
         return rv;
     }
@@ -51,18 +51,28 @@ struct RetVal {
         return rv;
     }
 
+    static RetVal<T> make_ret(const RetCode& code, const std::string& text = "")
+    {
+        RetVal<T> rv;
+        rv.ret = muse::make_ret(code, text);
+        return rv;
+    }
+
+#ifdef MUSE_MODULE_GLOBAL_RETCODE_AS_INT
     static RetVal<T> make_ret(const Ret::Code& code, const std::string& text = "")
     {
-        return make_ret(static_cast<int>(code), text);
+        return muse::make_ret(static_cast<int>(code), text);
     }
 
     template<typename C>
     static RetVal<T> make_ret(C code, const std::string& text = "")
     {
         RetVal<T> rv;
-        rv.ret = Ret(static_cast<int>(code), text);
+        rv.ret = muse::make_ret(static_cast<int>(code), text);
         return rv;
     }
+
+#endif // MUSE_MODULE_GLOBAL_RETCODE_AS_INT
 };
 
 template<typename T1, typename T2>
@@ -74,7 +84,7 @@ struct RetVal2 {
     static RetVal2<T1, T2> make_ok(const T1& v1, const T2& v2)
     {
         RetVal2<T1, T2> rv;
-        rv.ret = muse::make_ret(Ret::Code::Ok);
+        rv.ret = muse::make_ok();
         rv.val1 = v1;
         rv.val2 = v2;
         return rv;
@@ -87,13 +97,23 @@ struct RetVal2 {
         return rv;
     }
 
+    static RetVal2<T1, T2> make_ret(const RetCode& code, const std::string& text = "")
+    {
+        RetVal2<T1, T2> rv;
+        rv.ret = muse::make_ret(code, text);
+        return rv;
+    }
+
+#ifdef MUSE_MODULE_GLOBAL_RETCODE_AS_INT
     template<typename C>
     static RetVal2<T1, T2> make_ret(C code, const std::string& text = "")
     {
         RetVal2<T1, T2> rv;
-        rv.ret = Ret(static_cast<int>(code), text);
+        rv.ret = muse::make_ret(static_cast<int>(code), text);
         return rv;
     }
+
+#endif // MUSE_MODULE_GLOBAL_RETCODE_AS_INT
 };
 
 template<typename T>

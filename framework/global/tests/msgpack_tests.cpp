@@ -174,3 +174,39 @@ TEST_F(Global_Ser_Msgpack, ObjectCustom)
         EXPECT_EQ(obj.str, "ha ha ha");
     }
 }
+
+TEST_F(Global_Ser_Msgpack, Ret_RoundTrip)
+{
+    const Ret ret1 = CancelRet;
+    const ByteArray data = msgpack::pack(ret1);
+
+    Ret ret2;
+    const bool ok = msgpack::unpack(data, ret2);
+
+    EXPECT_TRUE(ok);
+    EXPECT_EQ(ret2.code(), ret1.code());
+    EXPECT_EQ(ret2.text(), ret1.text());
+}
+
+TEST_F(Global_Ser_Msgpack, Ret_InvalidCodeMarker_IsRejected)
+{
+    ByteArray data;
+    data.vdata() = { 0xc0, 0xa1, 0x78 };
+
+    Ret ret;
+    const bool ok = msgpack::unpack(data, ret);
+
+    EXPECT_FALSE(ok);
+}
+
+TEST_F(Global_Ser_Msgpack, StringPair_InvalidFirstMarker_IsRejected)
+{
+    ByteArray data;
+    data.vdata() = { 0xc0, 0xa1, 0x78 };
+
+    std::string first;
+    std::string second;
+    const bool ok = msgpack::unpack(data, first, second);
+
+    EXPECT_FALSE(ok);
+}
