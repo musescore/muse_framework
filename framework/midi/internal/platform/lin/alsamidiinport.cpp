@@ -198,10 +198,10 @@ void AlsaMidiInPort::disconnect()
         return;
     }
 
+    stop();
+
     snd_seq_disconnect_to(m_alsa->midiIn, 0, m_alsa->client, m_alsa->port);
     snd_seq_close(m_alsa->midiIn);
-
-    stop();
 
     LOGD() << "Disconnected from " << m_deviceID;
 
