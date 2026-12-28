@@ -1,0 +1,28 @@
+{
+    "version": 3,
+    "configurePresets": [
+        {
+            "name": "ci-utest",
+            "displayName": "CI unit tests",
+            "description": "Expects QT_DIR to be set to the directory of the Qt kit.",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/debug",
+            "installDir": "${sourceDir}/build/install",
+            "toolchainFile": "$env{QT_DIR}/lib/cmake/Qt6/qt.toolchain.cmake",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_PREFIX_PATH": "$env{QT_DIR}/lib/cmake",
+                "MUSE_ENABLE_UNIT_TESTS": "ON",
+                "MUSE_MODULE_GLOBAL_LOGGER_DEBUGLEVEL": "OFF"
+            }
+        },
+        {
+            "name": "ci-utest-code-coverage",
+            "displayName": "CI unit tests (code coverage)",
+            "inherits": "ci-utest",
+            "cacheVariables": {
+                "MUSE_ENABLE_UNIT_TESTS_CODE_COVERAGE": "ON"
+            }
+        }
+    ]
+}

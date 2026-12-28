@@ -26,13 +26,10 @@ trap 'echo Build failed; exit 1' ERR
 df -h .
 
 BUILD_TOOLS=$HOME/build_tools
-ARTIFACTS_DIR=build.artifacts
-BUILD_NUMBER=42
 ENABLE_CODE_COVERAGE="false"
 
 while [[ "$#" -gt 0 ]]; do
     case $1 in
-        -n|--number) BUILD_NUMBER="$2"; shift ;;
         --enable_code_coverage) ENABLE_CODE_COVERAGE="$2"; shift ;;
         *) echo "Unknown parameter passed: $1"; exit 1 ;;
     esac
@@ -42,15 +39,14 @@ done
 cat $BUILD_TOOLS/environment.sh
 source $BUILD_TOOLS/environment.sh
 
-TESTS_ENABLE_CODE_COVERAGE=OFF
-
-if [[ "$ENABLE_CODE_COVERAGE" == "true" ]]; then
-    TESTS_ENABLE_CODE_COVERAGE=ON
-fi
+PRESET=ci-utest
+if [ "$ENABLE_CODE_COVERAGE" == "true" ]; then PRESET=ci-utest-code-coverage; fi
 
 echo "=== BUILD ==="
 
-MUSE_UNIT_TESTS_ENABLE_CODE_COVERAGE=$TESTS_ENABLE_CODE_COVERAGE \
-bash ./ninja_build_utests.sh -t installdebug
+# --fresh: switching presets must not leave behind values cached by the previous one
+cmake --fresh --preset "$PRESET"
+cmake --build build/debug
+cmake --install build/debug
 
 df -h .

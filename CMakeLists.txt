@@ -1,8 +1,5 @@
-if (APPLE)
-    cmake_minimum_required(VERSION 3.26...3.31) # Min. required for Swift-C++ interop
-else()
-    cmake_minimum_required(VERSION 3.22...3.31) # Min. required by Qt 6.10
-endif()
+# Required to use C++20 modules in the future.
+cmake_minimum_required(VERSION 3.28...3.31)
 
 set(MUSE_FRAMEWORK_PATH ${CMAKE_CURRENT_LIST_DIR})
 set(MUSE_FRAMEWORK_SRC_PATH ${MUSE_FRAMEWORK_PATH}/framework)
