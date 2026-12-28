@@ -23,11 +23,20 @@
 
 using namespace muse::shortcuts;
 
-void ShortcutsControllerStub::activate(const std::string&)
+bool ShortcutsControllerStub::active()
+{
+    return false;
+}
+
+void ShortcutsControllerStub::setActive(bool)
 {
 }
 
-bool ShortcutsControllerStub::isRegistered(const std::string&) const
+muse::async::Notification ShortcutsControllerStub::activeChanged() const
 {
-    return false;
+    return async::Notification();
+}
+
+void ShortcutsControllerStub::activate(const std::string&)
+{
 }

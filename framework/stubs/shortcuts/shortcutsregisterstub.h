@@ -22,31 +22,37 @@
 #ifndef MUSE_SHORTCUTS_SHORTCUTSREGISTERSTUB_H
 #define MUSE_SHORTCUTS_SHORTCUTSREGISTERSTUB_H
 
-#include "shortcuts/ishortcutsregister.h"
+#include "shortcuts/icommandshortcutsregister.h"
 
 namespace muse::shortcuts {
-class ShortcutsRegisterStub : public IShortcutsRegister
+class ShortcutsRegisterStub : public ICommandShortcutsRegister
 {
 public:
     const ShortcutList& shortcuts() const override;
-    Ret setShortcuts(const ShortcutList& shortcuts) override;
+    Ret updateShortcuts(const ShortcutList& shortcuts) override;
     void resetShortcuts() override;
     async::Notification shortcutsChanged() const override;
 
     Ret setAdditionalShortcuts(const std::string& context, const ShortcutList& shortcuts) override;
 
-    const Shortcut& shortcut(const std::string& actionCode) const override;
-    const Shortcut& defaultShortcut(const std::string& actionCode) const override;
+    void setCommandScope(const rcommand::Command& command, const std::string& scope) override;
 
-    bool isRegistered(const std::string& sequence) const override;
     ShortcutList shortcutsForSequence(const std::string& sequence) const override;
+    const Shortcut& shortcut(const rcommand::Command& command) const override;
+    const Shortcut& defaultShortcut(const rcommand::Command& command) const override;
 
     Ret importFromFile(const io::path_t& filePath) override;
     Ret exportToFile(const io::path_t& filePath) const override;
 
-    bool active() override;
-    void setActive(bool active) override;
-    async::Notification activeChanged() const override;
+    std::vector<std::string> availablePresets() const override;
+
+    std::string currentPresetName() const override;
+    void setCurrentPresetName(const std::string& presetName) override;
+    async::Channel<std::string> currentPresetNameChanged() const override;
+
+    bool isPresetEdited(const std::string& presetName) const override;
+    bool canDeletePreset(const std::string& presetName) const override;
+    void deletePreset(const std::string& presetName) override;
 
     // for testflow tests
     void reload(bool onlyDef = false) override;

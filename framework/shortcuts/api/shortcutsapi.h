@@ -19,27 +19,26 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+#ifndef MUSE_SHORTCUTS_API_SHORTCUTSAPI_H
+#define MUSE_SHORTCUTS_API_SHORTCUTSAPI_H
 
-#pragma once
+#include "api/apiobject.h"
 
-#include "modularity/imodulesetup.h"
+#include "modularity/ioc.h"
+#include "shortcuts/ishortcutscontroller.h"
 
-namespace muse::shortcuts {
-class ShortcutsModule : public modularity::IModuleSetup
+namespace muse::api {
+class ShortcutsApi : public api::ApiObject
 {
+    Q_OBJECT
+
+    ContextInject<shortcuts::IShortcutsController> shortcutsController = { this };
+
 public:
-    std::string moduleName() const override;
-    void registerExports() override;
+    explicit ShortcutsApi(api::IApiEngine* e);
 
-    modularity::IContextSetup* newContext(const muse::modularity::ContextPtr& ctx) const override;
-};
-
-class ShortcutsContext : public modularity::IContextSetup
-{
-public:
-    ShortcutsContext(const muse::modularity::ContextPtr& ctx)
-        : modularity::IContextSetup(ctx) {}
-
-    void registerExports() override;
+    Q_INVOKABLE void activate(const QString& sequence);
 };
 }
+
+#endif // MUSE_SHORTCUTS_API_SHORTCUTSAPI_H

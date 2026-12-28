@@ -26,7 +26,7 @@
 
 #include "modularity/ioc.h"
 #include "ui/imainwindow.h"
-#include "shortcuts_v2/ishortcutscontroller.h"
+#include "shortcuts/ishortcutscontroller.h"
 
 class QWindow;
 namespace muse::api {

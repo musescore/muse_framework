@@ -27,7 +27,7 @@
 #include "global/stringutils.h"
 #include "types/translatablestring.h"
 
-#include "shortcuts_v2/shortcutstypes.h"
+#include "shortcuts/shortcutstypes.h"
 
 using namespace muse::uicomponents;
 using namespace muse::ui;

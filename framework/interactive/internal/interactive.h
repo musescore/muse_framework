@@ -38,7 +38,7 @@
 #include "iinteractiveprovider.h"
 #include "iinteractiveuriregister.h"
 
-#include "shortcuts_v2/ishortcutscontroller.h"
+#include "shortcuts/ishortcutscontroller.h"
 
 #include "muse_framework_config.h"
 

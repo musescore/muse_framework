@@ -30,7 +30,7 @@ const ShortcutList& ShortcutsRegisterStub::shortcuts() const
     return list;
 }
 
-Ret ShortcutsRegisterStub::setShortcuts(const ShortcutList&)
+Ret ShortcutsRegisterStub::updateShortcuts(const ShortcutList&)
 {
     return make_ret(Ret::Code::NotImplemented);
 }
@@ -49,21 +49,20 @@ Ret ShortcutsRegisterStub::setAdditionalShortcuts(const std::string&, const Shor
     return make_ret(Ret::Code::NotImplemented);
 }
 
-const Shortcut& ShortcutsRegisterStub::shortcut(const std::string&) const
+void ShortcutsRegisterStub::setCommandScope(const rcommand::Command&, const std::string&)
+{
+}
+
+const Shortcut& ShortcutsRegisterStub::shortcut(const rcommand::Command&) const
 {
     static Shortcut s;
     return s;
 }
 
-const Shortcut& ShortcutsRegisterStub::defaultShortcut(const std::string&) const
+const Shortcut& ShortcutsRegisterStub::defaultShortcut(const rcommand::Command&) const
 {
     static Shortcut s;
     return s;
-}
-
-bool ShortcutsRegisterStub::isRegistered(const std::string&) const
-{
-    return false;
 }
 
 ShortcutList ShortcutsRegisterStub::shortcutsForSequence(const std::string&) const
@@ -81,18 +80,37 @@ Ret ShortcutsRegisterStub::exportToFile(const io::path_t&) const
     return make_ret(Ret::Code::NotImplemented);
 }
 
-bool ShortcutsRegisterStub::active()
+std::vector<std::string> ShortcutsRegisterStub::availablePresets() const
+{
+    return {};
+}
+
+std::string ShortcutsRegisterStub::currentPresetName() const
+{
+    return {};
+}
+
+void ShortcutsRegisterStub::setCurrentPresetName(const std::string&)
+{
+}
+
+async::Channel<std::string> ShortcutsRegisterStub::currentPresetNameChanged() const
+{
+    return async::Channel<std::string>();
+}
+
+bool ShortcutsRegisterStub::isPresetEdited(const std::string&) const
 {
     return false;
 }
 
-void ShortcutsRegisterStub::setActive(bool)
+bool ShortcutsRegisterStub::canDeletePreset(const std::string&) const
 {
+    return false;
 }
 
-async::Notification ShortcutsRegisterStub::activeChanged() const
+void ShortcutsRegisterStub::deletePreset(const std::string&)
 {
-    return async::Notification();
 }
 
 void ShortcutsRegisterStub::reload(bool)

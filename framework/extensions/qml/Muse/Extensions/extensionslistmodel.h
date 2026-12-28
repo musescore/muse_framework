@@ -36,7 +36,7 @@
 #include "extensions/iextensionsprovider.h"
 #include "extensions/iextensionsregister.h"
 
-#include "shortcuts_v2/icommandshortcutsregister.h"
+#include "shortcuts/icommandshortcutsregister.h"
 
 namespace muse::extensions {
 class ExtensionsListModel : public QAbstractListModel, public QQmlParserStatus, public Contextable, public async::Asyncable
