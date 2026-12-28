@@ -6,6 +6,12 @@
 # The release notes of a semver:minor version include the pull request's
 # Migration section. With no version tag yet, tags only HEAD, as FIRST_VERSION.
 #
+# A commit with a workflow file that main has changed or removed since gets no
+# version of its own: with the GITHUB_TOKEN, GitHub refuses to create a release on it
+# (HTTP 403) once no branch has that version of the file. This happens when a pull
+# request that changes a workflow is merged before the previous merge is released.
+# Such a commit goes into the version of the next one.
+#
 # Needs: git with the full history and tags, gh with GH_TOKEN, GITHUB_REPOSITORY.
 # DRY_RUN=1 prints the versions and notes without creating anything.
 
@@ -72,22 +78,17 @@ migration_of() {
 }
 
 prev="$last_tag"
+# Collected since the last version, usually from one commit
+bump=patch
+reasons=""
+migrations=""
 for sha in $commits; do
     pr=$(find_pr "$sha")
     pr_number="${pr%%$'\t'*}"
     labels="${pr#*$'\t'}"
     [ "$labels" = "$pr" ] && labels=""
 
-    if [ -z "$prev" ]; then
-        next="$FIRST_VERSION"
-        notes="First version of Muse Framework. From here on, every release lists the pull requests merged since the previous one."
-    else
-        IFS=. read -r major minor patch <<< "${prev#v}"
-        # semver:minor wins if both labels are set (if in doubt, minor)
-        case ",${labels}," in
-            *,semver:minor,*) bump=minor; next="v${major}.$((minor + 1)).0" ;;
-            *) bump=patch; next="v${major}.${minor}.$((patch + 1))" ;;
-        esac
+    if [ -n "$prev" ]; then
         if [ -z "$pr_number" ]; then
             echo "::warning::${sha:0:10}: no merged pull request found, patch by default"
             reason="no pull request, patch by default"
@@ -97,13 +98,38 @@ for sha in $commits; do
         else
             reason="#${pr_number}, ${labels}"
         fi
-        notes="Bump: ${reason}."
-        if [ "$bump" = minor ] && [ -n "$pr_number" ]; then
-            migration=$(migration_of "$pr_number")
-            if [ -n "${migration//[[:space:]]/}" ]; then
-                notes+=$'\n\n'"## Migration (#${pr_number})"$'\n\n'"${migration}"
-            fi
-        fi
+        reasons+="${reasons:+; }${reason}"
+        # semver:minor wins if both labels are set (if in doubt, minor)
+        case ",${labels}," in
+            *,semver:minor,*)
+                bump=minor
+                migration=$(migration_of "$pr_number")
+                if [ -n "${migration//[[:space:]]/}" ]; then
+                    migrations+=$'\n\n'"## Migration (#${pr_number})"$'\n\n'"${migration}"
+                fi
+                ;;
+        esac
+    fi
+
+    # Fetch each time: main can move while this runs
+    git fetch --quiet origin main
+    # Files that only main has don't matter, so no "D"
+    changed_workflows=$(git diff --name-only --no-renames --diff-filter=d FETCH_HEAD "$sha" -- .github/workflows)
+    if [ -n "$changed_workflows" ]; then
+        echo "::notice::${sha:0:10}: main has changed its workflow files since, goes into the next version"
+        continue
+    fi
+
+    if [ -z "$prev" ]; then
+        next="$FIRST_VERSION"
+        notes="First version of Muse Framework. From here on, every release lists the pull requests merged since the previous one."
+    else
+        IFS=. read -r major minor patch <<< "${prev#v}"
+        case "$bump" in
+            minor) next="v${major}.$((minor + 1)).0" ;;
+            *) next="v${major}.${minor}.$((patch + 1))" ;;
+        esac
+        notes="Bump: ${reasons}.${migrations}"
     fi
 
     echo "${sha:0:10} -> ${next}"
@@ -117,4 +143,7 @@ for sha in $commits; do
         gh release create "$next" --repo "$repo" --target "$sha" --title "$next" "${args[@]}"
     fi
     prev="$next"
+    bump=patch
+    reasons=""
+    migrations=""
 done
