@@ -57,7 +57,9 @@ DropdownView {
     required property int itemWidth
     required property int itemHeight
 
-    property int contentWidth: root.itemWidth
+    property bool fitsContents: false
+    property int contentWidth: root.fitsContents ? Math.max(root.itemWidth, prv.maxTextWidth() + 2 * prv.labelMargin)
+                                                 : root.itemWidth
     property int contentHeight: content.contentBodyHeight
 
     //! NOTE: Due to the fact that the dropdown window opens without activating focus,
@@ -196,6 +198,21 @@ DropdownView {
             QtObject {
                 id: prv
 
+                readonly property int labelMargin: 12
+
+                readonly property FontMetrics fontMetrics: FontMetrics {
+                    font: ui.theme.bodyFont
+                }
+
+                function maxTextWidth() {
+                    let result = 0
+                    for (const text of initialLetterNavigation.stringList) {
+                        result = Math.max(result, prv.fontMetrics.advanceWidth(text))
+                    }
+
+                    return Math.ceil(result)
+                }
+
                 function positionViewAtIndex(itemIndex) {
                     view.positionViewAtIndex(itemIndex, ListView.Contain)
                     correctPosition(itemIndex)
@@ -272,7 +289,7 @@ DropdownView {
 
                         StyledTextLabel {
                             anchors.fill: parent
-                            anchors.leftMargin: 12
+                            anchors.leftMargin: prv.labelMargin
                             horizontalAlignment: Text.AlignLeft
 
                             text: loader.text
