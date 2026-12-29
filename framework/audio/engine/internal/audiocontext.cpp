@@ -930,7 +930,7 @@ Ret AudioContext::doSaveSoundTrack(io::IODevice& dstDevice, const SoundTrackForm
     using namespace muse::audio::soundtrack;
 
     const secs_t totalDuration = m_player->duration();
-    auto writer = std::make_shared<SoundTrackWriter>(dstDevice, format, totalDuration, m_mixer);
+    auto writer = std::make_shared<SoundTrackWriter>(dstDevice, format, totalDuration, m_masterTrack.chain);
 
     writer->progress().progressChanged().onReceive(this, [this](int64_t current, int64_t total, std::string /*title*/) {
         m_saveSoundTracksProgress.progress.send(current, total, SaveSoundTrackStage::WritingSoundTrack);
@@ -951,7 +951,7 @@ Ret AudioContext::doSaveSoundTrack(io::IODevice& dstDevice, const SoundTrackForm
     Operation func = [this, writer, &ret]() {
         setMode(ProcessMode::PlayingOffline);
         ret = writer->write();
-        m_mixer->setOutputSpec(outputSpec());
+        m_masterTrack.chain->setOutputSpec(outputSpec());
         setMode(ProcessMode::Idle);
         m_player->seek(TimePosition::zero(m_outputSpec.sampleRate));
     };
