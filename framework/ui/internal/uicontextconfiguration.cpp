@@ -25,6 +25,7 @@
 #include <QScreen>
 #include <QApplication>
 #include <QOperatingSystemVersion>
+#include <QWindow>
 
 using namespace muse::ui;
 
@@ -40,6 +41,13 @@ QScreen* UiContextConfiguration::screen() const
 
 double UiContextConfiguration::guiScaling() const
 {
+    // On Wayland with fractional scaling, QScreen::devicePixelRatio() reports the
+    // integer output scale, whereas the window reports the actual fractional scale.
+    const QWindow* window = mainWindow() ? mainWindow()->qWindow() : nullptr;
+    if (window) {
+        return window->devicePixelRatio();
+    }
+
     const QScreen* s = screen();
     return s ? s->devicePixelRatio() : 1;
 }
