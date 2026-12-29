@@ -418,14 +418,14 @@ samples_t FluidSynth::process(float* buffer, samples_t samplesPerChannel)
     }
 
     const msecs_t nextMsecs = samplesToMsecs(samplesPerChannel, m_outputSpec.sampleRate);
-    const FluidSequencer::EventSequenceMap sequences = m_sequencer.movePlaybackForward(nextMsecs);
+    const FluidSequencer::ForwardResult sequences = m_sequencer.movePlaybackForward(nextMsecs);
     samples_t sampleOffset = 0;
 
-    for (auto it = sequences.cbegin(); it != sequences.cend(); ++it) {
+    for (auto it = sequences.begin(); it != sequences.end(); ++it) {
         samples_t durationInSamples = samplesPerChannel - sampleOffset;
 
         auto nextIt = std::next(it);
-        if (nextIt != sequences.cend()) {
+        if (nextIt != sequences.end()) {
             msecs_t duration = nextIt->first - it->first;
             durationInSamples = microSecsToSamples(duration, m_outputSpec.sampleRate);
         }
@@ -448,13 +448,15 @@ bool FluidSynth::processSequence(const FluidSequencer::EventSequence& sequence, 
 {
     if (!sequence.empty()) {
         m_tuning.reset();
-    }
 
-    for (const FluidSequencer::EventType& event : sequence) {
-        handleEvent(std::get<midi::Event>(event));
-    }
+        for (const FluidSequencer::EventType& event : sequence) {
+            handleEvent(std::get<midi::Event>(event));
+        }
 
-    fluid_synth_tune_notes(m_fluid->synth, 0, 0, m_tuning.size(), m_tuning.keys.data(), m_tuning.pitches.data(), true);
+        if (!m_tuning.isEmpty()) {
+            fluid_synth_tune_notes(m_fluid->synth, 0, 0, m_tuning.size(), m_tuning.keys.data(), m_tuning.pitches.data(), true);
+        }
+    }
 
     if (samples == 0) {
         return true;

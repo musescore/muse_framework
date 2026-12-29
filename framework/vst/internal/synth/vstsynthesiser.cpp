@@ -203,17 +203,17 @@ samples_t VstSynthesiser::process(float* buffer, samples_t samplesPerChannel)
     }
 
     const msecs_t nextMsecs = samplesToMsecs(samplesPerChannel, m_outputSpec.sampleRate);
-    const VstSequencer::EventSequenceMap sequences = m_sequencer.movePlaybackForward(nextMsecs);
+    const VstSequencer::ForwardResult sequences = m_sequencer.movePlaybackForward(nextMsecs);
     const bool active = m_sequencer.isActive();
 
     samples_t sampleOffset = 0;
     samples_t processedSamples = 0;
 
-    for (auto it = sequences.cbegin(); it != sequences.cend(); ++it) {
+    for (auto it = sequences.begin(); it != sequences.end(); ++it) {
         samples_t durationInSamples = samplesPerChannel - sampleOffset;
 
         auto nextIt = std::next(it);
-        if (nextIt != sequences.cend()) {
+        if (nextIt != sequences.end()) {
             msecs_t duration = nextIt->first - it->first;
             durationInSamples = microSecsToSamples(duration, m_outputSpec.sampleRate);
         }
