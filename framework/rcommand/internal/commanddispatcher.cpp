@@ -53,6 +53,7 @@ async::Promise<Response> CommandDispatcher::dispatch(const Request& request, boo
             Request redirectRequest = request;
             redirectRequest.command = redirect->first;
             redirectRequest.params = redirect->second;
+            redirectRequest.alias = request.command;
             return dispatch(redirectRequest, false);
         }
     }
@@ -85,7 +86,7 @@ async::Promise<Response> CommandDispatcher::dispatch(const Request& request, boo
 
         if (client->asyncCallback) {
             bool allowDispatch = true;
-            m_preDispatch.send(request.command, &allowDispatch);
+            m_preDispatch.send(request.alias, request.command, &allowDispatch);
             if (!allowDispatch) {
                 return resolve(make_response(request, make_ret(Ret::Code::Cancel)));
             }
@@ -105,14 +106,14 @@ async::Promise<Response> CommandDispatcher::dispatch(const Request& request, boo
                 auto client = weakClient.lock();
                 client->asyncCallback(request, [this, request, resolve](const Response& response) {
                     (void)resolve(response);
-                    m_postDispatch.send(request.command);
+                    m_postDispatch.send(request.alias, request.command);
                 });
             });
 #else
 
             client->asyncCallback(request, [this, request, resolve](const Response& response) {
                 (void)resolve(response);
-                m_postDispatch.send(request.command);
+                m_postDispatch.send(request.alias, request.command);
             });
 #endif
 
@@ -121,7 +122,7 @@ async::Promise<Response> CommandDispatcher::dispatch(const Request& request, boo
 
         if (client->callback) {
             bool allowDispatch = true;
-            m_preDispatch.send(request.command, &allowDispatch);
+            m_preDispatch.send(request.alias, request.command, &allowDispatch);
             if (!allowDispatch) {
                 return resolve(make_response(request, make_ret(Ret::Code::Cancel)));
             }
@@ -141,12 +142,12 @@ async::Promise<Response> CommandDispatcher::dispatch(const Request& request, boo
                 auto client = weakClient.lock();
                 auto res = client->callback(request);
                 (void)resolve(res);
-                m_postDispatch.send(request.command);
+                m_postDispatch.send(request.alias, request.command);
             });
             return async::Promise<Response>::dummy_result();
 #else
             auto res = resolve(client->callback(request));
-            m_postDispatch.send(request.command);
+            m_postDispatch.send(request.alias, request.command);
             return res;
 #endif
         }
@@ -221,17 +222,17 @@ void CommandDispatcher::unreg(Commandable* client)
     client->setDispatcher(nullptr);
 }
 
-async::Channel<Command, bool*> CommandDispatcher::preDispatch() const
+async::Channel<const Command& /*alias*/, const Command& /*actual*/, bool*> CommandDispatcher::preDispatch() const
 {
     return m_preDispatch;
 }
 
-async::Channel<Command> CommandDispatcher::postDispatch() const
+async::Channel<const Command& /*alias*/, const Command& /*actual*/> CommandDispatcher::postDispatch() const
 {
     return m_postDispatch;
 }
 
-async::Channel<Command> CommandDispatcher::notRegistered() const
+async::Channel<const Command& /*actual*/> CommandDispatcher::notRegistered() const
 {
     return m_notRegistered;
 }
