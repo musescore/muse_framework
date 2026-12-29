@@ -95,6 +95,17 @@ AutomationControlNodePtr TrackChain::control() const
     return m_control;
 }
 
+void TrackChain::setPlayheadPosition(const PlayheadPositionPtr& position)
+{
+    if (m_control) {
+        m_control->setPlayheadPosition(position);
+    }
+
+    if (m_fxChain) {
+        m_fxChain->setPlayheadPosition(position);
+    }
+}
+
 void TrackChain::setSignal(SignalNodePtr signalNode)
 {
     clear();

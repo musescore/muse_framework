@@ -57,8 +57,11 @@ static encode::AbstractAudioEncoderPtr createEncoder(const SoundTrackFormat& for
 }
 
 SoundTrackWriter::SoundTrackWriter(io::IODevice& dstDevice, const SoundTrackFormat& format,
-                                   const secs_t totalDuration, IAudioNodePtr source)
+                                   const secs_t totalDuration, IAudioNodePtr source,
+                                   engine::PlayheadPtr playhead)
     : m_source(std::move(source))
+    , m_playhead(std::move(playhead))
+    , m_sampleRate(format.outputSpec.sampleRate)
 {
     if (!m_source) {
         return;
@@ -108,7 +111,7 @@ Ret SoundTrackWriter::write()
 {
     TRACEFUNC;
 
-    if (!m_source || !m_encoderPtr) {
+    if (!m_source || !m_playhead || !m_encoderPtr) {
         return false;
     }
 
@@ -182,6 +185,7 @@ Ret SoundTrackWriter::writeStreaming()
         std::fill(m_intermBuffer.begin(), m_intermBuffer.end(), 0.f);
 
         m_outputNode->process(m_intermBuffer.data(), chunk);
+        m_playhead->forward(TimePosition::fromSamples(chunk, m_sampleRate));
 
         const size_t encoded = m_encoderPtr->encode(chunk, m_intermBuffer.data());
         if (encoded == 0) {

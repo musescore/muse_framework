@@ -31,7 +31,11 @@ using namespace muse::audio::engine;
 void AutomationControlNode::setPlayheadPosition(const PlayheadPositionPtr& playheadPosition)
 {
     m_playheadPosition = playheadPosition;
-    m_lastGainsPos = std::nullopt;
+
+    //! NOTE Only automated gains depend on the playhead position; constant ones keep ramping
+    if (m_volume.hasAutomation() || m_pan.hasAutomation()) {
+        m_lastGainsPos = std::nullopt;
+    }
 }
 
 void AutomationControlNode::setVolume(const AutomatableValue<volume_db_t>& volume)

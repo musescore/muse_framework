@@ -30,7 +30,8 @@
 #include "audio/common/rpc/irpcchannel.h"
 
 #include "audio/common/audiotypes.h"
-#include "../nodes/audionode.h"
+#include "audio/engine/internal/nodes/audionode.h"
+#include "audio/engine/iplayhead.h"
 
 #include "abstractaudioencoder.h"
 
@@ -44,7 +45,8 @@ class SoundTrackWriter : public async::Asyncable
     muse::GlobalInject<rpc::IRpcChannel> rpcChannel;
 
 public:
-    SoundTrackWriter(io::IODevice& dstDevice, const SoundTrackFormat& format, const secs_t totalDuration, IAudioNodePtr source);
+    SoundTrackWriter(io::IODevice& dstDevice, const SoundTrackFormat& format, const secs_t totalDuration, IAudioNodePtr source,
+                     engine::PlayheadPtr playhead);
     ~SoundTrackWriter();
 
     Ret write();
@@ -59,6 +61,8 @@ private:
 
     IAudioNodePtr m_source;
     IAudioNodePtr m_outputNode;
+    engine::PlayheadPtr m_playhead;
+    sample_rate_t m_sampleRate = 0;
 
     std::vector<float> m_intermBuffer;
     samples_t m_renderStep = 0;
