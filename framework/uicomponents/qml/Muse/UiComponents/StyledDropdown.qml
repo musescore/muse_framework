@@ -38,6 +38,9 @@ Item {
     property string valueRole: "value"
     property Component contentItem: null
 
+    property int leftPadding: 12
+    property int rightPadding: 8
+
     property int currentIndex: -1
 
     property alias parentWindow: dropdownLoader.parentWindow
@@ -181,8 +184,8 @@ Item {
                     property alias labelItem: labelItem
 
                     anchors.fill: parent
-                    anchors.leftMargin: 12
-                    anchors.rightMargin: 8
+                    anchors.leftMargin: root.leftPadding
+                    anchors.rightMargin: root.rightPadding
                     spacing: 6
 
                     StyledTextLabel {
