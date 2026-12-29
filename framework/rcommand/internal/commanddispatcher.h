@@ -40,9 +40,9 @@ public:
     void onRequest(Commandable* client, const Command& command, const AsyncCallBack& callback) override;
     void unreg(Commandable* client) override;
 
-    async::Channel<Command, bool* /*allow dispatch*/> preDispatch() const override;
-    async::Channel<Command> postDispatch() const override;
-    async::Channel<Command> notRegistered() const override;
+    async::Channel<const Command& /*alias*/, const Command& /*actual*/, bool* /*allow dispatch*/> preDispatch() const override;
+    async::Channel<const Command& /*alias*/, const Command& /*actual*/> postDispatch() const override;
+    async::Channel<const Command& /*actual*/> notRegistered() const override;
 
     // for utests
     Response dispatch(const Command& command, const Params& params = {});
@@ -66,8 +66,8 @@ private:
     void reg(Commandable* client, const Command& command, std::shared_ptr<Client> c);
 
     std::map<Command, std::shared_ptr<Client> > m_clients;
-    async::Channel<Command, bool* /*allow dispatch*/> m_preDispatch;
-    async::Channel<Command> m_postDispatch;
-    async::Channel<Command> m_notRegistered;
+    async::Channel<const Command& /*alias*/, const Command& /*actual*/, bool* /*allow dispatch*/> m_preDispatch;
+    async::Channel<const Command& /*alias*/, const Command& /*actual*/> m_postDispatch;
+    async::Channel<const Command& /*actual*/> m_notRegistered;
 };
 }

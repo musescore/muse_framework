@@ -309,6 +309,7 @@ struct Request
     CallId callId = 0;
     Command command;
     Params params;
+    Command alias;
 };
 
 struct Response

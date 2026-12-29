@@ -50,9 +50,9 @@ public:
     virtual void onRequest(Commandable* client, const Command& command, const AsyncCallBack& callback) = 0;
     virtual void unreg(Commandable* client) = 0;
 
-    virtual async::Channel<Command, bool* /*allow dispatch*/> preDispatch() const = 0;
-    virtual async::Channel<Command> postDispatch() const = 0;
-    virtual async::Channel<Command> notRegistered() const = 0;
+    virtual async::Channel<const Command& /*alias*/, const Command& /*actual*/, bool* /*allow dispatch*/> preDispatch() const = 0;
+    virtual async::Channel<const Command& /*alias*/, const Command& /*actual*/> postDispatch() const = 0;
+    virtual async::Channel<const Command& /*actual*/> notRegistered() const = 0;
 
     // Helpers for convenience
     async::Promise<Response> dispatch(const Command& command)

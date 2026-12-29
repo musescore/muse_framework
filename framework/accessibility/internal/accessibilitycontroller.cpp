@@ -20,6 +20,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include "accessibilitycontroller.h"
+#include "rcommand/commandtypes.h"
 
 #include <QGuiApplication>
 #include <QAccessible>
@@ -156,12 +157,16 @@ void AccessibilityController::init()
     };
 
     if (auto dispatcher = commandDispatcher()) {
-        dispatcher->preDispatch().onReceive(this, [preDispatch](rcommand::Command, bool*) {
+        dispatcher->preDispatch().onReceive(this, [preDispatch](const rcommand::Command&, const rcommand::Command&, bool*) {
             preDispatch();
         });
 
-        dispatcher->postDispatch().onReceive(this, [this, postDispatch](rcommand::Command command) {
-            const auto& info = commandsRegister()->commandInfo(command);
+        dispatcher->postDispatch().onReceive(this, [this, postDispatch](const rcommand::Command& alias, const rcommand::Command& actual) {
+            rcommand::Command cmd = alias;
+            if (!cmd.isValid()) {
+                cmd = actual;
+            }
+            const auto& info = commandsRegister()->commandInfo(cmd);
             postDispatch(info.title.qTranslatedWithoutMnemonic());
         });
     }
