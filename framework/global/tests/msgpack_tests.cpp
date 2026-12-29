@@ -177,7 +177,7 @@ TEST_F(Global_Ser_Msgpack, ObjectCustom)
 
 TEST_F(Global_Ser_Msgpack, Ret_RoundTrip)
 {
-    const Ret ret1 = CancelRet;
+    const Ret ret1 = Ret(CancelCode, "Cancel");
     const ByteArray data = msgpack::pack(ret1);
 
     Ret ret2;

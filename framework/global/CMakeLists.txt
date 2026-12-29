@@ -98,6 +98,8 @@ target_sources(muse_global PRIVATE
     types/id.h
     types/val.cpp
     types/val.h
+    types/retcode.cpp
+    types/retcode.h
     types/ret.cpp
     types/ret.h
     types/retval.h
