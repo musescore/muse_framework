@@ -22,6 +22,8 @@
 
 #include "fluidsynth.h"
 
+#include <algorithm>
+
 #include <fluidsynth.h>
 
 #include "audio/common/audioerrors.h"
@@ -459,6 +461,11 @@ bool FluidSynth::processSequence(const FluidSequencer::EventSequence& sequence, 
     }
 
     if (samples == 0) {
+        return true;
+    }
+
+    if (fluid_synth_get_active_voice_count(m_fluid->synth) == 0) {
+        std::fill(buffer, buffer + samples * FLUID_AUDIO_CHANNELS_COUNT, 0.f);
         return true;
     }
 
