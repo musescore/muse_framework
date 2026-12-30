@@ -68,6 +68,7 @@ struct RetCode
 
     constexpr bool operator==(const RetCode& code) const;
     constexpr bool operator!=(const RetCode& code) const { return !this->operator==(code); }
+    constexpr bool operator<(const RetCode& code) const;
 
 #ifndef NO_QT_SUPPORT
     operator QVariant() const;
@@ -257,6 +258,11 @@ constexpr bool RetCode::operator==(const RetCode& code) const
     }
 
     return true;
+}
+
+constexpr bool RetCode::operator<(const RetCode& code) const
+{
+    return value() < code.value();
 }
 
 constexpr void RetCode::set(std::string_view module, std::string_view key)
