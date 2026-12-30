@@ -1,0 +1,92 @@
+name: Install Qt
+description: Install desktop Qt.
+
+inputs:
+  host:
+    description: Qt host platform
+    required: true
+  arch:
+    description: Qt desktop architecture
+    required: true
+  version:
+    description: Qt version
+    default: '6.11.2'
+  modules:
+    description: Additional Qt modules, separated by spaces.
+    default: ''
+  cache:
+    description: Allow writes to the Qt cache.
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    # We can't use built-in jurplel/install-qt-action caching because its cache key includes 
+    # runner's os, producing duplicate cache entries
+    # so we manage the cache ourselves
+    - name: Restore Qt
+      id: restore
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ runner.temp }}/Qt
+        key: qt-${{ inputs.version }}-${{ inputs.host }}-desktop-${{ inputs.arch }}-${{ inputs.modules }}
+
+    # The Windows ARM64 installer requires x64 Python.
+    - uses: actions/setup-python@v7
+      if: inputs.host == 'windows_arm64'
+      with:
+        python-version: '3.12'
+        architecture: x64
+
+    - name: Install Qt and system dependencies
+      uses: jurplel/install-qt-action@v4
+      with:
+        dir: ${{ runner.temp }}
+        setup-python: ${{ inputs.host != 'windows_arm64' }}
+        version: ${{ inputs.version }}
+        host: ${{ inputs.host }}
+        target: desktop
+        arch: ${{ inputs.arch }}
+        modules: ${{ inputs.modules }}
+        cache: false
+        no-qt-binaries: ${{ steps.restore.outputs.cache-hit == 'true' }}
+        # https://github.com/miurahr/aqtinstall/pull/1000#issuecomment-4109913885
+        aqtsource: ${{ runner.os == 'Windows' && 'git+https://github.com/miurahr/aqtinstall.git' || '' }}
+        py7zrversion: ${{ runner.os == 'Windows' && '@git+https://github.com/miurahr/py7zr.git' || '==1.1.0' }}
+
+    # With no-qt-binaries, jurplel/install-qt-action skips the Qt environment setup
+    # so we need to do it ourselves
+    - name: Set the environment for cached Qt
+      if: steps.restore.outputs.cache-hit == 'true'
+      shell: python
+      env:
+        QT_VERSION: ${{ inputs.version }}
+      run: |
+        import os
+        from pathlib import Path
+
+        def append_path(name, directory):
+            current = os.getenv(name)
+            value = f"{current}{os.pathsep}{directory}" if current else directory
+            return f"{name}={value}"
+
+        qt = Path(os.environ["RUNNER_TEMP"]) / "Qt" / os.environ["QT_VERSION"]
+        (bin_dir,) = qt.glob("*/bin")
+        root = bin_dir.parent
+        with open(os.environ["GITHUB_PATH"], "a") as path:
+            print(bin_dir, file=path)
+        with open(os.environ["GITHUB_ENV"], "a") as env:
+            print(f"QT_ROOT_DIR={root}", file=env)
+            print(f"QT_PLUGIN_PATH={root / 'plugins'}", file=env)
+            print(f"QML2_IMPORT_PATH={root / 'qml'}", file=env)
+            if os.environ["RUNNER_OS"] != "Windows":
+                print(append_path("PKG_CONFIG_PATH", root / "lib/pkgconfig"), file=env)
+            if os.environ["RUNNER_OS"] == "Linux":
+                print(append_path("LD_LIBRARY_PATH", root / "lib"), file=env)
+
+    - name: Cache Qt
+      if: inputs.cache == 'true' && steps.restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ runner.temp }}/Qt
+        key: ${{ steps.restore.outputs.cache-primary-key }}

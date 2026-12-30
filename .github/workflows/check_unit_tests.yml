@@ -43,14 +43,13 @@ jobs:
         sudo rm -rf /usr/local/lib/android
 
     - name: Install Qt
-      uses: jurplel/install-qt-action@v4
+      uses: ./.github/actions/install-qt
       with:
-        version: 6.10.2
         host: 'linux'
-        target: 'desktop'
         arch: 'linux_gcc_64'
         modules: 'qt5compat qtnetworkauth qtshadertools qtwebsockets'
-        cache: true
+        cache: ${{ github.ref_name == github.event.repository.default_branch }}
+
     - name: Setup environment
       run: |
         bash ./buildscripts/ci/linux/setup.sh
