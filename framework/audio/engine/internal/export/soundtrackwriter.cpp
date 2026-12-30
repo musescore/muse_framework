@@ -152,6 +152,7 @@ Ret SoundTrackWriter::writeStreaming()
         return make_ret(Err::NoAudioToExport);
     }
 
+    m_lastProgressPercent = -1;
     samples_t framesWritten = 0;
 
     sendProgress(0, m_totalSamples);
@@ -224,5 +225,10 @@ Ret SoundTrackWriter::writeStreaming()
 void SoundTrackWriter::sendProgress(uint64_t framesWritten, uint64_t totalFrames)
 {
     const int current = totalFrames > 0 ? static_cast<int>((framesWritten * 100) / totalFrames) : 0;
+    if (current == m_lastProgressPercent) {
+        return;
+    }
+
+    m_lastProgressPercent = current;
     m_progress.progress(current, 100);
 }

@@ -73,6 +73,7 @@ private:
     encode::AbstractAudioEncoderPtr m_encoderPtr;
 
     Progress m_progress;
+    int m_lastProgressPercent = -1;
     std::atomic<bool> m_isAborted = false;
 };
 }
