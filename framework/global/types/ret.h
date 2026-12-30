@@ -20,8 +20,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef MUSE_GLOBAL_RET_H
-#define MUSE_GLOBAL_RET_H
+#pragma once
 
 #include <string>
 #include <map>
@@ -34,6 +33,7 @@
 
 #include "retcode.h"
 
+#include "global/logstream.h"
 #include "global/log.h"
 
 #include "muse_framework_config.h"
@@ -113,7 +113,7 @@ public:
     //[[deprecated]]
     Ret(bool arg);
     //[[deprecated]]
-    inline Ret& operator=(bool arg) { m_code = arg ? OkCode : UnknownErrorCode; return *this; }
+    inline Ret& operator=(bool arg) { m_code = arg ? SuccessCode : UnknownErrorCode; return *this; }
     // ---------------
 
 #ifdef MUSE_MODULE_GLOBAL_RETCODE_AS_INT
@@ -256,7 +256,7 @@ DataType Ret::data(const std::string& key, const DataType& defaultValue) const
 
 inline muse::Ret make_ok()
 {
-    return Ret(OkCode);
+    return Ret(SuccessCode);
 }
 
 #ifdef MUSE_MODULE_GLOBAL_RETCODE_AS_INT
@@ -301,4 +301,8 @@ inline muse::Ret make_ret(const RetCode& code, std::string text)
 }
 }
 
-#endif // MUSE_GLOBAL_RET_H
+inline muse::logger::Stream& operator<<(muse::logger::Stream& s, const muse::Ret& r)
+{
+    s << r.toString();
+    return s;
+}

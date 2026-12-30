@@ -20,8 +20,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#ifndef MUSE_GLOBAL_RETCODE_H
-#define MUSE_GLOBAL_RETCODE_H
+#pragma once
 
 #include <string_view>
 #include <array>
@@ -32,6 +31,7 @@
 #include <QVariant>
 #endif
 
+#include "global/logstream.h"
 #include "global/log.h"
 
 #include "muse_framework_config.h"
@@ -439,26 +439,30 @@ constexpr size_t RetCode::appendLegacyCode(size_t pos, int legacyCode)
 
 // Standard codes
 
-inline constexpr RetCode UndefinedCode = RetCode();
-inline constexpr RetCode OkCode = RetCode("global", "success", 0);
-inline constexpr RetCode UnknownErrorCode = RetCode("global", "unknown-error", 1);
-inline constexpr RetCode CancelCode = RetCode("global", "cancel", 3);
-inline constexpr RetCode NotSupportedCode = RetCode("global", "not-supported", 4);
-inline constexpr RetCode NotImplementedCode = RetCode("global", "not-implemented", 5);
-inline constexpr RetCode BadDataCode = RetCode("global", "bad-data", 6);
-inline constexpr RetCode BadArgsCode = RetCode("global", "bad-args", 7);
-inline constexpr RetCode BusyCode = RetCode("global", "busy", 8);
-inline constexpr RetCode NotAllowedCode = RetCode("global", "not-allowed", 9);
-inline constexpr RetCode InternalErrorCode = RetCode("global", "internal-error", 21);
+inline constexpr RetCode UndefinedCode;
+inline constexpr RetCode SuccessCode("global", "success", 0);
+inline constexpr RetCode UnknownErrorCode("global", "unknown-error", 1);
+inline constexpr RetCode CancelCode("global", "cancel", 3);
+inline constexpr RetCode NotSupportedCode("global", "not-supported", 4);
+inline constexpr RetCode NotImplementedCode("global", "not-implemented", 5);
+inline constexpr RetCode BadDataCode("global", "bad-data", 6);
+inline constexpr RetCode BadArgsCode("global", "bad-args", 7);
+inline constexpr RetCode BusyCode("global", "busy", 8);
+inline constexpr RetCode NotAllowedCode("global", "not-allowed", 9);
+inline constexpr RetCode InternalErrorCode("global", "internal-error", 21);
 
 constexpr bool RetCode::isSuccess() const
 {
     if (hasStringCode()) {
-        return key() == OkCode.key();
+        return key() == SuccessCode.key();
     }
 
     return legacyCode() == 0;
 }
 }
 
-#endif // MUSE_GLOBAL_RETCODE_H
+inline muse::logger::Stream& operator<<(muse::logger::Stream& s, const muse::RetCode& code)
+{
+    s << code.value();
+    return s;
+}
