@@ -21,7 +21,26 @@
  */
 #include "workspaceutils.h"
 
+#include "translation.h"
+
 using namespace muse::workspace;
+
+QStringList WorkspaceUtils::reservedWorkspaceNames(std::span<const IWorkspacePtr> workspaces)
+{
+    QStringList names;
+    for (const IWorkspacePtr& workspace : workspaces) {
+        const std::string name = workspace->name();
+        names << QString::fromStdString(name);
+        if (workspace->isBuiltin()) {
+            const QString title = muse::qtrc("workspace", name.c_str());
+            if (title != names.last()) {
+                names << title;
+            }
+        }
+    }
+
+    return names;
+}
 
 bool WorkspaceUtils::workspaceLessThan(const IWorkspacePtr& workspace1, const IWorkspacePtr& workspace2)
 {

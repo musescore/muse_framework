@@ -163,10 +163,7 @@ QHash<int, QByteArray> WorkspaceListModel::roleNames() const
 
 void WorkspaceListModel::createNewWorkspace()
 {
-    QStringList workspaceNames;
-    for (const IWorkspacePtr& workspace: m_workspaces) {
-        workspaceNames << QString::fromStdString(workspace->name());
-    }
+    const QStringList workspaceNames = WorkspaceUtils::reservedWorkspaceNames(m_workspaces);
 
     UriQuery uri("muse://workspace/create");
     uri.addParam("workspaceNames", Val(workspaceNames.join(',')));

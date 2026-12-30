@@ -20,6 +20,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include "workspacemanager.h"
+#include "workspaceutils.h"
 
 #include "types/uri.h"
 
@@ -130,10 +131,7 @@ void WorkspaceManager::createAndAppendNewWorkspace()
 {
     prepareCurrentWorkspaceForChange();
 
-    QStringList workspaceNames;
-    for (const IWorkspacePtr& workspace: workspaces()) {
-        workspaceNames << QString::fromStdString(workspace->name());
-    }
+    const QStringList workspaceNames = WorkspaceUtils::reservedWorkspaceNames(workspaces());
 
     UriQuery uri("muse://workspace/create");
     uri.addParam("workspaceNames", Val(workspaceNames.join(',')));
