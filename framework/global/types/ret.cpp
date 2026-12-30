@@ -24,44 +24,13 @@
 
 using namespace muse;
 
-#ifndef NO_QT_SUPPORT
-RetCode::operator QVariant() const
-{
-    return QVariant::fromValue(QString::fromUtf8(value().data(), static_cast<int>(value().size())));
-}
-
-RetCode RetCode::fromQVariant(const QVariant& var)
-{
-    if (var.typeId() == QMetaType::QString) {
-        const QByteArray utf8 = var.toString().toUtf8();
-        const std::string_view str(utf8.constData(), static_cast<size_t>(utf8.size()));
-        if (!str.empty()) {
-            return RetCode(str);
-        }
-        return RetCode();
-    }
-
-#ifdef MUSE_MODULE_GLOBAL_RETCODE_AS_INT
-    if (var.canConvert<int>()) {
-        return RetCode(var.toInt());
-    }
-#endif
-    return RetCode();
-}
-
-#endif
-
 Ret::Ret(bool arg)
     : m_code(arg ? OkCode : UnknownErrorCode)
 {}
 
-Ret::Ret(const RetCode& c, const std::string& text)
-    : m_code(c), m_text(TranslatableString::untranslatable(String::fromStdString(text)))
-{}
-
 #ifdef MUSE_MODULE_GLOBAL_RETCODE_AS_INT
 Ret::Ret(const int& c, const std::string& text)
-    : m_code(RetCode(c)), m_text(TranslatableString::untranslatable(String::fromStdString(text)))
+    : m_code(RetCode(c)), m_text(text)
 {}
 #endif // MUSE_MODULE_GLOBAL_RETCODE_AS_INT
 
@@ -72,20 +41,10 @@ void Ret::setCode(const RetCode& c)
 
 void Ret::setText(const std::string& s)
 {
-    m_text = TranslatableString::untranslatable(String::fromStdString(s));
-}
-
-std::string Ret::text() const
-{
-    return m_text.untranslated().toStdString();
-}
-
-void Ret::setText(const TranslatableString& s)
-{
     m_text = s;
 }
 
-const TranslatableString& Ret::translatableText() const
+const std::string& Ret::text() const
 {
     return m_text;
 }
@@ -111,5 +70,5 @@ const std::any* Ret::findData(const std::string& key) const
 
 std::string Ret::toString() const
 {
-    return "[" + std::string(m_code.value()) + "] " + m_text.untranslated().toStdString();
+    return "[" + std::string(m_code.value()) + "] " + m_text;
 }

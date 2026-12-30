@@ -97,20 +97,6 @@ TEST(Global_RetTests, Data_EnumClassKeyNotFound_ReturnsDefault)
 
 // === RetCode ===
 
-TEST(Global_RetTests, Ret_Constexpr_CanBeUsedInConstantExpression)
-{
-    constexpr Ret empty;
-    constexpr Ret ok(OkCode);
-    constexpr Ret success(OkCode, TranslatableString("global", "Success"));
-    constexpr Ret copied = success;
-
-    static_assert(!empty.valid());
-    static_assert(ok.success());
-    static_assert(success.success());
-    static_assert(copied.code() == OkCode);
-    static_assert(SuccessRet.success());
-}
-
 TEST(Global_RetTests, Ret_CopyAndDataAreIndependent)
 {
     Ret original(OkCode);
@@ -143,7 +129,7 @@ TEST(Global_RetTests, RetCode_Constexpr_CanBeUsedInConstantExpression)
     static_assert(RetCode().toInt() == -1);
     static_assert(RetCode(-1).value().empty());
     static_assert(RetCode(-1).toInt() == -1);
-    static_assert(CancelRet.code() == 3);
+    static_assert(CancelCode == 3);
 #endif
 }
 
@@ -423,8 +409,8 @@ TEST(Global_RetTests, RetCode_FullCode_EqualsLegacyInt)
     EXPECT_NE(full, 8);
     EXPECT_EQ(OkCode, 0);
     EXPECT_EQ(OkCode, RetCode(0));
-    EXPECT_EQ(CancelRet.code(), 3);
-    EXPECT_EQ(CancelRet.code(), RetCode(3));
+    EXPECT_EQ(CancelCode, 3);
+    EXPECT_EQ(CancelCode, RetCode(3));
     EXPECT_NE(RetCode("playback/notinited"), 9);
     EXPECT_NE(RetCode("playback/notinited/"), 9);
 }
