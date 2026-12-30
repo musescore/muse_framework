@@ -25,6 +25,7 @@
 #include "abstractaudioencoder.h"
 
 #include <memory>
+#include <vector>
 
 namespace muse::io {
 class IODevice;
@@ -46,5 +47,6 @@ public:
 
 private:
     std::unique_ptr<FlacHandler> m_flac;
+    std::vector<int32_t> m_blockBuffer;
 };
 }
