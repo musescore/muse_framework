@@ -154,7 +154,9 @@ FocusScope {
 
         // Applied like an edit by the user, so that it is handled the same way and keeps the binding of the text
         function onTextEditRequested(text) {
-            if (valueInput.readOnly || text === valueInput.text) {
+            const wasIndeterminate = root.showIndeterminateAccessible
+            const exposedText = wasIndeterminate ? root.indeterminateText : valueInput.text
+            if (valueInput.readOnly || text === exposedText) {
                 return
             }
 
@@ -167,13 +169,14 @@ FocusScope {
 
             isApplying = true
             replaceText(text)
-            if (valueInput.text !== text) {
+            const rejected = valueInput.text !== text
+            if (rejected) {
                 // Rejected, e.g. by the validator
                 replaceText(previousText)
             }
             isApplying = false
 
-            if (valueInput.text === previousText) {
+            if (rejected || (!wasIndeterminate && valueInput.text === previousText)) {
                 return
             }
 
