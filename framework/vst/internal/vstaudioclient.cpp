@@ -540,8 +540,6 @@ void VstAudioClient::processOutputEvents()
         return;
     }
 
-    m_outputTransportEvents.clear();
-
     for (int32_t i = 0; i < count; ++i) {
         VstEvent vstEvent;
         if (m_outputEvents.getEvent(i, vstEvent) != Steinberg::kResultOk) {
@@ -565,10 +563,16 @@ void VstAudioClient::processOutputEvents()
     }
 
     m_outputEvents.clear();
+}
 
-    if (!m_outputTransportEvents.empty()) {
-        transportEventsDispatcher()->dispatch(m_outputTransportEvents);
+void VstAudioClient::sendPendingNotifications()
+{
+    if (m_outputTransportEvents.empty()) {
+        return;
     }
+
+    transportEventsDispatcher()->dispatch(m_outputTransportEvents);
+    m_outputTransportEvents.clear();
 }
 
 void VstAudioClient::ensureActivity()

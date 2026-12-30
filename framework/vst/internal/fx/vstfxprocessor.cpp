@@ -128,3 +128,10 @@ void VstFxProcessor::process(float* buffer, samples_t sampleCount, samples_t pla
 
     m_vstAudioClient->process(buffer, sampleCount, playbackPositionSamples);
 }
+
+void VstFxProcessor::sendPendingNotifications()
+{
+    if (m_inited) {
+        m_vstAudioClient->sendPendingNotifications();
+    }
+}

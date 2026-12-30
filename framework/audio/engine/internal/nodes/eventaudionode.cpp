@@ -73,6 +73,13 @@ void EventAudioNode::onOutputSpecChanged(const OutputSpec& spec)
     m_synth->setOutputSpec(spec);
 }
 
+void EventAudioNode::doSelfSendPendingNotifications()
+{
+    if (m_synth) {
+        m_synth->sendPendingNotifications();
+    }
+}
+
 void EventAudioNode::doSelfProcess(float* buffer, samples_t samplesPerChannel)
 {
     ONLY_AUDIO_PROC_THREAD;

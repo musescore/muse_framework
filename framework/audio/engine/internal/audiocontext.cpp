@@ -1002,4 +1002,5 @@ void AudioContext::doSelfProcess(float* buffer, samples_t samplesPerChannel)
 {
     ONLY_AUDIO_PROC_THREAD;
     m_playheadNode->process(buffer, samplesPerChannel);
+    m_playheadNode->sendPendingNotifications();
 }

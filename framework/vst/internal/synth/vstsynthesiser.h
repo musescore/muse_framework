@@ -64,6 +64,7 @@ public:
 
     void setOutputSpec(const audio::OutputSpec& spec) override;
     muse::audio::samples_t process(float* buffer, muse::audio::samples_t samplesPerChannel) override;
+    void sendPendingNotifications() override;
 
 private:
 

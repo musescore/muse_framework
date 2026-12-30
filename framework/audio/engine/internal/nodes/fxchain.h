@@ -55,6 +55,7 @@ public:
 private:
     void rebuild() override;
     void doSelfProcess(float* buffer, samples_t samplesPerChannel) override;
+    void doSelfSendPendingNotifications() override;
 
     void updateShouldProcessDuringSilence();
 

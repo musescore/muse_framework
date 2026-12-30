@@ -60,6 +60,8 @@ public:
 
     void clearCache() override;
 
+    void sendPendingNotifications() override {}
+
 protected:
     virtual void setupSound(const mpe::PlaybackSetupData& setupData) = 0;
     virtual void setupEvents(const mpe::PlaybackData& playbackData) = 0;

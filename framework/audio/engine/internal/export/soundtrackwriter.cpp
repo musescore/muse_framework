@@ -186,6 +186,7 @@ Ret SoundTrackWriter::writeStreaming()
         std::fill(m_intermBuffer.begin(), m_intermBuffer.end(), 0.f);
 
         m_outputNode->process(m_intermBuffer.data(), chunk);
+        m_outputNode->sendPendingNotifications();
         m_playhead->forward(TimePosition::fromSamples(chunk, m_sampleRate));
 
         const size_t encoded = m_encoderPtr->encode(chunk, m_intermBuffer.data());

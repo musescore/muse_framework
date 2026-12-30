@@ -74,6 +74,7 @@ private:
 
     void onOutputSpecChanged(const OutputSpec& spec) override;
     void onModeChanged(const ProcessMode mode) override;
+    void doSelfSendPendingNotifications() override;
 
     void doSelfProcess(float*, samples_t) override {}
 
