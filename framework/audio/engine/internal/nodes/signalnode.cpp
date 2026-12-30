@@ -27,6 +27,7 @@ using namespace muse::audio::engine;
 
 static constexpr volume_dbfs_t MINIMUM_OPERABLE_DBFS_LEVEL = volume_dbfs_t::make(-100.f);
 static constexpr volume_dbfs_t PRESSURE_MINIMAL_VALUABLE_DIFF = volume_dbfs_t::make(2.5f);
+static constexpr float SILENCE_THRESHOLD_LINEAR = 1e-6f; // -120 dB
 
 bool SignalNode::isSilent() const
 {
@@ -65,7 +66,7 @@ void SignalNode::doSelfProcess(float* buffer, samples_t samplesPerChannel)
     m_isSilent = true;
     for (audioch_t ch = 0; ch < channelsCount; ++ch) {
         float peak = m_channelPeaks[ch];
-        if (peak > 0.f) {
+        if (peak > SILENCE_THRESHOLD_LINEAR) {
             m_isSilent = false;
         }
         updateSignalValue(ch, peak);
