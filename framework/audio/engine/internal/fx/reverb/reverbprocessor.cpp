@@ -820,6 +820,12 @@ void ReverbProcessor::_processLines(float** signalPtr, int32_t numSamples)
     }
 
     // output mix
+    if (d->dry_gain_smooth.isStaticAtValue(0.f)) {
+        vo::copy(late_ptr[0], signal_out[0], numSamples);
+        vo::copy(late_ptr[1], signal_out[1], numSamples);
+        return;
+    }
+
     apply_smooth_gain(d->dry_gain_smooth, signal_in, work_ptr, 2, numSamples);
     vo::add(work_ptr[0], late_ptr[0], signal_out[0], numSamples);
     vo::add(work_ptr[1], late_ptr[1], signal_out[1], numSamples);
