@@ -173,11 +173,16 @@ FocusScope {
             }
             isApplying = false
 
-            if (valueInput.text === previousText || !valueInput.acceptableInput) {
+            if (valueInput.text === previousText) {
                 return
             }
 
             prv.editedSinceFocus = valueInput.activeFocus
+
+            if (!valueInput.acceptableInput) {
+                return
+            }
+
             root.textChanged(valueInput.text)
             root.textEdited(valueInput.text)
         }
