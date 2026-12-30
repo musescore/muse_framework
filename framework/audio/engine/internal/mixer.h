@@ -89,12 +89,12 @@ private:
         TrackId trackId;
         TrackChainPtr chain;
         std::vector<float> buffer;
+        AuxSendsParams auxSends;
         bool processed = false;
     };
 
     std::vector<TrackData> m_tracks;
     std::vector<TrackData> m_auxTracks;
-    std::map<TrackId, AuxSendsParams> m_auxSends;
 
     std::vector<IAudioTaskScheduler::Task> m_trackTasks;
 

@@ -63,11 +63,10 @@ Ret Mixer::addTrack(TrackChainPtr trackChain, const AuxSendsParams& auxSends)
     trackData.trackId = trackChain->trackId();
     trackData.chain = trackChain;
     trackData.buffer.resize(outBufferSize);
+    trackData.auxSends = auxSends;
 
     m_tracks.emplace_back(std::move(trackData));
     m_trackTasks.reserve(m_tracks.size());
-
-    setAuxSends(trackData.trackId, auxSends);
 
     return make_ok();
 }
@@ -95,10 +94,6 @@ Ret Mixer::removeTrack(const TrackId trackId)
         return track.trackId == trackId;
     });
 
-    if (removed) {
-        m_auxSends.erase(trackId);
-    }
-
     if (!removed) {
         removed = muse::remove_if(m_auxTracks, [trackId](const TrackData& track) {
             return track.trackId == trackId;
@@ -111,7 +106,13 @@ Ret Mixer::removeTrack(const TrackId trackId)
 void Mixer::setAuxSends(const TrackId trackId, const AuxSendsParams& auxSends)
 {
     ONLY_AUDIO_ENGINE_THREAD;
-    m_auxSends[trackId] = auxSends;
+
+    for (TrackData& t : m_tracks) {
+        if (t.trackId == trackId) {
+            t.auxSends = auxSends;
+            return;
+        }
+    }
 }
 
 void Mixer::onOutputSpecChanged(const OutputSpec& spec)
@@ -165,7 +166,7 @@ void Mixer::process(float* outBuffer, samples_t samplesPerChannel)
         }
 
         mixOutputFromChannel(outBuffer, t.buffer.data(), outBufferSize);
-        writeTrackToAuxBuffers(t.buffer.data(), outBufferSize, m_auxSends[t.trackId]);
+        writeTrackToAuxBuffers(t.buffer.data(), outBufferSize, t.auxSends);
     }
 
     processAuxChannels(outBuffer, samplesPerChannel);
