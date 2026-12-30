@@ -31,6 +31,7 @@ using namespace muse::workspace;
 using namespace muse;
 
 static const QString NAME_KEY("name");
+static const QString TITLE_KEY("title");
 static const QString IS_SELECTED_KEY("isSelected");
 static const QString IS_BUILTIN_KEY("isBuiltin");
 static const QString IS_EDITED_KEY("isEdited");
@@ -92,6 +93,8 @@ QVariant WorkspaceListModel::data(const QModelIndex& index, int role) const
     switch (role) {
     case RoleName:
         return workspace[NAME_KEY];
+    case RoleTitle:
+        return workspace[TITLE_KEY];
     case RoleIsBuiltin:
         return workspace[IS_BUILTIN_KEY];
     case RoleIsEdited:
@@ -125,14 +128,16 @@ QVariantMap WorkspaceListModel::workspaceToObject(IWorkspacePtr workspace) const
         return QVariantMap();
     }
 
-    std::string workspaceName = workspace->name();
-    std::string selectedWorkspaceName = m_selectedWorkspace ? m_selectedWorkspace->name() : "";
+    const std::string workspaceName = workspace->name();
+    const QString name = QString::fromStdString(workspaceName);
+    const bool isBuiltin = workspace->isBuiltin();
 
     QVariantMap result;
-    result[NAME_KEY] = QString::fromStdString(workspaceName);
-    result[IS_BUILTIN_KEY] = workspace->isBuiltin();
+    result[NAME_KEY] = name;
+    result[TITLE_KEY] = isBuiltin ? muse::qtrc("workspace", workspaceName.c_str()) : name;
+    result[IS_BUILTIN_KEY] = isBuiltin;
     result[IS_EDITED_KEY] = workspace->isEdited();
-    result[IS_SELECTED_KEY] = workspaceName == selectedWorkspaceName;
+    result[IS_SELECTED_KEY] = workspace == m_selectedWorkspace;
     result[INDEX_KEY] = m_workspaces.indexOf(workspace);
 
     return result;
@@ -147,6 +152,7 @@ QHash<int, QByteArray> WorkspaceListModel::roleNames() const
 {
     static const QHash<int, QByteArray> roles {
         { RoleName,       NAME_KEY.toUtf8() },
+        { RoleTitle,      TITLE_KEY.toUtf8() },
         { RoleIsSelected, IS_SELECTED_KEY.toUtf8() },
         { RoleIsBuiltin,  IS_BUILTIN_KEY.toUtf8() },
         { RoleIsEdited,   IS_EDITED_KEY.toUtf8() }
@@ -248,7 +254,7 @@ bool WorkspaceListModel::renameWorkspace(int workspaceIndex, const QString& newN
     workspace->assignNewName(newName.toStdString());
 
     QModelIndex modelIndex = index(workspaceIndex);
-    emit dataChanged(modelIndex, modelIndex, { RoleName });
+    emit dataChanged(modelIndex, modelIndex, { RoleName, RoleTitle });
 
     return true;
 }

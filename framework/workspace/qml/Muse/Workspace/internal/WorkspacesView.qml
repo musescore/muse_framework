@@ -87,7 +87,7 @@ RadioButtonGroup {
     delegate: ListItemBlank {
         id: listItem
 
-        property string title: model.name
+        property string title: model.title
         property string incorrectNameWarning: ""
         property bool isBuiltin: model.isBuiltin
 
@@ -191,7 +191,7 @@ RadioButtonGroup {
             StyledTextLabel {
                 property string accessibleName: text
 
-                text: model.name
+                text: listItem.title
 
                 horizontalAlignment: Qt.AlignLeft
                 font: model.isSelected ? ui.theme.bodyBoldFont : ui.theme.bodyFont

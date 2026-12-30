@@ -81,7 +81,8 @@ private:
         RoleName = Qt::UserRole + 1,
         RoleIsSelected,
         RoleIsBuiltin,
-        RoleIsEdited
+        RoleIsEdited,
+        RoleTitle
     };
 
     QList<IWorkspacePtr> m_workspaces;
