@@ -36,6 +36,7 @@ using namespace muse::audio;
 using namespace muse::audio::engine;
 
 constexpr size_t MIN_TRACK_COUNT_FOR_MULTITHREADING = 2;
+constexpr samples_t SILENCE_HOLD_SECONDS = 2;
 
 static bool isChainSilent(const TrackChainPtr& chain)
 {
@@ -186,10 +187,11 @@ void Mixer::processTrackChannels(size_t outBufferSize,
 
         std::fill(trackData.buffer.begin(), trackData.buffer.begin() + outBufferSize, 0.f);
         trackData.chain->process(trackData.buffer.data(), samplesPerChannel);
+        trackData.silentSamples = isChainSilent(trackData.chain) ? trackData.silentSamples + samplesPerChannel : 0;
         trackData.processed = true;
     };
 
-    bool filterTracks = (m_mode == ProcessMode::Idle) && !m_tracksToProcessWhenIdle.empty();
+    const samples_t silenceHoldSamples = m_outputSpec.sampleRate * SILENCE_HOLD_SECONDS;
 
 #ifdef MUSE_THREADS_SUPPORT
     if (useMultithreading()) {
@@ -197,7 +199,7 @@ void Mixer::processTrackChannels(size_t outBufferSize,
         for (auto& t : m_tracks) {
             t.processed = false;
 
-            if (filterTracks && !muse::contains(m_tracksToProcessWhenIdle, t.trackId)) {
+            if (shouldSkipTrack(t, silenceHoldSamples)) {
                 continue;
             }
 
@@ -212,13 +214,26 @@ void Mixer::processTrackChannels(size_t outBufferSize,
         for (auto& t : m_tracks) {
             t.processed = false;
 
-            if (filterTracks && !muse::contains(m_tracksToProcessWhenIdle, t.trackId)) {
+            if (shouldSkipTrack(t, silenceHoldSamples)) {
                 continue;
             }
 
             processChannel(t);
         }
     }
+}
+
+bool Mixer::shouldSkipTrack(const TrackData& trackData, samples_t silenceHoldSamples) const
+{
+    if (m_mode != ProcessMode::Idle) {
+        return false;
+    }
+
+    if (muse::contains(m_tracksToProcessWhenIdle, trackData.trackId)) {
+        return false;
+    }
+
+    return trackData.silentSamples >= silenceHoldSamples;
 }
 
 void Mixer::setNonMutedTrackCount(size_t count)

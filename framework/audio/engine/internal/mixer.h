@@ -90,8 +90,11 @@ private:
         TrackChainPtr chain;
         std::vector<float> buffer;
         AuxSendsParams auxSends;
+        samples_t silentSamples = 0;
         bool processed = false;
     };
+
+    bool shouldSkipTrack(const TrackData& trackData, samples_t silenceHoldSamples) const;
 
     std::vector<TrackData> m_tracks;
     std::vector<TrackData> m_auxTracks;
