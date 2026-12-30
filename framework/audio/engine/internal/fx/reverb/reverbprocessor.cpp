@@ -801,11 +801,16 @@ void ReverbProcessor::_processLines(float** signalPtr, int32_t numSamples)
     auto stereo_1 = std::sqrt(0.5f * (1 + stereoSpreadFact));
     auto stereo_2 = _sqrt_sign(0.5f * (1 - stereoSpreadFact));
 
-    d->work_buffer.assignSamples(d->late_buffer);
-    vo::constantMultiply(work_ptr[0], stereo_1, late_ptr[0], numSamples);
-    vo::constantMultiplyAndAdd(work_ptr[1], stereo_2, late_ptr[0], numSamples);
-    vo::constantMultiply(work_ptr[1], stereo_1, late_ptr[1], numSamples);
-    vo::constantMultiplyAndAdd(work_ptr[0], stereo_2, late_ptr[1], numSamples);
+    if (!RealIsNull(stereo_2)) {
+        float* left = late_ptr[0];
+        float* right = late_ptr[1];
+        for (int32_t i = 0; i < numSamples; ++i) {
+            const float l = left[i];
+            const float r = right[i];
+            left[i] = l * stereo_1 + r * stereo_2;
+            right[i] = r * stereo_1 + l * stereo_2;
+        }
+    }
 
     // filtering
     if (!RealIsNull(getParameter(PeakGain))) {
