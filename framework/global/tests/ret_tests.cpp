@@ -21,6 +21,7 @@
  */
 #include <gtest/gtest.h>
 
+#include <map>
 #include <string>
 #include "types/ret.h"
 
@@ -121,6 +122,7 @@ TEST(Global_RetTests, RetCode_Constexpr_CanBeUsedInConstantExpression)
     static_assert(SuccessCode == RetCode("global", "success"));
     static_assert(SuccessCode.value() == "global/success/0");
     static_assert(RetCode("global/success/0") == SuccessCode);
+    static_assert(RetCode("global", "cancel") < RetCode("global", "success"));
 #ifdef MUSE_MODULE_GLOBAL_RETCODE_AS_INT
     static_assert(SuccessCode == 0);
     static_assert(RetCode("playback/notinited/9") == 9);
@@ -283,6 +285,24 @@ TEST(Global_RetTests, RetCode_Copy_KeepsValue)
     EXPECT_EQ(copied.module(), "playback");
     EXPECT_EQ(copied.key(), "notinited");
     EXPECT_EQ(copied.value(), "playback/notinited");
+}
+
+TEST(Global_RetTests, RetCode_CanBeUsedAsStdMapKey)
+{
+    std::map<RetCode, std::string> texts;
+    texts[SuccessCode] = "success";
+    texts[NotAllowedCode] = "not-allowed";
+    texts[RetCode("playback", "notinited")] = "notinited";
+
+    EXPECT_EQ(texts.size(), 3u);
+    EXPECT_EQ(texts.at(SuccessCode), "success");
+    EXPECT_EQ(texts.at(NotAllowedCode), "not-allowed");
+    EXPECT_EQ(texts.at(RetCode("playback/notinited")), "notinited");
+    EXPECT_EQ(texts.find(UnknownErrorCode), texts.end());
+
+    texts[SuccessCode] = "ok";
+    EXPECT_EQ(texts.size(), 3u);
+    EXPECT_EQ(texts.at(SuccessCode), "ok");
 }
 
 TEST(Global_RetTests, RetCode_MaxSize_IsAccepted)
