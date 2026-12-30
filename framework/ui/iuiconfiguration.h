@@ -35,6 +35,7 @@
 #include "uitypes.h"
 
 class QByteArray;
+class QScreen;
 class QWindow;
 
 namespace muse::ui {
@@ -94,7 +95,10 @@ public:
 
     //! NOTE Maybe set from command line
     virtual void setCustomPhysicalDotsPerInch(std::optional<double> dpi) = 0;
-    virtual std::optional<double> customPhysicalDotsPerInch() const = 0;
+
+    /// The custom DPI if set, otherwise the DPI of the screen.
+    /// Take the screen from the window or item that the value is used for; null means the primary screen.
+    virtual double physicalDpi(const QScreen* screen) const = 0;
 
     virtual bool isGlobalMenuAvailable() const = 0;
     virtual bool isSystemDragSupported() const = 0;
