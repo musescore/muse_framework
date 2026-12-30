@@ -69,6 +69,7 @@ else()
         internal/mixer.h
         internal/contextplayer.cpp
         internal/contextplayer.h
+        internal/offlineplayhead.h
         internal/abstractaudiosource.cpp
         internal/abstractaudiosource.h
         internal/abstracteventsequencer.h

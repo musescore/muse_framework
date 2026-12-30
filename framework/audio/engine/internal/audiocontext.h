@@ -197,6 +197,7 @@ private:
 
     // -----
     void onShouldProcessDuringSilenceChanged(const TrackId trackId, bool shouldProcess);
+    void setPlayheadPosition(const PlayheadPositionPtr& position);
     void onOffStreamReceived(const TrackId trackId);
     void updateTracksToProcessWhenIdle();
 

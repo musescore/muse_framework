@@ -32,6 +32,7 @@
 #include "muse_framework_config.h"
 #ifdef MUSE_MODULE_AUDIO_EXPORT
 #include "export/soundtrackwriter.h"
+#include "offlineplayhead.h"
 #endif
 
 using namespace muse;
@@ -538,6 +539,16 @@ void AudioContext::onShouldProcessDuringSilenceChanged(const TrackId trackId, bo
     updateTracksToProcessWhenIdle();
 }
 
+void AudioContext::setPlayheadPosition(const PlayheadPositionPtr& position)
+{
+    ONLY_AUDIO_ENGINE_THREAD;
+
+    m_masterTrack.chain->setPlayheadPosition(position);
+    for (const Track& track : m_tracks) {
+        track.chain->setPlayheadPosition(position);
+    }
+}
+
 // Sources
 AudioResourceMetaList AudioContext::availableInputResources() const
 {
@@ -930,7 +941,8 @@ Ret AudioContext::doSaveSoundTrack(io::IODevice& dstDevice, const SoundTrackForm
     using namespace muse::audio::soundtrack;
 
     const secs_t totalDuration = m_player->duration();
-    auto writer = std::make_shared<SoundTrackWriter>(dstDevice, format, totalDuration, m_mixer);
+    PlayheadPtr offlinePlayhead = std::make_shared<OfflinePlayhead>(format.outputSpec.sampleRate);
+    auto writer = std::make_shared<SoundTrackWriter>(dstDevice, format, totalDuration, m_masterTrack.chain, offlinePlayhead);
 
     writer->progress().progressChanged().onReceive(this, [this](int64_t current, int64_t total, std::string /*title*/) {
         m_saveSoundTracksProgress.progress.send(current, total, SaveSoundTrackStage::WritingSoundTrack);
@@ -948,11 +960,13 @@ Ret AudioContext::doSaveSoundTrack(io::IODevice& dstDevice, const SoundTrackForm
     // Otherwise the real time driver renders the shared graph (mixer, FX) concurrently
     // with the export, which is a data race on shared processors such as the reverb.
     Ret ret;
-    Operation func = [this, writer, &ret]() {
+    Operation func = [this, writer, offlinePlayhead, &ret]() {
+        setPlayheadPosition(offlinePlayhead);
         setMode(ProcessMode::PlayingOffline);
         ret = writer->write();
-        m_mixer->setOutputSpec(outputSpec());
+        m_masterTrack.chain->setOutputSpec(outputSpec());
         setMode(ProcessMode::Idle);
+        setPlayheadPosition(m_player);
         m_player->seek(TimePosition::zero(m_outputSpec.sampleRate));
     };
 

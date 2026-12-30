@@ -59,6 +59,8 @@ public:
     void setSignal(SignalNodePtr signalNode);
     SignalNodePtr signal() const;
 
+    void setPlayheadPosition(const PlayheadPositionPtr& position);
+
     void rebuild() override;
 
 protected:
