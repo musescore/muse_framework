@@ -25,7 +25,7 @@
 using namespace muse;
 
 Ret::Ret(bool arg)
-    : m_code(arg ? OkCode : UnknownErrorCode)
+    : m_code(arg ? SuccessCode : UnknownErrorCode)
 {}
 
 #ifdef MUSE_MODULE_GLOBAL_RETCODE_AS_INT

@@ -99,7 +99,7 @@ TEST(Global_RetTests, Data_EnumClassKeyNotFound_ReturnsDefault)
 
 TEST(Global_RetTests, Ret_CopyAndDataAreIndependent)
 {
-    Ret original(OkCode);
+    Ret original(SuccessCode);
     original.setData("answer", 42);
 
     Ret copy = original;
@@ -117,12 +117,12 @@ TEST(Global_RetTests, RetCode_Constexpr_CanBeUsedInConstantExpression)
     static_assert(code.module() == "playback");
     static_assert(code.key() == "notinited");
     static_assert(code.value() == "playback/notinited");
-    static_assert(OkCode.isSuccess());
-    static_assert(OkCode == RetCode("global", "success"));
-    static_assert(OkCode.value() == "global/success/0");
-    static_assert(RetCode("global/success/0") == OkCode);
+    static_assert(SuccessCode.isSuccess());
+    static_assert(SuccessCode == RetCode("global", "success"));
+    static_assert(SuccessCode.value() == "global/success/0");
+    static_assert(RetCode("global/success/0") == SuccessCode);
 #ifdef MUSE_MODULE_GLOBAL_RETCODE_AS_INT
-    static_assert(OkCode == 0);
+    static_assert(SuccessCode == 0);
     static_assert(RetCode("playback/notinited/9") == 9);
     static_assert(RetCode(9).value() == "9");
     static_assert(RetCode().value().empty());
@@ -407,8 +407,8 @@ TEST(Global_RetTests, RetCode_FullCode_EqualsLegacyInt)
     EXPECT_EQ(full, RetCode(9));
     EXPECT_EQ(full.toInt(), 9);
     EXPECT_NE(full, 8);
-    EXPECT_EQ(OkCode, 0);
-    EXPECT_EQ(OkCode, RetCode(0));
+    EXPECT_EQ(SuccessCode, 0);
+    EXPECT_EQ(SuccessCode, RetCode(0));
     EXPECT_EQ(CancelCode, 3);
     EXPECT_EQ(CancelCode, RetCode(3));
     EXPECT_NE(RetCode("playback/notinited"), 9);
