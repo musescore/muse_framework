@@ -25,6 +25,7 @@
 #include <QObject>
 #include <QQmlParserStatus>
 #include <QQuickItem>
+#include <QPointer>
 #include <QMap>
 
 #include <qqmlintegration.h>
@@ -260,8 +261,8 @@ private:
     int m_cursorPosition = 0;
     int m_row = 0;
     bool m_ignored = false;
-    QQuickItem* m_visualItem = nullptr;
-    QWindow* m_window = nullptr;
+    QPointer<QQuickItem> m_visualItem;
+    QPointer<QWindow> m_window;
     QMap<State, bool> m_state;
     async::Channel<Property, Val> m_accessiblePropertyChanged;
     async::Channel<State, bool> m_accessibleStateChanged;
