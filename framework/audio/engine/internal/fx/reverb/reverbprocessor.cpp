@@ -27,7 +27,6 @@
 #include <complex>
 #include <vector>
 
-#include "allpassdispersion.h"
 #include "allpassmodulateddelay.h"
 #include "iirbiquadfilter.h"
 #include "ivndecorrelation.h"
@@ -212,7 +211,6 @@ struct ReverbProcessor::impl
     reverbfilters::OnePoleFilter<simd::float_x4> ag_filter_x4[max_num_delays / 4];
 
     AllPassModulatedDelay modDelay[max_num_delays];
-    AllPassDispersion disp_ap;
 
     ImprovedVelvetNoiseDecorrelation ivnd_in[max_num_delays];
     ImprovedVelvetNoiseDecorrelation ivnd_out[max_num_delays];
@@ -634,7 +632,6 @@ void ReverbProcessor::deleteSignalBuffers()
 
 void ReverbProcessor::reset()
 {
-    d->disp_ap.reset();
     d->pre_delay.reset();
     for (int ch = 0; ch < 2; ++ch) {
         d->er_fir[ch].reset();
@@ -821,9 +818,6 @@ void ReverbProcessor::_processLines(float** signalPtr, int32_t numSamples)
     if (getParameter(HighCutFreq) < m_processor._param[Params::HighCutFreq].valueRange.second) {
         d->hiCutFilter.process(late_ptr, 2, numSamples);
     }
-
-    // extra dispersion on the entire reverb signal
-    d->disp_ap.process(work_ptr, 2, numSamples);
 
     // output mix
     apply_smooth_gain(d->dry_gain_smooth, signal_in, work_ptr, 2, numSamples);
