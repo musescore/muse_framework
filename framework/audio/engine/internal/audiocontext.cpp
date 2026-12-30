@@ -294,6 +294,8 @@ void AudioContext::onSourceParamsChanged(Track& track, const AudioSourceParams& 
     ONLY_AUDIO_ENGINE_THREAD;
     if (auto source = std::dynamic_pointer_cast<AudioSourceNode>(track.chain->source())) {
         source->applyInputParams(params);
+        track.params.source = source->inputParams();
+        return;
     }
 
     track.params.source = params;
