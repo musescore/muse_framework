@@ -27,6 +27,7 @@
 
 #include "audio/engine/internal/nodes/sanitizernode.h"
 #include "audio/common/audioerrors.h"
+#include "audio/common/denormals.h"
 
 #include "mp3encoder.h"
 #include "oggencoder.h"
@@ -151,6 +152,8 @@ Ret SoundTrackWriter::writeStreaming()
         LOGI() << "No audio to export";
         return make_ret(Err::NoAudioToExport);
     }
+
+    const DenormalsGuard denormalsGuard;
 
     samples_t framesWritten = 0;
 
