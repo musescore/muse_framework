@@ -158,7 +158,7 @@ echo "ninja version"
 ninja --version
 
 # Qt
-# QT_ROOT_DIR - set by the Qt installation action (jurplel/install-qt-action@v4)
+# QT_ROOT_DIR - set by the Qt installation action
 # QT_DIR - used by the build environment
 echo export QT_DIR="${QT_ROOT_DIR}" >> ${ENV_FILE}
 
