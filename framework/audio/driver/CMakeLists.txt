@@ -38,6 +38,7 @@ if (OS_IS_WIN)
         winmm
         mmdevapi
         mfplat
+        avrt
         WindowsApp # needed for C++/WinRT
     )
 
