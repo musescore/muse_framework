@@ -447,12 +447,16 @@ public:
         return std::string_view(m_data, m_size);
     }
 
-    inline bool operator ==(const AsciiStringView& s) const { return m_size == s.m_size && std::memcmp(m_data, s.m_data, m_size) == 0; }
+    inline bool operator ==(const AsciiStringView& s) const
+    {
+        return m_size == s.m_size && (m_size == 0 || std::memcmp(m_data, s.m_data, m_size) == 0);
+    }
+
     inline bool operator !=(const AsciiStringView& s) const { return !this->operator ==(s); }
     inline bool operator ==(const char* s) const
     {
         size_t sz = (s ? std::char_traits<char>::length(s) : 0);
-        return m_size == sz && (s ? std::memcmp(m_data, s, m_size) == 0 : true);
+        return m_size == sz && (m_size == 0 || std::memcmp(m_data, s, m_size) == 0);
     }
 
     inline bool operator !=(const char* s) const { return !this->operator ==(s); }
@@ -462,7 +466,7 @@ public:
         if (m_size != s.m_size) {
             return m_size < s.m_size;
         }
-        return std::memcmp(m_data, s.m_data, m_size) < 0;
+        return m_size != 0 && std::memcmp(m_data, s.m_data, m_size) < 0;
     }
 
     const char* ascii() const;

@@ -782,6 +782,25 @@ TEST_F(Global_Types_StringTests, AsciiString_Compare)
         EXPECT_TRUE(str2 < str3);
         EXPECT_TRUE(str3 < str4);
     }
+
+    {
+        //! GIVEN A default-constructed, an empty and a non-empty ASCII String
+        AsciiStringView null;
+        AsciiStringView empty("");
+        AsciiStringView str("abc");
+
+        //! CHECK
+        EXPECT_TRUE(null == AsciiStringView());
+        EXPECT_TRUE(null == empty);
+        EXPECT_TRUE(null == "");
+        EXPECT_TRUE(null != str);
+        EXPECT_TRUE(null != "abc");
+
+        EXPECT_FALSE(null < empty);
+        EXPECT_FALSE(empty < null);
+        EXPECT_TRUE(null < str);
+        EXPECT_FALSE(str < null);
+    }
 }
 
 TEST_F(Global_Types_StringTests, AsciiString_ToInt)
