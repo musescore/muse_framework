@@ -23,7 +23,9 @@
 #include <gmock/gmock.h>
 
 #include <QCoreApplication>
+#include <QGuiApplication>
 #include <QTimer>
+#include <QWindow>
 
 #include "async/processevents.h"
 #include "modularity/ioc.h"
@@ -128,6 +130,64 @@ TEST_F(Interactive_InteractiveTests, Open_CannotBeOpened_ReportsTheFailure)
     //! [THEN] ...the failure is reported, the caller does not wait forever
     EXPECT_FALSE(resolved);
     EXPECT_TRUE(rejected);
+}
+
+TEST_F(Interactive_InteractiveTests, OpenPrimaryPage_AfterMainWindowGotFocus_KeepsOpenDialog)
+{
+    //! [GIVEN] Each open request opens the container described below, in its own window
+    struct Next {
+        ContainerMeta::Type type = ContainerMeta::Undefined;
+        QString objectId;
+        QObject* window = nullptr;
+    } next;
+
+    ON_CALL(*m_uriRegister, meta(_)).WillByDefault([](const Uri& uri) {
+        return ContainerMeta(uri == Uri("test://dialog") ? ContainerMeta::QmlDialog : ContainerMeta::PrimaryPage);
+    });
+
+    m_provider->openRequested().onReceive(this, [this, &next](QmlLaunchData* data) {
+        data->setValue("ret", QVariantMap { { "errcode", static_cast<int>(Ret::Code::Ok) } });
+        data->setValue("objectId", next.objectId);
+        m_provider->onOpen(QVariant::fromValue(next.type), next.objectId, next.window);
+    });
+
+    auto open = [this, &next](ContainerMeta::Type type, const QString& objectId, QObject* window, const UriQuery& uri) {
+        next = { type, objectId, window };
+        return m_interactive->open(uri);
+    };
+
+    QWindow mainWindow;
+    QWindow dialogWindow;
+
+    //! [GIVEN] A primary page in the main window, and a non-modal dialog on top of it (like a plugin window)
+    open(ContainerMeta::PrimaryPage, "home", &mainWindow, UriQuery("test://home"));
+
+    bool dialogResolved = false;
+    open(ContainerMeta::QmlDialog, "dialog", &dialogWindow, UriQuery("test://dialog"))
+    .onResolve(this, [&dialogResolved](const Val&) {
+        dialogResolved = true;
+    });
+
+    //! [GIVEN] The main window gets the focus while the dialog stays open
+    emit qGuiApp->focusWindowChanged(&mainWindow);
+
+    //! [WHEN] Another primary page is opened (for example, the dialog opens a score)
+    open(ContainerMeta::PrimaryPage, "notation", &mainWindow, UriQuery("test://notation"));
+    drainDeferredCalls();
+
+    //! [THEN] The dialog is still open
+    EXPECT_TRUE(m_interactive->isOpened(UriQuery("test://dialog")).val);
+
+    //! [THEN] The replaced primary page is no longer open
+    EXPECT_FALSE(m_interactive->isOpened(UriQuery("test://home")).val);
+
+    //! [WHEN] The dialog is closed
+    m_provider->onClose("dialog", QVariantMap { { "errcode", static_cast<int>(Ret::Code::Ok) } });
+    drainDeferredCalls();
+
+    //! [THEN] Its promise is resolved, and the current page is the new primary page
+    EXPECT_TRUE(dialogResolved);
+    EXPECT_EQ(m_interactive->currentUri().val, Uri("test://notation"));
 }
 
 #ifdef MUSE_MODULE_INTERACTIVE_SYNC_SUPPORTED
