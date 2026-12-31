@@ -41,7 +41,7 @@ IMPLEMENT_REFCOUNT(VstComponentHandler)
 }
 
 VstComponentHandler::VstComponentHandler()
-    : m_advancedHandler(new VstAdvancedHandler(m_paramsChangedNotify))
+    : m_advancedHandler(new VstAdvancedHandler(m_paramsChanged))
 {
 }
 
@@ -50,9 +50,9 @@ Channel<PluginParamId, PluginParamValue> VstComponentHandler::pluginParamChanged
     return m_paramChanged;
 }
 
-Notification VstComponentHandler::pluginParamsChanged() const
+void VstComponentHandler::setParamsChangedCallback(ParamsChangedCallback callback)
 {
-    return m_paramsChangedNotify;
+    *m_paramsChanged = std::move(callback);
 }
 
 void VstComponentHandler::setSuppressNotify(bool suppress)
@@ -76,8 +76,8 @@ Steinberg::tresult VstComponentHandler::performEdit(Steinberg::Vst::ParamID id, 
 
 Steinberg::tresult VstComponentHandler::endEdit(Steinberg::Vst::ParamID /*id*/)
 {
-    if (!m_advancedHandler->suppressNotify()) {
-        m_paramsChangedNotify.notify();
+    if (!m_advancedHandler->suppressNotify() && *m_paramsChanged) {
+        (*m_paramsChanged)();
     }
 
     return Steinberg::kResultOk;
@@ -88,9 +88,16 @@ Steinberg::tresult VstComponentHandler::restartComponent(Steinberg::int32 /*flag
     return Steinberg::kResultOk;
 }
 
-VstAdvancedHandler::VstAdvancedHandler(async::Notification notifier)
-    : m_paramsChanged(notifier)
+VstAdvancedHandler::VstAdvancedHandler(ParamsChangedCallbackPtr paramsChanged)
+    : m_paramsChanged(std::move(paramsChanged))
 {
+}
+
+void VstAdvancedHandler::notifyParamsChanged()
+{
+    if (!suppressNotify() && *m_paramsChanged) {
+        (*m_paramsChanged)();
+    }
 }
 
 void VstAdvancedHandler::setSuppressNotify(bool suppress)
@@ -105,9 +112,7 @@ bool VstAdvancedHandler::suppressNotify() const
 
 Steinberg::tresult VstAdvancedHandler::setDirty(Steinberg::TBool /*state*/)
 {
-    if (!suppressNotify()) {
-        m_paramsChanged.notify();
-    }
+    notifyParamsChanged();
 
     return Steinberg::kResultOk;
 }
@@ -124,9 +129,7 @@ Steinberg::tresult VstAdvancedHandler::startGroupEdit()
 
 Steinberg::tresult VstAdvancedHandler::finishGroupEdit()
 {
-    if (!suppressNotify()) {
-        m_paramsChanged.notify();
-    }
+    notifyParamsChanged();
 
     return Steinberg::kResultOk;
 }

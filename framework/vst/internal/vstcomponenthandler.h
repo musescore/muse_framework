@@ -23,18 +23,22 @@
 #define MUSE_VST_VSTCOMPONENTHANDLER_H
 
 #include <atomic>
+#include <functional>
+#include <memory>
 
-#include "async/notification.h"
 #include "async/channel.h"
 
 #include "vsttypes.h"
 
 namespace muse::vst {
+using ParamsChangedCallback = std::function<void ()>;
+using ParamsChangedCallbackPtr = std::shared_ptr<ParamsChangedCallback>;
+
 class VstAdvancedHandler : public IAdvancedComponentHandler
 {
     DECLARE_FUNKNOWN_METHODS
 public:
-    VstAdvancedHandler(async::Notification notifier);
+    VstAdvancedHandler(ParamsChangedCallbackPtr paramsChanged);
     virtual ~VstAdvancedHandler() = default;
 
     void setSuppressNotify(bool suppress);
@@ -46,7 +50,9 @@ public:
     Steinberg::tresult finishGroupEdit() override;
 
 private:
-    async::Notification m_paramsChanged;
+    void notifyParamsChanged();
+
+    ParamsChangedCallbackPtr m_paramsChanged;
     std::atomic_bool m_suppressNotify = false;
 };
 
@@ -58,9 +64,9 @@ public:
     virtual ~VstComponentHandler() = default;
 
     async::Channel<PluginParamId, PluginParamValue> pluginParamChanged() const;
-    async::Notification pluginParamsChanged() const;
+    void setParamsChangedCallback(ParamsChangedCallback callback);
 
-    // Suppress pluginParamsChanged() while applying config programmatically,
+    // Suppress the params changed callback while applying config programmatically,
     // to avoid triggering a rescan of the state we are currently writing
     void setSuppressNotify(bool suppress);
 
@@ -71,7 +77,7 @@ private:
     Steinberg::tresult restartComponent(Steinberg::int32 flags) override;
 
     async::Channel<PluginParamId, PluginParamValue> m_paramChanged;
-    async::Notification m_paramsChangedNotify;
+    ParamsChangedCallbackPtr m_paramsChanged = std::make_shared<ParamsChangedCallback>();
 
     Steinberg::FUnknownPtr<VstAdvancedHandler> m_advancedHandler = nullptr;
 };

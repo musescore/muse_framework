@@ -117,20 +117,17 @@ void VstPluginInstance::load()
 {
     std::weak_ptr<VstPluginInstance> weak = weak_from_this();
 
-    m_componentHandlerPtr->pluginParamsChanged().onNotify(this, [this, weak]() {
-        std::shared_ptr<VstPluginInstance> self = weak.lock();
-        if (!self) {
-            return;
-        }
+    const std::thread::id mainThreadId = threadSecurer()->mainThreadId();
 
-        Async::call(this, [this, weak]() {
+    m_componentHandlerPtr->setParamsChangedCallback([weak, mainThreadId]() {
+        Async::call(nullptr, [weak]() {
             std::shared_ptr<VstPluginInstance> self = weak.lock();
             if (!self) {
                 return;
             }
 
-            rescanParams();
-        }, threadSecurer()->mainThreadId());
+            self->rescanParams();
+        }, mainThreadId);
     });
 
     Async::call(this, [this, weak]() {
