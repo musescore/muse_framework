@@ -245,7 +245,7 @@ private:
 
         dynamic_level_t actualDynamicLevel = nominalDynamicLevel + amplificationDiff;
 
-        if (actualDynamicLevel == articulationDynamicLevel) {
+        if (actualDynamicLevel == articulationDynamicLevel || articulationDynamicLevel == 0) {
             return;
         }
 

@@ -43,7 +43,7 @@
 namespace muse::mpe {
 // common
 using usecs_t = int64_t; // microseconds
-using percentage_t = int_fast16_t;
+using percentage_t = int32_t;
 constexpr percentage_t ONE_PERCENT = 100;
 constexpr percentage_t FIFTY_PERCENT = ONE_PERCENT * 50;
 constexpr percentage_t HUNDRED_PERCENT = ONE_PERCENT * 100;
@@ -126,6 +126,10 @@ struct ValuesCurve : public SharedMap<duration_percentage_t, T>
 
         if (duration == 0) {
             return 1.f;
+        }
+
+        if (amplitudePoint.second <= 0) {
+            return 0.f;
         }
 
         float factor = log10f(amplitudePoint.second / static_cast<float>(duration));
