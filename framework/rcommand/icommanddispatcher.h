@@ -46,7 +46,6 @@ public:
     using CallBackParamsPromiseRet = std::function<async::Promise<Ret>(const Params& params)>;
 
     virtual async::Promise<Response> dispatch(const Request& request, bool maybeRedirect = true) = 0;
-    virtual void onRequest(Commandable* client, const Command& command, const CallBack& callback) = 0;
     virtual void onRequest(Commandable* client, const Command& command, const AsyncCallBack& callback) = 0;
     virtual void unreg(Commandable* client) = 0;
 
@@ -68,6 +67,13 @@ public:
     async::Promise<Response> dispatch(const CommandQuery& query)
     {
         return dispatch(make_request(query.uri(), query.params()));
+    }
+
+    void onRequest(Commandable* client, const Command& command, const CallBack& callback)
+    {
+        onRequest(client, command, AsyncCallBack([callback](const Request& request, const OnResponse& onResponse) {
+            onResponse(callback(request));
+        }));
     }
 
     void onRequest(Commandable* client, const Command& command, const CallBackRet& callback)

@@ -36,7 +36,6 @@ public:
     ~CommandDispatcher() override;
 
     async::Promise<Response> dispatch(const Request& request, bool maybeRedirect = true) override;
-    void onRequest(Commandable* client, const Command& command, const CallBack& callback) override;
     void onRequest(Commandable* client, const Command& command, const AsyncCallBack& callback) override;
     void unreg(Commandable* client) override;
 
@@ -53,14 +52,10 @@ private:
     struct Client
     {
         Commandable* client = nullptr;
-        CallBack callback = nullptr;
-        AsyncCallBack asyncCallback = nullptr;
+        AsyncCallBack callback = nullptr;
 
-        Client(Commandable* client, CallBack callback)
+        Client(Commandable* client, AsyncCallBack callback)
             : client(client), callback(callback) {}
-
-        Client(Commandable* client, AsyncCallBack asyncCallback)
-            : client(client), asyncCallback(asyncCallback) {}
     };
 
     void reg(Commandable* client, const Command& command, std::shared_ptr<Client> c);

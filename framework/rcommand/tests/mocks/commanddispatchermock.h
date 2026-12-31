@@ -31,7 +31,6 @@ class CommandDispatcherMock : public ICommandDispatcher
 {
 public:
     MOCK_METHOD(async::Promise<Response>, dispatch, (const Request& request, bool maybeRedirect), (override));
-    MOCK_METHOD(void, onRequest, (Commandable * client, const Command& command, const CallBack& callback), (override));
     MOCK_METHOD(void, onRequest, (Commandable * client, const Command& command, const AsyncCallBack& callback), (override));
     MOCK_METHOD(void, unreg, (Commandable * client), (override));
     MOCK_METHOD((async::Channel<const Command& /*alias*/, const Command& /*actual*/, bool*>), preDispatch, (), (const, override));
