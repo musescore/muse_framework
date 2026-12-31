@@ -46,6 +46,16 @@ static bool isChainSilent(const TrackChainPtr& chain)
     return false;
 }
 
+static bool isSilenceHeld(const TrackChainPtr& chain, samples_t silentSamples, samples_t holdSamples)
+{
+    if (silentSamples < holdSamples) {
+        return false;
+    }
+
+    const FxChainPtr fxChain = chain->fxChain();
+    return !fxChain || silentSamples >= fxChain->tailSamples();
+}
+
 Mixer::~Mixer()
 {
     ONLY_AUDIO_MAIN_OR_ENGINE_THREAD;
@@ -233,7 +243,7 @@ bool Mixer::shouldSkipTrack(const TrackData& trackData, samples_t silenceHoldSam
         return false;
     }
 
-    return trackData.silentSamples >= silenceHoldSamples;
+    return isSilenceHeld(trackData.chain, trackData.silentSamples, silenceHoldSamples);
 }
 
 void Mixer::setNonMutedTrackCount(size_t count)

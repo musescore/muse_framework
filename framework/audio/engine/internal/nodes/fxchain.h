@@ -52,6 +52,8 @@ public:
     bool shouldProcessDuringSilence() const;
     async::Channel<bool> shouldProcessDuringSilenceChanged() const;
 
+    samples_t tailSamples() const;
+
 private:
     void rebuild() override;
     void doSelfProcess(float* buffer, samples_t samplesPerChannel) override;

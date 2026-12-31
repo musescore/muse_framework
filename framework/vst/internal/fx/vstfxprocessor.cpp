@@ -120,6 +120,15 @@ bool VstFxProcessor::shouldProcessDuringSilence() const
     return m_params.active && muse::contains(m_params.categories, AudioFxCategory::FxGenerator);
 }
 
+samples_t VstFxProcessor::tailSamples() const
+{
+    if (!m_inited) {
+        return 0;
+    }
+
+    return m_vstAudioClient->tailSamples();
+}
+
 void VstFxProcessor::process(float* buffer, samples_t sampleCount, samples_t playbackPositionSamples)
 {
     if (!buffer || !m_inited) {

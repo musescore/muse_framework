@@ -21,6 +21,7 @@
  */
 
 #include "fxchain.h"
+
 #include "fxnode.h"
 
 #include "log.h"
@@ -154,6 +155,26 @@ void FxChain::updateShouldProcessDuringSilence()
 bool FxChain::shouldProcessDuringSilence() const
 {
     return m_shouldProcessDuringSilence;
+}
+
+samples_t FxChain::tailSamples() const
+{
+    samples_t tail = 0;
+    for (const auto& node : m_nodes) {
+        FxNodePtr fx = std::dynamic_pointer_cast<FxNode>(node);
+        IF_ASSERT_FAILED(fx) {
+            continue;
+        }
+
+        const samples_t nodeTail = fx->tailSamples();
+        if (nodeTail > INFINITE_TAIL_SAMPLES - tail) {
+            return INFINITE_TAIL_SAMPLES;
+        }
+
+        tail += nodeTail;
+    }
+
+    return tail;
 }
 
 async::Channel<bool> FxChain::shouldProcessDuringSilenceChanged() const
