@@ -161,7 +161,16 @@ const DrawData::State& BufferedPaintProvider::currentState() const
 DrawData::Data& BufferedPaintProvider::editableData()
 {
     m_stateIsUsed = true;
-    return editableItem().datas.back();
+
+    DrawData::Item& item = editableItem();
+    if (item.datas.back().state != m_currentStateNo) {
+        if (!item.datas.back().empty()) {
+            item.datas.emplace_back();
+        }
+        item.datas.back().state = m_currentStateNo;
+    }
+
+    return item.datas.back();
 }
 
 DrawData::State& BufferedPaintProvider::editableState()
@@ -250,10 +259,20 @@ const Brush& BufferedPaintProvider::brush() const
 
 void BufferedPaintProvider::save()
 {
+    m_savedStates.push(currentState());
 }
 
 void BufferedPaintProvider::restore()
 {
+    if (m_savedStates.empty()) {
+        return;
+    }
+
+    if (currentState() != m_savedStates.top()) {
+        editableState() = std::move(m_savedStates.top());
+    }
+
+    m_savedStates.pop();
 }
 
 double BufferedPaintProvider::deviceLogicalDpi() const
@@ -345,8 +364,8 @@ void BufferedPaintProvider::setClipRect(const RectF& rect)
 
 void BufferedPaintProvider::setMask(const RectF& background, const std::vector<RectF>& maskRects)
 {
-    UNUSED(background);
-    UNUSED(maskRects);
+    DrawData::State& state = editableState();
+    state.mask = DrawData::Mask { background, maskRects, state.transform };
 }
 
 void BufferedPaintProvider::setClipping(bool enable)
@@ -363,4 +382,5 @@ void BufferedPaintProvider::clear()
 {
     m_buf = std::make_shared<DrawData>();
     m_itemLevel = -1;
+    m_savedStates = {};
 }
