@@ -128,6 +128,10 @@ struct ValuesCurve : public SharedMap<duration_percentage_t, T>
             return 1.f;
         }
 
+        if (amplitudePoint.second <= 0) {
+            return 0.f;
+        }
+
         float factor = log10f(amplitudePoint.second / static_cast<float>(duration));
         return (factor + 1.f) / 2.f;
     }

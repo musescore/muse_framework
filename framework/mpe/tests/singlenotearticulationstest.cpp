@@ -439,3 +439,18 @@ TEST_F(MPE_SingleNoteArticulationsTest, Scoop)
     //        In other words, we'll start to playback a note with pitch offset and then finally land on the note being played
     EXPECT_EQ(event.arrangementCtx().actualTimestamp, m_nominalTimestamp + m_nominalDuration * percentageToFactor(timestampOffset));
 }
+
+TEST_F(MPE_SingleNoteArticulationsTest, VelocityFraction_NonPositiveAmplitude_IsZero)
+{
+    // [GIVEN] Expression curves whose amplitude is zero or negative
+    ExpressionCurve zeroCurve;
+    zeroCurve.emplace(1000, 0);
+
+    ExpressionCurve negativeCurve;
+    negativeCurve.emplace(0, 0);
+    negativeCurve.emplace(1000, -250);
+
+    // [THEN] The velocity is zero, rather than the logarithm of a non-positive number
+    EXPECT_FLOAT_EQ(zeroCurve.velocityFraction(), 0.f);
+    EXPECT_FLOAT_EQ(negativeCurve.velocityFraction(), 0.f);
+}
