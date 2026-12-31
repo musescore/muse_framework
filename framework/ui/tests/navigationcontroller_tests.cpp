@@ -27,11 +27,17 @@
 #include <QQuickWindow>
 
 #include "ui/internal/navigationcontroller.h"
+#include "ui/internal/navigationcommandsregister.h"
+#include "ui/internal/navigationcommandsstate.h"
 #include "rcommand/internal/commanddispatcher.h"
+#include "rcommand/internal/commandsstate.h"
+#include "rcommand/icommandsregister.h"
+#include "rcommand/icommandsstate.h"
 #include "actions/internal/actionsdispatcher.h"
 #include "ui/navigationcommands.h"
 
 #include "global/tests/mocks/applicationmock.h"
+#include "global/async/processevents.h"
 #include "ui/tests/mocks/mainwindowmock.h"
 
 #include "ui/qml/Muse/Ui/navigationcontrol.h"
@@ -52,6 +58,20 @@ class Ui_NavigationControllerTests : public ::testing::Test
 public:
     void SetUp() override
     {
+        static bool commandsRegistered = false;
+        if (!commandsRegistered) {
+            auto commandsRegister = modularity::globalIoc()->resolve<rcommand::ICommandsRegister>("ui_tests");
+            commandsRegister->reg(std::make_shared<NavigationCommandsRegister>());
+
+            auto commandsState = modularity::ioc(iocCtx)->resolve<rcommand::ICommandsState>("ui_tests");
+            if (!commandsState) {
+                modularity::ioc(iocCtx)->registerExport<rcommand::ICommandsState>("ui_tests", new rcommand::CommandsState());
+                commandsState = modularity::ioc(iocCtx)->resolve<rcommand::ICommandsState>("ui_tests");
+            }
+            commandsState->reg(std::make_shared<NavigationCommandsState>(iocCtx));
+            commandsRegistered = true;
+        }
+
         m_controller = std::make_shared<NavigationController>(nullptr);
 
         m_dispatcher = std::make_shared<rcommand::CommandDispatcher>(iocCtx);
@@ -295,8 +315,14 @@ public:
         }
     }
 
+    void dispatchCommand(const rcommand::Command& command)
+    {
+        m_dispatcher->dispatch(command);
+        async::processMessages();
+    }
+
     std::shared_ptr<NavigationController> m_controller;
-    std::shared_ptr<rcommand::CommandDispatcher> m_dispatcher;
+    std::shared_ptr<rcommand::ICommandDispatcher> m_dispatcher;
     std::shared_ptr<actions::ActionsDispatcher> m_actionsDispatcher;
     std::shared_ptr<MainWindowMock> m_mainWindow;
     std::shared_ptr<muse::ApplicationMock> m_applicationMock;
@@ -319,7 +345,7 @@ TEST_F(Ui_NavigationControllerTests, FirstActiveOnNextSection)
     m_controller->reg(sect2->section);
 
     //! [WHEN] Send action `next-section` (usually F6)
-    m_dispatcher->dispatch(NextSectionCommand::id);
+    dispatchCommand(NextSectionCommand::id);
 
     //! [THEN] The first section, the first panel, the first control must be activated
     EXPECT_TRUE(sect1->section->active());
@@ -354,7 +380,7 @@ TEST_F(Ui_NavigationControllerTests, FirstActiveOnNextPanelOnExclusiveSection)
     sect2->panels.back()->panel->requestActive();
 
     //! [WHEN] Send action `nav-next-panel` (usually Tab)
-    m_dispatcher->dispatch(NextPanelCommand::id);
+    dispatchCommand(NextPanelCommand::id);
 
     //! [THEN] The second section, the first panel, the first control must be activated
     EXPECT_TRUE(sect2->section->active());
@@ -384,7 +410,7 @@ TEST_F(Ui_NavigationControllerTests, FirstActiveOnNextSectionOnExclusiveSection)
     sect2->section->requestActive();
 
     //! [WHEN] Send action `nav-next-section` (usually F6)
-    m_dispatcher->dispatch(NextSectionCommand::id);
+    dispatchCommand(NextSectionCommand::id);
 
     //! [THEN] The second section, the first panel, the first control must be activated
     EXPECT_TRUE(sect2->section->active());
@@ -415,7 +441,7 @@ TEST_F(Ui_NavigationControllerTests, FirstActiveOnNextSectionExclusive)
     sect2->section->requestActive();
 
     //! [WHEN] Send action `nav-next-section` (usually F6)
-    m_dispatcher->dispatch(NextSectionCommand::id);
+    dispatchCommand(NextSectionCommand::id);
 
     //! [THEN] The second section, the first panel, the first control must be activated
     EXPECT_TRUE(sect2->section->active());
@@ -446,7 +472,7 @@ TEST_F(Ui_NavigationControllerTests, FirstActiveOnPrevSectionExclusive)
     sect2->section->requestActive();
 
     //! [WHEN] Send action `nav-prev-section` (usually Shift+F6)
-    m_dispatcher->dispatch(PrevSectionCommand::id);
+    dispatchCommand(PrevSectionCommand::id);
 
     //! [THEN] The second section, the first panel, the first control must be activated
     EXPECT_TRUE(sect2->section->active());
@@ -472,7 +498,7 @@ TEST_F(Ui_NavigationControllerTests, FirstActiveOnNextPanel)
     m_controller->reg(sect2->section);
 
     //! DO Send action `nav-next-panel` (usually Tab)
-    m_dispatcher->dispatch(NextPanelCommand::id);
+    dispatchCommand(NextPanelCommand::id);
 
     //! [THEN] The first section, the first panel, the first control must be activated
     EXPECT_TRUE(sect1->section->active());
@@ -498,7 +524,7 @@ TEST_F(Ui_NavigationControllerTests, FirstActiveOnPrevSection)
     m_controller->reg(sect2->section);
 
     //! [WHEN] Send action `nav-prev-section` (usually Shift+F6)
-    m_dispatcher->dispatch(PrevSectionCommand::id);
+    dispatchCommand(PrevSectionCommand::id);
 
     //! [THEN] The last section, the first panel, the first control must be activated.
     EXPECT_TRUE(sect2->section->active());
@@ -524,7 +550,7 @@ TEST_F(Ui_NavigationControllerTests, FirstActiveOnPrevPanel)
     m_controller->reg(sect2->section);
 
     //! [WHEN] Send action `nav-prev-panel` (usually Shift+Tab)
-    m_dispatcher->dispatch(PrevPanelCommand::id);
+    dispatchCommand(PrevPanelCommand::id);
 
     //! [THEN] The second section, the first panel, the first control must be activated
     EXPECT_TRUE(sect2->section->active());
@@ -550,7 +576,7 @@ TEST_F(Ui_NavigationControllerTests, NextPanelOnSectionWithoutPanels)
     m_controller->reg(sect1->section);
     m_controller->reg(sect2->section);
 
-    m_dispatcher->dispatch(NextPanelCommand::id);
+    dispatchCommand(NextPanelCommand::id);
     ASSERT_TRUE(sect1->section->active());
 
     //! [GIVEN] Its panels have left the section, the section itself is still active
@@ -561,7 +587,7 @@ TEST_F(Ui_NavigationControllerTests, NextPanelOnSectionWithoutPanels)
     ASSERT_TRUE(sect1->section->active());
 
     //! [WHEN] Send action `nav-next-panel` (usually Tab)
-    m_dispatcher->dispatch(NextPanelCommand::id);
+    dispatchCommand(NextPanelCommand::id);
 
     //! [THEN] The navigation has left the section it has nothing to navigate in
     EXPECT_FALSE(sect1->section->active());
@@ -586,7 +612,7 @@ TEST_F(Ui_NavigationControllerTests, PrevPanelOnSectionWithoutPanels)
     m_controller->reg(sect1->section);
     m_controller->reg(sect2->section);
 
-    m_dispatcher->dispatch(PrevPanelCommand::id);
+    dispatchCommand(PrevPanelCommand::id);
     ASSERT_TRUE(sect2->section->active());
 
     //! [GIVEN] Its panels have left the section, the section itself is still active
@@ -597,7 +623,7 @@ TEST_F(Ui_NavigationControllerTests, PrevPanelOnSectionWithoutPanels)
     ASSERT_TRUE(sect2->section->active());
 
     //! [WHEN] Send action `nav-prev-panel` (usually Shift+Tab)
-    m_dispatcher->dispatch(PrevPanelCommand::id);
+    dispatchCommand(PrevPanelCommand::id);
 
     //! [THEN] The navigation has left the section it has nothing to navigate in
     EXPECT_FALSE(sect2->section->active());
@@ -627,7 +653,7 @@ TEST_F(Ui_NavigationControllerTests, UserPressedSomeKeyHasActiveKey)
     m_controller->setIsHighlight(false);
 
     //! [WHEN] The user has requested the activation of navigation on any key
-    m_dispatcher->dispatch(RightCommand::id);
+    dispatchCommand(RightCommand::id);
 
     //! [THEN] Next control and highlight must be activated
     EXPECT_EQ(m_controller->activeControl(), sect1->panels[1]->controls[2]->control);
@@ -778,7 +804,7 @@ TEST_F(Ui_NavigationControllerTests, RightWrapsToFirstOnHorizontalPanel)
     sect->panels[0]->controls[2]->control->requestActive();
 
     //! [WHEN] Navigate right
-    m_dispatcher->dispatch(RightCommand::id);
+    dispatchCommand(RightCommand::id);
 
     //! [THEN] First control becomes active (wraps around)
     EXPECT_EQ(m_controller->activeControl(), sect->panels[0]->controls[0]->control);
@@ -798,7 +824,7 @@ TEST_F(Ui_NavigationControllerTests, LeftWrapsToLastOnHorizontalPanel)
     sect->panels[0]->controls[0]->control->requestActive();
 
     //! [WHEN] Navigate left
-    m_dispatcher->dispatch(LeftCommand::id);
+    dispatchCommand(LeftCommand::id);
 
     //! [THEN] Last control becomes active (wraps around)
     EXPECT_EQ(m_controller->activeControl(), sect->panels[0]->controls[2]->control);
@@ -818,7 +844,7 @@ TEST_F(Ui_NavigationControllerTests, DownWrapsToFirstOnVerticalPanel)
     sect->panels[0]->controls[2]->control->requestActive();
 
     //! [WHEN] Navigate down
-    m_dispatcher->dispatch(DownCommand::id);
+    dispatchCommand(DownCommand::id);
 
     //! [THEN] First control becomes active (wraps around)
     EXPECT_EQ(m_controller->activeControl(), sect->panels[0]->controls[0]->control);
@@ -838,7 +864,7 @@ TEST_F(Ui_NavigationControllerTests, UpWrapsToLastOnVerticalPanel)
     sect->panels[0]->controls[0]->control->requestActive();
 
     //! [WHEN] Navigate up
-    m_dispatcher->dispatch(UpCommand::id);
+    dispatchCommand(UpCommand::id);
 
     //! [THEN] Last control becomes active (wraps around)
     EXPECT_EQ(m_controller->activeControl(), sect->panels[0]->controls[2]->control);
@@ -865,7 +891,7 @@ TEST_F(Ui_NavigationControllerTests, NextSectionGoesToPrioritySection)
     m_controller->setPrioritySection(sect3->section);
 
     //! [WHEN] Send action `nav-next-section`
-    m_dispatcher->dispatch(NextSectionCommand::id);
+    dispatchCommand(NextSectionCommand::id);
 
     //! [THEN] The priority section is activated instead of the second one
     EXPECT_TRUE(sect3->section->active());
@@ -875,7 +901,7 @@ TEST_F(Ui_NavigationControllerTests, NextSectionGoesToPrioritySection)
     EXPECT_FALSE(sect2->section->active());
 
     //! [WHEN] Send the action again
-    m_dispatcher->dispatch(NextSectionCommand::id);
+    dispatchCommand(NextSectionCommand::id);
 
     //! [THEN] The request was one-shot: the cycle continues from the priority section
     EXPECT_TRUE(sect1->section->active());
@@ -905,7 +931,7 @@ TEST_F(Ui_NavigationControllerTests, PrevSectionGoesToPrioritySection)
     m_controller->setPrioritySection(sect3->section);
 
     //! [WHEN] Send action `nav-prev-section` (usually Shift+F6)
-    m_dispatcher->dispatch(PrevSectionCommand::id);
+    dispatchCommand(PrevSectionCommand::id);
 
     //! [THEN] The priority section is activated on its first panel (a jump, not a cycle step)
     EXPECT_TRUE(sect3->section->active());
@@ -933,7 +959,7 @@ TEST_F(Ui_NavigationControllerTests, NextSectionGoesToPrioritySectionWithNoActiv
     m_controller->setPrioritySection(sect2->section);
 
     //! [WHEN] Send action `nav-next-section` (usually F6)
-    m_dispatcher->dispatch(NextSectionCommand::id);
+    dispatchCommand(NextSectionCommand::id);
 
     //! [THEN] The priority section is activated instead of the first one
     EXPECT_TRUE(sect2->section->active());
@@ -963,7 +989,7 @@ TEST_F(Ui_NavigationControllerTests, NextSectionSkipsDisabledPrioritySection)
     sect3->section->setEnabled(false);
 
     //! [WHEN] Send action `nav-next-section` (usually F6)
-    m_dispatcher->dispatch(NextSectionCommand::id);
+    dispatchCommand(NextSectionCommand::id);
 
     //! [THEN] The usual next section is activated
     EXPECT_TRUE(sect2->section->active());
@@ -971,12 +997,12 @@ TEST_F(Ui_NavigationControllerTests, NextSectionSkipsDisabledPrioritySection)
 
     //! [WHEN] The priority section is enabled again and the action is sent again
     sect3->section->setEnabled(true);
-    m_dispatcher->dispatch(NextSectionCommand::id);
+    dispatchCommand(NextSectionCommand::id);
 
     //! [THEN] The request was cleared: the cycle continues as usual
     EXPECT_TRUE(sect3->section->active());
 
-    m_dispatcher->dispatch(NextSectionCommand::id);
+    dispatchCommand(NextSectionCommand::id);
     EXPECT_TRUE(sect1->section->active());
 
     delete sect1;
@@ -999,7 +1025,7 @@ TEST_F(Ui_NavigationControllerTests, NextSectionContinuesFromActivePrioritySecti
     m_controller->setPrioritySection(sect2->section);
 
     //! [WHEN] Send action `nav-next-section` (usually F6)
-    m_dispatcher->dispatch(NextSectionCommand::id);
+    dispatchCommand(NextSectionCommand::id);
 
     //! [THEN] The cycle continues as usual, the navigation does not get stuck
     EXPECT_TRUE(sect1->section->active());
@@ -1029,7 +1055,7 @@ TEST_F(Ui_NavigationControllerTests, ActivationByOtherMeansClearsPrioritySection
     sect3->section->requestActive();
 
     //! [WHEN] Send action `nav-next-section` (usually F6)
-    m_dispatcher->dispatch(NextSectionCommand::id);
+    dispatchCommand(NextSectionCommand::id);
 
     //! [THEN] The request was cleared by the visit: the cycle continues as usual
     EXPECT_TRUE(sect1->section->active());
@@ -1058,7 +1084,7 @@ TEST_F(Ui_NavigationControllerTests, ExclusiveSectionWinsOverPrioritySection)
     m_controller->setPrioritySection(sect1->section);
 
     //! [WHEN] Send action `nav-next-section` (usually F6)
-    m_dispatcher->dispatch(NextSectionCommand::id);
+    dispatchCommand(NextSectionCommand::id);
 
     //! [THEN] The navigation stays trapped in the exclusive section
     EXPECT_TRUE(exclusive->section->active());
@@ -1067,7 +1093,7 @@ TEST_F(Ui_NavigationControllerTests, ExclusiveSectionWinsOverPrioritySection)
     //! [WHEN] The exclusive section goes away and the action is sent again
     m_controller->unreg(exclusive->section);
     exclusive->section->setActive(false);
-    m_dispatcher->dispatch(NextSectionCommand::id);
+    dispatchCommand(NextSectionCommand::id);
 
     //! [THEN] The request stayed armed: the priority section is activated
     EXPECT_TRUE(sect1->section->active());
@@ -1094,7 +1120,7 @@ TEST_F(Ui_NavigationControllerTests, UnregClearsPrioritySection)
     m_controller->unreg(sect2->section);
 
     //! [WHEN] Send action `nav-next-section` (usually F6)
-    m_dispatcher->dispatch(NextSectionCommand::id);
+    dispatchCommand(NextSectionCommand::id);
 
     //! [THEN] The cycle wraps to the first section, no dangling access
     EXPECT_TRUE(sect1->section->active());
@@ -1115,14 +1141,14 @@ TEST_F(Ui_NavigationControllerTests, DisablingActiveSectionRestoresLastActiveCon
     m_controller->reg(sect2->section);
 
     sect1->section->requestActive();
-    m_dispatcher->dispatch(NextPanelCommand::id);
+    dispatchCommand(NextPanelCommand::id);
 
     NavigationControl* prevControl = sect1->panels[1]->controls[0]->control;
     EXPECT_TRUE(prevControl->active());
 
     //! [GIVEN] The second section is priority-activated (usually F6)
     m_controller->setPrioritySection(sect2->section);
-    m_dispatcher->dispatch(NextSectionCommand::id);
+    dispatchCommand(NextSectionCommand::id);
     EXPECT_TRUE(sect2->section->active());
 
     //! [WHEN] The active section is disabled
@@ -1152,17 +1178,17 @@ TEST_F(Ui_NavigationControllerTests, DisablingSectionEnteredByPanelNavigationRes
     m_controller->setPrioritySection(sect2->section);
 
     //! [GIVEN] The priority jump was consumed and the navigation is back on the first section
-    m_dispatcher->dispatch(NextSectionCommand::id);
-    m_dispatcher->dispatch(NextSectionCommand::id);
+    dispatchCommand(NextSectionCommand::id);
+    dispatchCommand(NextSectionCommand::id);
     EXPECT_TRUE(sect1->section->active());
 
-    m_dispatcher->dispatch(NextPanelCommand::id);
+    dispatchCommand(NextPanelCommand::id);
 
     NavigationControl* prevControl = sect1->panels[1]->controls[0]->control;
     EXPECT_TRUE(prevControl->active());
 
     //! [GIVEN] Tab past the last panel enters the second section
-    m_dispatcher->dispatch(NextPanelCommand::id);
+    dispatchCommand(NextPanelCommand::id);
     EXPECT_TRUE(sect2->section->active());
 
     //! [WHEN] The active section is disabled
@@ -1194,7 +1220,7 @@ TEST_F(Ui_NavigationControllerTests, RestoreFallsBackToDefaultControlWhenLastCon
 
     //! [GIVEN] The second section is priority-activated, then the remembered control is destroyed
     m_controller->setPrioritySection(sect2->section);
-    m_dispatcher->dispatch(NextSectionCommand::id);
+    dispatchCommand(NextSectionCommand::id);
 
     delete sect1->panels[0]->controls[0]->control;
     sect1->panels[0]->controls[0]->control = nullptr;

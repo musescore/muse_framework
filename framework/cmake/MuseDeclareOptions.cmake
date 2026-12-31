@@ -114,6 +114,8 @@ option(MUSE_MODULE_NETWORK_WEBSOCKET "Enable websocket support" OFF)
 declare_muse_module_opt(RCOMMAND ON)
 option(MUSE_MODULE_RCOMMAND_UI "Enable UI components for rcommand" ON)
 option(MUSE_MODULE_RCOMMAND_HANDLER_AUTOUNBLOCK "Use auto unblock for rcommand handler" ON)
+option(MUSE_MODULE_RCOMMAND_SUPPORT_LEGACY_REGONREQUEST "Support legacy registration on request" ON)
+
 declare_muse_module_opt(RCONTROL ON)
 
 declare_muse_module_opt(SHORTCUTS ON)

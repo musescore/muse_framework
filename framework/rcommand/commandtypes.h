@@ -334,10 +334,11 @@ inline CallId new_call_id()
     return lastId;
 }
 
-inline Request make_request(const Command& command, const Params& params)
+inline Request make_request(const Command& command, const Params& params, RequestType type)
 {
     Request request;
     request.callId = new_call_id();
+    request.type = type;
     request.command = command;
     request.params = params;
     return request;

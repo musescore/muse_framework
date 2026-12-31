@@ -64,8 +64,8 @@ async::Promise<Response> CommandDispatcher::dispatch(const Request& request, boo
         });
     }
 
-    auto it = m_clients.find(request.command);
-    if (it == m_clients.end()) {
+    std::shared_ptr<Client> foundClient = findClient(request.command, request.type);
+    if (!foundClient) {
         LOGW() << "command not registered: " << request.command;
         m_notRegistered.send(request.command);
         return async::make_promise<Response>([request](auto resolve) {
@@ -75,7 +75,7 @@ async::Promise<Response> CommandDispatcher::dispatch(const Request& request, boo
 
     LOGI() << "try call command: " << request.command << ", params: " << request.params;
 
-    std::weak_ptr<Client> weakClient = it->second;
+    std::weak_ptr<Client> weakClient = foundClient;
 
     return async::make_promise<Response>([this, request, weakClient](auto resolve) {
         if (weakClient.expired()) {
@@ -123,51 +123,44 @@ async::Promise<Response> CommandDispatcher::dispatch(const Request& request, boo
     });
 }
 
-Response CommandDispatcher::dispatch(const Command& command, const Params& params)
+void CommandDispatcher::onRequest(Commandable* client, const Command& command, RequestType type, const AsyncCallBack& callback)
 {
-    Request request = make_request(command, params);
-
-    auto it = m_clients.find(command);
-    if (it == m_clients.end()) {
-        LOGW() << "command not registered: " << command;
-        m_notRegistered.send(command);
-        return make_response(request, make_ret(Ret::Code::UnknownError));
-    }
-
-    LOGI() << "try call command: " << command << " with params: " << params;
-
-    AsyncCallBack callback = it->second->callback;
-
-    IF_ASSERT_FAILED(callback) {
-        return make_response(request, make_ret(Ret::Code::NotSupported));
-    }
-
-    Response response = make_response(request, make_ret(Ret::Code::UnknownError));
-    callback(request, [&response](const Response& r) {
-        response = r;
-    });
-    return response;
-}
-
-Response CommandDispatcher::dispatch(const CommandQuery& query)
-{
-    return dispatch(query.uri(), query.params());
-}
-
-void CommandDispatcher::onRequest(Commandable* client, const Command& command, const AsyncCallBack& callback)
-{
-    reg(client, command, std::make_shared<Client>(client, callback));
+    reg(client, command, std::make_shared<Client>(client, type, callback));
 }
 
 void CommandDispatcher::reg(Commandable* client, const Command& command, std::shared_ptr<Client> c)
 {
-    if (m_clients.find(command) != m_clients.end()) {
+    ClientKey key { command, c->type };
+    if (m_clients.find(key) != m_clients.end()) {
         LOGW() << "command already registered: " << command;
         return;
     }
 
-    m_clients[command] = c;
+    m_clients[key] = c;
     client->setDispatcher(this);
+}
+
+std::shared_ptr<CommandDispatcher::Client> CommandDispatcher::findClient(const Command& command, RequestType type) const
+{
+    IF_ASSERT_FAILED(type != RequestType::Undefined) {
+        return nullptr;
+    }
+
+    std::shared_ptr<Client> client = doFindClient(command, type);
+    if (!client && type == RequestType::UI) {
+        client = doFindClient(command, RequestType::API);
+    }
+    return client;
+}
+
+std::shared_ptr<CommandDispatcher::Client> CommandDispatcher::doFindClient(const Command& command, RequestType type) const
+{
+    IF_ASSERT_FAILED(type != RequestType::Undefined) {
+        return nullptr;
+    }
+
+    auto it = m_clients.find(ClientKey { command, type });
+    return it != m_clients.end() ? it->second : nullptr;
 }
 
 void CommandDispatcher::unreg(Commandable* client)
