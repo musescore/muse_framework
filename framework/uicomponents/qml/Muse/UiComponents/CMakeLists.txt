@@ -254,5 +254,3 @@ target_link_libraries(muse_uicomponents_qml PRIVATE Qt::Widgets)
 if (MUSE_MODULE_UI_TESTS)
     add_subdirectory(tests)
 endif()
-
-add_subdirectory(LegacyTreeView)
