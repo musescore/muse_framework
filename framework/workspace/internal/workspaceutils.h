@@ -22,12 +22,17 @@
 
 #pragma once
 
+#include <span>
+
+#include <QStringList>
+
 #include "../iworkspace.h"
 
 namespace muse::workspace {
 class WorkspaceUtils
 {
 public:
+    static QStringList reservedWorkspaceNames(std::span<const IWorkspacePtr> workspaces);
     static bool workspaceLessThan(const IWorkspacePtr& workspace1, const IWorkspacePtr& workspace2);
 };
 }
