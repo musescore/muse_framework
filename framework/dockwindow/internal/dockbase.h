@@ -28,6 +28,7 @@
 #include "global/modularity/ioc.h"
 
 #include "docktypes.h"
+#include "idockwindowprovider.h"
 
 #include "ui/inavigation.h"
 
@@ -46,6 +47,8 @@ struct DropDestination;
 class DockBase : public QQuickItem, public Contextable
 {
     Q_OBJECT
+
+    ContextInject<IDockWindowProvider> dockWindowProvider = { this };
 
     Q_PROPERTY(QString title READ title WRITE setTitle NOTIFY titleChanged)
 

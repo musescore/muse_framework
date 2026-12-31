@@ -23,6 +23,8 @@
 #ifndef MUSE_DOCK_DROPCONTROLLER_H
 #define MUSE_DOCK_DROPCONTROLLER_H
 
+#include <QPointer>
+
 #include "modularity/ioc.h"
 #include "../idockwindowprovider.h"
 
@@ -30,6 +32,8 @@
 
 #include "kddockwidgets/src/core/views/ClassicIndicatorWindowViewInterface.h"
 #include "kddockwidgets/src/core/indicators/ClassicDropIndicatorOverlay.h"
+
+class Dock_DockWindowTests;
 
 namespace muse::dock {
 class DockPanelView;
@@ -39,6 +43,8 @@ class DockPageView;
 
 class DropController : public KDDockWidgets::Core::ClassicIndicatorWindowViewInterface, public Contextable
 {
+    friend class ::Dock_DockWindowTests;
+
     ContextInject<IDockWindowProvider> dockWindowProvider = { this };
 
 public:
@@ -65,6 +71,8 @@ private:
     void setCurrentDropDestination(const DockBase* draggedDock, const DropDestination& dropDestination);
 
     DropDestination resolveDropDestination(const DockBase* draggedDock, const QPoint& localPos) const;
+    DropDestination resolveFloatingDropDestination(const DockBase* draggedDock, const QPoint& localPos) const;
+    bool isDockInThisDropArea(const DockBase* dock) const;
     DockingHolderView* resolveDockingHolder(DockType draggedDockType, const QPoint& localPos) const;
     DockPanelView* resolvePanelForDrop(const DockPanelView* panel, const QPoint& localPos) const;
     Location resolveDropLocation(const DockBase* hoveredDock, const QPoint& localPos) const;
@@ -76,6 +84,7 @@ private:
 
     KDDockWidgets::Core::ClassicDropIndicatorOverlay* m_classicIndicators = nullptr;
     KDDockWidgets::Core::DropArea* m_dropArea = nullptr;
+    QPointer<QQuickItem> m_dropAreaItem;
     DropDestination m_currentDropDestination;
 };
 }

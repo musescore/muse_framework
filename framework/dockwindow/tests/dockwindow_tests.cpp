@@ -32,6 +32,7 @@
 #include "kddockwidgets/src/core/DockWidget.h"
 #include "kddockwidgets/src/core/FloatingWindow.h"
 #include "kddockwidgets/src/core/Layout.h"
+#include "kddockwidgets/src/core/MainWindow.h"
 #include "kddockwidgets/src/core/View.h"
 #include "kddockwidgets/src/qtquick/Platform.h"
 #include "kddockwidgets/src/qtquick/views/View.h"
@@ -57,6 +58,7 @@
 #include "internal/dockcommandsregister.h"
 #include "internal/dockcommandsstate.h"
 #include "internal/dockwindowprovider.h"
+#include "internal/dropcontroller.h"
 
 #include "rcommand/internal/commandsregister.h"
 #include "rcommand/internal/commandsstate.h"
@@ -221,7 +223,7 @@ public:
         m_panel->setMaximumWidth(width);
     }
 
-    void openWindow(int width)
+    void openWindow(int width, const QList<DockPanelView*>& extraPanels = {})
     {
         m_window->resize(width, WINDOW_HEIGHT);
 
@@ -229,30 +231,34 @@ public:
         m_dockWindow->setParentItem(m_window->contentItem());
         m_dockWindow->setSize(QSizeF(width, WINDOW_HEIGHT));
 
-        DockPageView* page = beginItem<DockPageView>(m_dockWindow);
-        page->setObjectName("a");
-        page->setUri("test://a");
-        page->setCentralDock(createDock<DockCentralView>("a_central", page));
+        m_page = beginItem<DockPageView>(m_dockWindow);
+        m_page->setObjectName("a");
+        m_page->setUri("test://a");
+        m_page->setCentralDock(createDock<DockCentralView>("a_central", m_page));
 
-        m_panel = createDock<DockPanelView>("a_panel", page, &m_panelContent);
+        m_panel = createDock<DockPanelView>("a_panel", m_page, &m_panelContent);
         updatePanelWidth();
 
-        QQmlListProperty<DockPanelView> panels = page->panelsProperty();
+        QQmlListProperty<DockPanelView> panels = m_page->panelsProperty();
         panels.append(&panels, m_panel);
+        for (DockPanelView* extraPanel : extraPanels) {
+            extraPanel->setParent(m_page);
+            panels.append(&panels, extraPanel);
+        }
 
         //! NOTE: The left toolbar absorbs the free space of the toolbars row
         DockToolBarView* leftToolBar = createToolBar("a_left", DockToolBarAlignment::Left, m_dockWindow, &m_leftToolBarContent);
         QQmlListProperty<DockToolBarView> windowToolBars = m_dockWindow->toolBarsProperty();
         windowToolBars.append(&windowToolBars, leftToolBar);
 
-        m_rightToolBar = createToolBar("a_right", DockToolBarAlignment::Right, page, &m_rightToolBarContent);
-        QQmlListProperty<DockToolBarView> pageToolBars = page->mainToolBarsProperty();
+        m_rightToolBar = createToolBar("a_right", DockToolBarAlignment::Right, m_page, &m_rightToolBarContent);
+        QQmlListProperty<DockToolBarView> pageToolBars = m_page->mainToolBarsProperty();
         pageToolBars.append(&pageToolBars, m_rightToolBar);
 
-        completeItem(page);
+        completeItem(m_page);
 
         QQmlListProperty<DockPageView> pages = m_dockWindow->pagesProperty();
-        pages.append(&pages, page);
+        pages.append(&pages, m_page);
 
         completeItem(m_dockWindow);
 
@@ -299,12 +305,23 @@ public:
         return widthInLayout(m_panelContent);
     }
 
+    DropDestination resolveFloatingDrop(const DropController& controller, const DockBase* draggedDock, const QPoint& localPos) const
+    {
+        return controller.resolveFloatingDropDestination(draggedDock, localPos);
+    }
+
+    DropDestination resolveMainDrop(const DropController& controller, const DockBase* draggedDock, const QPoint& localPos) const
+    {
+        return controller.resolveDropDestination(draggedDock, localPos);
+    }
+
     std::shared_ptr<NiceMock<ui::UiStateMock> > m_uiState;
     std::shared_ptr<NiceMock<ShortcutsRegisterMock> > m_shortcutsRegister;
     shortcuts::Shortcut m_shortcut;
     QQmlEngine* m_engine = nullptr;
     QQuickWindow* m_window = nullptr;
     DockWindow* m_dockWindow = nullptr;
+    DockPageView* m_page = nullptr;
     DockPanelView* m_panel = nullptr;
     QQuickItem* m_panelContent = nullptr;
     DockToolBarView* m_rightToolBar = nullptr;
@@ -384,4 +401,161 @@ TEST_F(Dock_DockWindowTests, FloatingWindowLayoutFollowsWindowSizeOnInit)
 
     //! [THEN] The layout takes the size of the window
     EXPECT_EQ(layout->layoutSize(), layout->view()->size());
+}
+
+TEST_F(Dock_DockWindowTests, FloatingPanelAllowsTabForDropWithMatchingGroupName)
+{
+    //! [GIVEN] Two panels in the same group and one panel in a different group
+    DockPanelView* macroPanel = createDock<DockPanelView>("macro_panel", nullptr);
+    macroPanel->setGroupName("TOOL_PANELS");
+    macroPanel->setLocation(static_cast<int>(Location::Right));
+
+    DockPanelView* historyPanel = createDock<DockPanelView>("history_panel", nullptr);
+    historyPanel->setGroupName("TOOL_PANELS");
+    historyPanel->setLocation(static_cast<int>(Location::Right));
+    historyPanel->setVisible(false);
+
+    DockPanelView* otherPanel = createDock<DockPanelView>("other_panel", nullptr);
+    otherPanel->setGroupName("OTHER_PANELS");
+    otherPanel->setLocation(static_cast<int>(Location::Right));
+
+    openWindow(WIDE_WINDOW_WIDTH, { macroPanel, historyPanel, otherPanel });
+
+    //! [WHEN] The macro panel is undocked (floating) and history is opened
+    macroPanel->setFloating(true);
+    processLayout();
+    ASSERT_TRUE(macroPanel->floating());
+
+    historyPanel->open();
+    processLayout();
+    ASSERT_TRUE(historyPanel->isOpen());
+
+    //! [THEN] Auto-tabbing still skips floating panels, while drop-tabbing allows matching groupName
+    EXPECT_FALSE(macroPanel->isTabAllowed(historyPanel));
+    EXPECT_TRUE(macroPanel->isTabAllowedForDrop(historyPanel));
+    EXPECT_FALSE(macroPanel->isTabAllowedForDrop(otherPanel));
+    EXPECT_FALSE(macroPanel->isTabAllowedForDrop(m_panel));
+
+    EXPECT_EQ(m_page->findPanelForTab(historyPanel), nullptr);
+    EXPECT_TRUE(m_page->findPanelsForDropping(historyPanel).contains(macroPanel));
+}
+
+TEST_F(Dock_DockWindowTests, DropControllerResolvesFloatingPanelTabDrop)
+{
+    //! [GIVEN] Floating macro and history panels in the same group, plus an unrelated panel
+    DockPanelView* macroPanel = createDock<DockPanelView>("macro_panel", nullptr);
+    macroPanel->setGroupName("TOOL_PANELS");
+    macroPanel->setLocation(static_cast<int>(Location::Right));
+    macroPanel->setWidth(120);
+
+    DockPanelView* historyPanel = createDock<DockPanelView>("history_panel", nullptr);
+    historyPanel->setGroupName("TOOL_PANELS");
+    historyPanel->setLocation(static_cast<int>(Location::Right));
+    historyPanel->setVisible(false);
+
+    DockPanelView* otherPanel = createDock<DockPanelView>("other_panel", nullptr);
+    otherPanel->setGroupName("OTHER_PANELS");
+    otherPanel->setLocation(static_cast<int>(Location::Right));
+
+    openWindow(WIDE_WINDOW_WIDTH, { macroPanel, historyPanel, otherPanel });
+
+    auto dockWindowProvider = modularity::ioc(iocCtx)->resolve<IDockWindowProvider>(MODULE_NAME);
+    ASSERT_TRUE(dockWindowProvider);
+    dockWindowProvider->init(m_dockWindow);
+
+    macroPanel->setFloating(true);
+    processLayout();
+
+    historyPanel->open();
+    historyPanel->setFloating(true);
+    processLayout();
+
+    KDDockWidgets::Core::DockWidget* macroDw = KDDockWidgets::DockRegistry::self(iocCtx->id)->dockByName(macroPanel->objectName());
+    ASSERT_TRUE(macroDw);
+    KDDockWidgets::Core::FloatingWindow* macroFw = macroDw->floatingWindow();
+    ASSERT_TRUE(macroFw);
+    ASSERT_TRUE(macroFw->layout());
+    ASSERT_TRUE(macroFw->layout()->view());
+
+    const QPoint macroCenter = macroPanel->frameGeometry().center();
+    ASSERT_FALSE(macroCenter.isNull());
+
+    //! [WHEN] Resolving drop over the floating macro panel's DropArea
+    DropController floatingDropController(nullptr, macroFw->layout()->view(), iocCtx);
+    const DropDestination tabDest = resolveFloatingDrop(floatingDropController, historyPanel, macroCenter);
+
+    //! [THEN] History panel is accepted as a Center (tab) drop onto the floating macro panel
+    EXPECT_EQ(tabDest.dock, macroPanel);
+    EXPECT_EQ(tabDest.dropLocation, Location::Center);
+
+    //! [AND] Mismatched groupName panels and toolbars are rejected in the floating DropArea
+    EXPECT_FALSE(resolveFloatingDrop(floatingDropController, otherPanel, macroCenter).isValid());
+    EXPECT_FALSE(resolveFloatingDrop(floatingDropController, m_rightToolBar, macroCenter).isValid());
+
+    //! [AND] Main window drop resolution does not match the floating macro panel
+    auto mainWindows = KDDockWidgets::DockRegistry::self(iocCtx->id)->mainwindows();
+    ASSERT_FALSE(mainWindows.isEmpty());
+    DropController mainDropController(nullptr, mainWindows.first()->layout()->view(), iocCtx);
+    const DropDestination mainDest = resolveMainDrop(mainDropController, historyPanel, macroCenter);
+    EXPECT_NE(mainDest.dock, macroPanel);
+}
+
+TEST_F(Dock_DockWindowTests, TabbedFloatingWindowPreservesPositionAndCanDockViaSetFloating)
+{
+    //! [GIVEN] A floating macro panel positioned away from (0, 0) and a docked history panel
+    DockPanelView* macroPanel = createDock<DockPanelView>("macro_panel", nullptr);
+    macroPanel->setGroupName("TOOL_PANELS");
+    macroPanel->setLocation(static_cast<int>(Location::Right));
+    macroPanel->setWidth(120);
+
+    DockPanelView* historyPanel = createDock<DockPanelView>("history_panel", nullptr);
+    historyPanel->setGroupName("TOOL_PANELS");
+    historyPanel->setLocation(static_cast<int>(Location::Right));
+    historyPanel->setVisible(false);
+
+    openWindow(WIDE_WINDOW_WIDTH, { macroPanel, historyPanel });
+
+    auto dockWindowProvider = modularity::ioc(iocCtx)->resolve<IDockWindowProvider>(MODULE_NAME);
+    ASSERT_TRUE(dockWindowProvider);
+    dockWindowProvider->init(m_dockWindow);
+
+    macroPanel->setFloating(true);
+    processLayout();
+
+    KDDockWidgets::Core::DockWidget* macroDw = KDDockWidgets::DockRegistry::self(iocCtx->id)->dockByName(macroPanel->objectName());
+    KDDockWidgets::Core::DockWidget* historyDw = KDDockWidgets::DockRegistry::self(iocCtx->id)->dockByName(historyPanel->objectName());
+    ASSERT_TRUE(macroDw);
+    ASSERT_TRUE(historyDw);
+
+    KDDockWidgets::Core::FloatingWindow* macroFw = macroDw->floatingWindow();
+    ASSERT_TRUE(macroFw);
+
+    const QPoint expectedPos(500, 205);
+    const QSize initialSize = macroFw->view()->geometry().size();
+    macroFw->view()->setGeometry(QRect(expectedPos, initialSize));
+    processLayout();
+    ASSERT_EQ(macroFw->view()->geometry().topLeft(), expectedPos);
+
+    historyPanel->open();
+    historyPanel->setFloating(true);
+    processLayout();
+
+    //! [WHEN] Merging history as a tab into the floating macro window
+    macroDw->addDockWidgetAsTab(historyDw);
+    processLayout();
+
+    //! [THEN] Both panels share the floating frame and the window preserves its position
+    EXPECT_TRUE(macroPanel->isInSameFrame(historyPanel));
+    EXPECT_TRUE(macroPanel->floating());
+    EXPECT_TRUE(historyPanel->floating());
+    EXPECT_EQ(macroFw->view()->geometry().topLeft(), expectedPos);
+
+    //! [WHEN] Clicking Dock on a tabbed floating panel (setFloating(false))
+    historyPanel->setFloating(false);
+    processLayout();
+
+    //! [THEN] Only that panel docks back to the main window while the other remains floating
+    EXPECT_FALSE(historyPanel->floating());
+    EXPECT_TRUE(historyPanel->isOpen());
+    EXPECT_TRUE(macroPanel->floating());
 }

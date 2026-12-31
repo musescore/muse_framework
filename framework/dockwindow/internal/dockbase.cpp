@@ -27,10 +27,12 @@
 
 #include "log.h"
 
+#include "kddockwidgets/src/core/DockRegistry.h"
 #include "kddockwidgets/src/core/DockWidget.h"
 #include "kddockwidgets/src/core/FloatingWindow.h"
 #include "kddockwidgets/src/core/Group.h"
 #include "kddockwidgets/src/core/Layout.h"
+#include "kddockwidgets/src/core/MainWindow.h"
 #include "kddockwidgets/src/core/View.h"
 #include "kddockwidgets/src/qtquick/views/DockWidget.h"
 #include "kddockwidgets/src/qtquick/views/Group.h"
@@ -47,6 +49,11 @@
 #include "kddockwidgets/src/core/layouting/Item_p.h"
 #endif
 
+#include "idockwindow.h"
+#include "qml/Muse/Dock/dockcentralview.h"
+#include "qml/Muse/Dock/dockpageview.h"
+#include "qml/Muse/Dock/dockpanelview.h"
+
 #include "ui/qml/Muse/Ui/navigationsection.h"
 
 #include "muse_framework_config.h"
@@ -55,6 +62,21 @@ namespace muse::dock {
 static QSize adjustSizeByConstraints(const QSize& size, const QSize& min, const QSize& max)
 {
     return size.expandedTo(min).boundedTo(max);
+}
+
+static KDDockWidgets::Location locationToKLocation(Location location)
+{
+    switch (location) {
+    case Location::Left: return KDDockWidgets::Location_OnLeft;
+    case Location::Right: return KDDockWidgets::Location_OnRight;
+    case Location::Top: return KDDockWidgets::Location_OnTop;
+    case Location::Bottom: return KDDockWidgets::Location_OnBottom;
+    case Location::Center:
+    case Location::Undefined:
+        break;
+    }
+
+    return KDDockWidgets::Location_None;
 }
 
 static KDDockWidgets::Core::Group* groupForDockWidget(KDDockWidgets::Core::DockWidget* dw)
@@ -411,6 +433,48 @@ void DockBase::setFloating(bool floating)
         return;
     }
 
+    if (!floating && !m_dockWidget->isFloating() && m_dockWidget->floatingWindow()) {
+        //! NOTE: KDDW's DockWidget::setFloating(false) is a no-op when multiple tabs share
+        //!       the floating window because isFloating() requires hasSingleDockWidget().
+        //!       Re-dock directly into the main window (tabbing onto a docked match if any).
+        DockPageView* page = nullptr;
+        if (const auto provider = dockWindowProvider()) {
+            if (IDockWindow* window = provider->window()) {
+                page = window->currentPage();
+            }
+        }
+
+        if (page) {
+            if (auto* thisPanel = dynamic_cast<DockPanelView*>(this)) {
+                if (DockPanelView* destinationPanel = page->findPanelForTab(thisPanel)) {
+                    destinationPanel->addPanelAsTab(thisPanel);
+                    updateFloatingStatus();
+                    return;
+                }
+            }
+        }
+
+        const auto mainWindows = KDDockWidgets::DockRegistry::self(iocContext()->id)->mainwindows();
+        if (!mainWindows.isEmpty()) {
+            const Location loc = location();
+            const KDDockWidgets::Location kLoc = locationToKLocation(loc);
+            KDDockWidgets::Core::DockWidget* relativeTo = nullptr;
+            if (page && page->centralDock() && (loc == Location::Left || loc == Location::Right)) {
+                relativeTo = page->centralDock()->dockWidget();
+            }
+
+            if (kLoc != KDDockWidgets::Location_None) {
+                mainWindows.first()->addDockWidget(
+                    m_dockWidget,
+                    kLoc,
+                    relativeTo,
+                    KDDockWidgets::InitialOption(KDDockWidgets::InitialVisibilityOption::StartVisible, preferredSize()));
+                updateFloatingStatus();
+                return;
+            }
+        }
+    }
+
     m_dockWidget->setFloating(floating);
 }
 
@@ -693,6 +757,12 @@ void DockBase::componentComplete()
 
     connect(this, &DockBase::minimumSizeChanged, this, &DockBase::applySizeConstraints);
     connect(this, &DockBase::maximumSizeChanged, this, &DockBase::applySizeConstraints);
+    connect(this, &DockBase::frameCurrentWidgetChanged, this, [this]() {
+        KDDockWidgets::Core::Group* group = groupForDockWidget(m_dockWidget);
+        if (inited() && group && group->currentDockWidget() == m_dockWidget) {
+            applySizeConstraints();
+        }
+    });
 
     m_defaultVisibility = isVisible();
 }
@@ -732,7 +802,9 @@ void DockBase::applySizeConstraints()
         return;
     }
 
-    if (group) {
+    const bool isActiveInGroup = !group || !group->currentDockWidget() || group->currentDockWidget() == m_dockWidget;
+
+    if (group && isActiveInGroup) {
         group->view()->setMinimumSize(minimumSize);
         group->view()->setMaximumSize(maximumSize);
     }
@@ -740,19 +812,23 @@ void DockBase::applySizeConstraints()
     dockWidgetView->setMinimumSize(minimumSize);
     dockWidgetView->setMaximumSize(maximumSize);
 
-    if (KDDockWidgets::Core::FloatingWindow* window = m_dockWidget->floatingWindow()) {
-        //! NOTE: The floating window draws shadow around the dock content (see DockFloatingWindow.qml),
-        //! so the window must be larger than the content by that shadow on each side.
-        const int shadow = 2 * (DOCK_WINDOW_SHADOW + 1 /*border*/);
-        const QSize windowMinimumSize = minimumSize + QSize(shadow, shadow);
-        const QSize windowMaximumSize = maximumSize + QSize(shadow, shadow);
+    if (isActiveInGroup) {
+        if (KDDockWidgets::Core::FloatingWindow* window = m_dockWidget->floatingWindow()) {
+            //! NOTE: The floating window draws shadow around the dock content (see DockFloatingWindow.qml),
+            //! so the window must be larger than the content by that shadow on each side.
+            const int shadow = 2 * (DOCK_WINDOW_SHADOW + 1 /*border*/);
+            const QSize windowMinimumSize = minimumSize + QSize(shadow, shadow);
+            const QSize windowMaximumSize = maximumSize + QSize(shadow, shadow);
 
-        window->view()->setMinimumSize(windowMinimumSize);
-        window->view()->setMaximumSize(windowMaximumSize);
+            window->view()->setMinimumSize(windowMinimumSize);
+            window->view()->setMaximumSize(windowMaximumSize);
 
-        const QSize winSize = adjustSizeByConstraints(window->view()->geometry().size(), windowMinimumSize, windowMaximumSize);
-        const QRect winRect(window->dragRect().topLeft(), winSize);
-        window->view()->setGeometry(winRect);
+            const QRect currentWinGeometry = window->view()->geometry();
+            const QSize winSize = adjustSizeByConstraints(currentWinGeometry.size(), windowMinimumSize, windowMaximumSize);
+            if (winSize != currentWinGeometry.size()) {
+                window->view()->setGeometry(QRect(currentWinGeometry.topLeft(), winSize));
+            }
+        }
     }
 
     //! NOTE: The group derives its minimum size from its dock widgets, so the layout

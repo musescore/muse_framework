@@ -56,6 +56,7 @@ public:
     QQmlComponent* toolbarComponent() const;
 
     bool isTabAllowed(const DockPanelView* tab) const;
+    bool isTabAllowedForDrop(const DockPanelView* tab) const;
     void addPanelAsTab(DockPanelView* tab);
     void setCurrentTabIndex(int index);
 
@@ -75,6 +76,7 @@ signals:
 
 private:
     void componentComplete() override;
+    bool canAcceptTab(const DockPanelView* tab, bool allowFloating) const;
 
     QString m_groupName;
 

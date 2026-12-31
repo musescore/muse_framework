@@ -183,7 +183,7 @@ QList<DockPanelView*> DockPageView::findPanelsForDropping(const DockPanelView* p
     QList<DockPanelView*> result;
 
     for (DockPanelView* destinationPanel : panels()) {
-        if (destinationPanel->isTabAllowed(panel)) {
+        if (destinationPanel->isTabAllowedForDrop(panel)) {
             result << destinationPanel;
         }
     }

@@ -78,7 +78,7 @@ Rectangle {
                 return i
             }
         }
-        return tabs.currentIndex
+        return -1
     }
 
     Component.onDestruction: { root.tabsModel.clear() }
@@ -177,7 +177,7 @@ Rectangle {
 
         anchors.top: parent.top
         anchors.left: parent.left
-        width: tabs.contentWidth
+        width: Boolean(toolbarLoader.item) ? tabs.contentWidth : parent.width
         height: root.height - bottomSeparator.height
 
         hoverEnabled: false

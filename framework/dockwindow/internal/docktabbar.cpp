@@ -66,9 +66,6 @@ void DockTabBar::onMousePressRelease(const QMouseEvent* mouseEvent)
     const QPoint localPos = mouseEvent->pos();
 
     int tabIndex = tabAt(localPos);
-    if (tabIndex < 0) {
-        return;
-    }
 
     switch (mouseEvent->type()) {
     case QEvent::MouseButtonPress: {
@@ -79,10 +76,12 @@ void DockTabBar::onMousePressRelease(const QMouseEvent* mouseEvent)
         break;
     }
     case QEvent::MouseButtonRelease: {
-        const int currentTabIndex = tabBarItem->property("currentIndex").toInt();
-        if (tabIndex != currentTabIndex && tabIndex == m_indexOfPressedTab) {
-            tabBarItem->setProperty("currentIndex", tabIndex);
-            m_tabChangedOnClick = true;
+        if (tabIndex >= 0) {
+            const int currentTabIndex = tabBarItem->property("currentIndex").toInt();
+            if (tabIndex != currentTabIndex && tabIndex == m_indexOfPressedTab) {
+                tabBarItem->setProperty("currentIndex", tabIndex);
+                m_tabChangedOnClick = true;
+            }
         }
         m_indexOfPressedTab = -1;
         break;

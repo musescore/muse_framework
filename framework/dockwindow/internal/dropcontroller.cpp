@@ -45,6 +45,9 @@
 #endif
 
 #include "kddockwidgets/src/core/DockWidget.h"
+#include "kddockwidgets/src/core/FloatingWindow.h"
+#include "kddockwidgets/src/core/Layout.h"
+#include "kddockwidgets/src/core/View.h"
 #include "kddockwidgets/src/qtquick/views/DockWidget.h"
 #include "kddockwidgets/src/qtquick/views/View.h"
 
@@ -105,32 +108,37 @@ DropController::DropController(KDDockWidgets::Core::ClassicDropIndicatorOverlay*
     : Contextable(iocCtx)
     , m_classicIndicators(classicIndicators)
     , m_dropArea(parent ? parent->asDropAreaController() : nullptr)
+    , m_dropAreaItem(parent ? KDDockWidgets::QtQuick::asQQuickItem(parent) : nullptr)
 {
 }
 
 KDDropLocation DropController::hover(KDDockWidgets::Point globalPos)
 {
-    //! NOTE: The drop destinations are resolved in the main window only, so don't allow
-    //! dropping into the layout of a floating window, e.g. of an undocked toolbar under the cursor
-    if (m_dropArea && !m_dropArea->isInMainWindow()) {
-        return KDDockWidgets::DropLocation_None;
-    }
-
     DockBase* draggedDock = this->draggedDock();
     if (!draggedDock) {
         return KDDockWidgets::DropLocation_None;
     }
 
-    QPoint hoveredLocalPos = dockWindow()->asItem().mapFromGlobal(globalPos).toPoint();
-    DropDestination dropDestination = resolveDropDestination(draggedDock, hoveredLocalPos);
+    DropDestination dropDestination;
+    if (m_dropArea && !m_dropArea->isInMainWindow()) {
+        if (!m_dropAreaItem) {
+            return KDDockWidgets::DropLocation_None;
+        }
 
-    if (auto toolBar = dynamic_cast<DockToolBarView*>(draggedDock)) {
-        updateToolBarOrientation(toolBar, dropDestination);
+        const QPoint hoveredLocalPos = m_dropAreaItem->mapFromGlobal(globalPos).toPoint();
+        dropDestination = resolveFloatingDropDestination(draggedDock, hoveredLocalPos);
+    } else {
+        const QPoint hoveredLocalPos = dockWindow()->asItem().mapFromGlobal(globalPos).toPoint();
+        dropDestination = resolveDropDestination(draggedDock, hoveredLocalPos);
+
+        if (auto toolBar = dynamic_cast<DockToolBarView*>(draggedDock)) {
+            updateToolBarOrientation(toolBar, dropDestination);
+        }
     }
 
     setCurrentDropDestination(draggedDock, dropDestination);
 
-    if (m_currentDropDestination.isValid()) {
+    if (m_currentDropDestination.isValid() && m_classicIndicators) {
         auto* dw = m_currentDropDestination.dock->dockWidget();
         auto* dwView = qobject_cast<KDDockWidgets::QtQuick::DockWidget*>(
             KDDockWidgets::QtQuick::asQQuickItem(dw));
@@ -284,6 +292,56 @@ DropDestination DropController::resolveDropDestination(const DockBase* draggedDo
     return DropDestination();
 }
 
+bool DropController::isDockInThisDropArea(const DockBase* dock) const
+{
+    if (!dock || !m_dropAreaItem) {
+        return false;
+    }
+
+    KDDockWidgets::Core::DockWidget* dw = dock->dockWidget();
+    if (!dw) {
+        return false;
+    }
+
+    KDDockWidgets::Core::FloatingWindow* fw = dw->floatingWindow();
+    KDDockWidgets::Core::Layout* layout = fw ? fw->layout() : nullptr;
+    KDDockWidgets::Core::View* layoutView = layout ? layout->view() : nullptr;
+    return layoutView && KDDockWidgets::QtQuick::asQQuickItem(layoutView) == m_dropAreaItem;
+}
+
+DropDestination DropController::resolveFloatingDropDestination(const DockBase* draggedDock, const QPoint& localPos) const
+{
+    if (!draggedDock || draggedDock->type() != DockType::Panel) {
+        return DropDestination();
+    }
+
+    const auto* draggedPanel = dynamic_cast<const DockPanelView*>(draggedDock);
+    if (!draggedPanel) {
+        return DropDestination();
+    }
+
+    const DockPageView* page = currentPage();
+    if (!page) {
+        return DropDestination();
+    }
+
+    const QList<DockPanelView*> panels = page->findPanelsForDropping(draggedPanel);
+    for (DockPanelView* p : panels) {
+        if (!isDockInThisDropArea(p)) {
+            continue;
+        }
+
+        if (isMouseOverDock(localPos, p)) {
+            DropDestination destination;
+            destination.dock = p;
+            destination.dropLocation = Location::Center;
+            return destination;
+        }
+    }
+
+    return DropDestination();
+}
+
 DockingHolderView* DropController::resolveDockingHolder(DockType draggedDockType, const QPoint& localPos) const
 {
     if (!dockWindow()->asItem().contains(localPos)) {
@@ -314,9 +372,18 @@ DockingHolderView* DropController::resolveDockingHolder(DockType draggedDockType
 
 DockPanelView* DropController::resolvePanelForDrop(const DockPanelView* panel, const QPoint& localPos) const
 {
-    QList<DockPanelView*> panels = currentPage()->findPanelsForDropping(panel);
+    const DockPageView* page = currentPage();
+    if (!page) {
+        return nullptr;
+    }
+
+    QList<DockPanelView*> panels = page->findPanelsForDropping(panel);
 
     for (DockPanelView* p : panels) {
+        if (p->floating()) {
+            continue;
+        }
+
         if (isMouseOverDock(localPos, p)) {
             return p;
         }

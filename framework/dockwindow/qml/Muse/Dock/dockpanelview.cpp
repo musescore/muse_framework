@@ -272,6 +272,16 @@ void DockPanelView::setToolbarComponent(QQmlComponent* component)
 
 bool DockPanelView::isTabAllowed(const DockPanelView* tab) const
 {
+    return canAcceptTab(tab, false);
+}
+
+bool DockPanelView::isTabAllowedForDrop(const DockPanelView* tab) const
+{
+    return canAcceptTab(tab, true);
+}
+
+bool DockPanelView::canAcceptTab(const DockPanelView* tab, bool allowFloating) const
+{
     IF_ASSERT_FAILED(tab) {
         return false;
     }
@@ -284,7 +294,7 @@ bool DockPanelView::isTabAllowed(const DockPanelView* tab) const
         return false;
     }
 
-    if (floating()) {
+    if (!allowFloating && floating()) {
         return false;
     }
 
