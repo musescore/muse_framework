@@ -135,13 +135,14 @@ void AccessibilityController::init()
         m_preDispatchFocus = m_lastFocused;
         m_preDispatchName = m_preDispatchFocus ? m_preDispatchFocus->accessibleName() : QString();
         m_announcement.clear();             // So we can detect if the action sets its own announcement.
+        m_speechSentDuringDispatch = false;
     };
 
     auto postDispatch = [this](const QString& title) {
         // Just performed an action. Let's make sure the screen reader says something.
 
-        if (!m_lastFocused || !m_announcement.isEmpty()) {
-            return;     // No focus item (prevents announcements), or the action set its own announcement.
+        if (!m_lastFocused || !m_announcement.isEmpty() || m_speechSentDuringDispatch) {
+            return;     // No focus item (prevents announcements), or the action already notified the screen reader.
         }
 
         if (m_lastFocused != m_preDispatchFocus || m_lastFocused->accessibleName() != m_preDispatchName) {
@@ -162,11 +163,20 @@ void AccessibilityController::init()
         });
 
         dispatcher->postDispatch().onReceive(this, [this, postDispatch](const rcommand::Command& alias, const rcommand::Command& actual) {
-            rcommand::Command cmd = alias;
-            if (!cmd.isValid()) {
-                cmd = actual;
+            auto reg = commandsRegister();
+            if (!reg) {
+                return;
             }
-            const auto& info = commandsRegister()->commandInfo(cmd);
+
+            rcommand::Command cmd = alias.isValid() ? alias : actual;
+            if (reg->commandModuleName(cmd) == "navigation"
+                || (actual.isValid() && actual != cmd && reg->commandModuleName(actual) == "navigation")) {
+                // UI navigation shortcuts (Tab, Space, Enter, Esc, Arrows, F6, etc.)
+                // are handled by focus/state events; do not announce their command titles.
+                return;
+            }
+
+            const auto& info = reg->commandInfo(cmd);
             postDispatch(info.title.qTranslatedWithoutMnemonic());
         });
     }
@@ -269,6 +279,10 @@ void AccessibilityController::unreg(IAccessible* aitem)
         m_pretendFocus = nullptr;
     }
 
+    if (item.item == m_preDispatchFocus) {
+        m_preDispatchFocus = nullptr;
+    }
+
     if (m_children.contains(aitem)) {
         m_children.removeOne(aitem);
     }
@@ -312,6 +326,8 @@ void AccessibilityController::announce(const QString& announcement)
     if (!focused.isValid()) {
         return;
     }
+
+    m_speechSentDuringDispatch = true;
 
 #if 0
     // PROPER SOLUTION, but it requires Qt 6.8+ and has these problems:
@@ -382,6 +398,12 @@ void AccessibilityController::propertyChanged(IAccessible* item, IAccessible::Pr
     const Item& it = findItem(item);
     if (!it.isValid()) {
         return;
+    }
+
+    if (item == m_lastFocused
+        && property != IAccessible::Property::Undefined
+        && property != IAccessible::Property::Parent) {
+        m_speechSentDuringDispatch = true;
     }
 
     QAccessible::Event etype = QAccessible::InvalidEvent;
@@ -514,6 +536,11 @@ void AccessibilityController::stateChanged(IAccessible* aitem, State state, bool
         LOGE() << "not handled state: " << int(state);
         return;
     }
+    }
+
+    if ((state == State::Focused && arg)
+        || (aitem == m_lastFocused && (state == State::Checked || state == State::Selected))) {
+        m_speechSentDuringDispatch = true;
     }
 
     //! NOTE: On macOS, Qt reports any state change as a value change, which VoiceOver announces even for
