@@ -37,6 +37,8 @@
 #include "simdtypes.h"
 #include "smoothgain.h"
 
+#include "log.h"
+
 namespace muse::audio::fx {
 float fromDecibel(float dB)
 {
@@ -327,6 +329,7 @@ async::Channel<audio::AudioFxParams> ReverbProcessor::paramsChanged() const
 
 void ReverbProcessor::setOutputSpec(const OutputSpec& spec)
 {
+    LOGI() << "[REVERB_DBG] reverb " << this << " setOutputSpec: " << spec.dump();
     IF_ASSERT_FAILED(spec.isValid()) {
         return;
     }
@@ -634,6 +637,7 @@ void ReverbProcessor::deleteSignalBuffers()
 
 void ReverbProcessor::reset()
 {
+    LOGI() << "[REVERB_DBG] reverb " << this << " reset";
     d->disp_ap.reset();
     d->pre_delay.reset();
     for (int ch = 0; ch < 2; ++ch) {

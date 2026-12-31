@@ -23,6 +23,7 @@
 #include "soundtrackwriter.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 
 #include "audio/engine/internal/nodes/sanitizernode.h"
@@ -115,6 +116,11 @@ Ret SoundTrackWriter::write()
         return false;
     }
 
+    LOGI() << "[REVERB_DBG] export start, renderStep: " << m_renderStep << ", leading: " << m_leadingSilenceSamples
+           << ", total: " << m_totalSamples;
+    LOGI() << "[REVERB_DBG] export start, encoder spec: " << m_encoderPtr->format().outputSpec.dump()
+           << ", source spec: " << m_source->outputSpec().dump() << ", dataSamples: " << m_dataSamples
+           << ", trailingSamples: " << (m_totalSamples - m_leadingSilenceSamples - m_dataSamples);
     m_outputNode->setOutputSpec(m_encoderPtr->format().outputSpec);
     m_outputNode->setMode(ProcessMode::PlayingOffline);
 
@@ -189,6 +195,15 @@ Ret SoundTrackWriter::writeStreaming()
         m_outputNode->sendPendingNotifications();
         m_playhead->forward(TimePosition::fromSamples(chunk, m_sampleRate));
 
+        float dbgPeak = 0.f;
+        for (size_t i = 0; i < chunk * m_encoderPtr->format().outputSpec.audioChannelCount; ++i) {
+            dbgPeak = std::max(dbgPeak, std::fabs(m_intermBuffer[i]));
+        }
+        if (framesWritten - m_leadingSilenceSamples < 8 * m_renderStep || audioEnd - framesWritten <= 8 * m_renderStep) {
+            LOGI() << "[REVERB_DBG] writer chunk at " << framesWritten << " size " << chunk << " peak " << dbgPeak
+                   << ", playhead " << m_playhead->currentPosition().samples();
+        }
+
         const size_t encoded = m_encoderPtr->encode(chunk, m_intermBuffer.data());
         if (encoded == 0) {
             return make_ret(Err::ErrorEncode);
@@ -215,6 +230,8 @@ Ret SoundTrackWriter::writeStreaming()
         sendProgress(framesWritten, m_totalSamples);
         rpcChannel()->process();
     }
+
+    LOGI() << "[REVERB_DBG] export end, framesWritten: " << framesWritten;
 
     if (m_isAborted) {
         return make_ret(Ret::Code::Cancel);
