@@ -93,7 +93,16 @@ void DockTabBar::onMousePressRelease(const QMouseEvent* mouseEvent)
 void DockTabBar::doubleClicked(QPoint pos) const
 {
     auto* tabBarCtrl = static_cast<Core::TabBar*>(controller());
-    if (Core::DockWidget* dw = tabBarCtrl->dockWidgetAt(KDDockWidgets::Point(pos.x(), pos.y()))) {
+    if (!tabBarCtrl) {
+        return;
+    }
+
+    Core::DockWidget* dw = tabBarCtrl->dockWidgetAt(KDDockWidgets::Point(pos.x(), pos.y()));
+    if (!dw && tabBarCtrl->hasSingleDockWidget()) {
+        dw = tabBarCtrl->singleDockWidget();
+    }
+
+    if (dw) {
         dw->setFloating(!dw->isFloating());
     }
 }

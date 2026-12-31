@@ -22,6 +22,7 @@
 #include <gmock/gmock.h>
 
 #include <QCoreApplication>
+#include <QQmlComponent>
 #include <QQmlContext>
 #include <QQmlEngine>
 #include <QQuickWindow>
@@ -37,13 +38,19 @@
 #include "kddockwidgets/src/qtquick/Platform.h"
 #include "kddockwidgets/src/qtquick/views/View.h"
 
-// This include pulls in kdbindings/signal.h which is incompatible with
+// These includes pull in kdbindings/signal.h which is incompatible with
 // Qt's `emit` macro being defined. Temporarily undefine it, then restore it.
 #ifdef emit
 #undef emit
+#include "kddockwidgets/src/core/DockWidget_p.h"
+#include "kddockwidgets/src/core/Group.h"
+#include "kddockwidgets/src/core/TabBar.h"
 #include "kddockwidgets/src/core/layouting/Item_p.h"
 #define emit
 #else
+#include "kddockwidgets/src/core/DockWidget_p.h"
+#include "kddockwidgets/src/core/Group.h"
+#include "kddockwidgets/src/core/TabBar.h"
 #include "kddockwidgets/src/core/layouting/Item_p.h"
 #endif
 
@@ -57,6 +64,7 @@
 #include "dockwindow.h"
 #include "internal/dockcommandsregister.h"
 #include "internal/dockcommandsstate.h"
+#include "internal/docktabbar.h"
 #include "internal/dockwindowprovider.h"
 #include "internal/dropcontroller.h"
 
@@ -558,4 +566,89 @@ TEST_F(Dock_DockWindowTests, TabbedFloatingWindowPreservesPositionAndCanDockViaS
     EXPECT_FALSE(historyPanel->floating());
     EXPECT_TRUE(historyPanel->isOpen());
     EXPECT_TRUE(macroPanel->floating());
+}
+
+TEST_F(Dock_DockWindowTests, DoubleClickingEmptyTabBarSpaceFloatsOnlySinglePanel)
+{
+    class DockTabBarViewFactory : public KDDockWidgets::QtQuick::ViewFactory
+    {
+    public:
+        using KDDockWidgets::QtQuick::ViewFactory::ViewFactory;
+
+        KDDockWidgets::Core::View* createTabBar(KDDockWidgets::Core::TabBar* controller,
+                                                KDDockWidgets::Core::View* parent = nullptr) const override
+        {
+            return new DockTabBar(controller, KDDockWidgets::QtQuick::asQQuickItem(parent));
+        }
+    };
+
+    KDDockWidgets::Config::self(iocCtx->id).setViewFactory(new DockTabBarViewFactory(iocCtx->id));
+
+    //! [GIVEN] A single docked horizontal panel and another panel that can share tabs with it
+    DockPanelView* macroPanel = createDock<DockPanelView>("macro_panel", nullptr);
+    macroPanel->setGroupName("TOOL_PANELS");
+    macroPanel->setLocation(static_cast<int>(Location::Bottom));
+    macroPanel->setWidth(120);
+
+    DockPanelView* historyPanel = createDock<DockPanelView>("history_panel", nullptr);
+    historyPanel->setGroupName("TOOL_PANELS");
+    historyPanel->setLocation(static_cast<int>(Location::Bottom));
+    historyPanel->setVisible(false);
+
+    openWindow(WIDE_WINDOW_WIDTH, { macroPanel, historyPanel });
+
+    historyPanel->close();
+    processLayout();
+
+    KDDockWidgets::Core::DockWidget* macroDw = KDDockWidgets::DockRegistry::self(iocCtx->id)->dockByName(macroPanel->objectName());
+    KDDockWidgets::Core::DockWidget* historyDw = KDDockWidgets::DockRegistry::self(iocCtx->id)->dockByName(historyPanel->objectName());
+    ASSERT_TRUE(macroDw);
+    ASSERT_TRUE(historyDw);
+
+    ASSERT_TRUE(macroDw->dptr()->group());
+    ASSERT_TRUE(macroDw->dptr()->group()->tabBar());
+    ASSERT_TRUE(macroDw->dptr()->group()->tabBar()->hasSingleDockWidget());
+
+    QQmlComponent tabBarQmlComponent(m_engine);
+    tabBarQmlComponent.setData(
+        "import QtQuick\nItem { function getTabIndexAtPosition(globalPoint) { return -1 } }\n",
+        QUrl());
+    std::unique_ptr<QObject> backgroundTabBarObj(tabBarQmlComponent.create());
+    auto* backgroundTabBarItem = qobject_cast<QQuickItem*>(backgroundTabBarObj.get());
+    ASSERT_TRUE(backgroundTabBarItem);
+
+    auto doubleClickBackground = [&]() {
+        ASSERT_TRUE(macroDw->dptr()->group());
+        ASSERT_TRUE(macroDw->dptr()->group()->tabBar());
+        DockTabBar* tabBar = dynamic_cast<DockTabBar*>(macroDw->dptr()->group()->tabBar()->view());
+        ASSERT_TRUE(tabBar);
+        tabBar->setTabBarQmlItem(backgroundTabBarItem);
+        ASSERT_EQ(tabBar->tabAt(QPoint(500, 10)), -1);
+        tabBar->doubleClicked(QPoint(500, 10));
+        processLayout();
+    };
+
+    //! [WHEN] Double-clicking empty tab-bar space on a single-panel group
+    doubleClickBackground();
+
+    //! [THEN] The single panel toggles to floating
+    EXPECT_TRUE(macroPanel->floating());
+
+    //! [WHEN] Double-clicking empty tab-bar space while floating with a single panel
+    doubleClickBackground();
+
+    //! [THEN] The single panel toggles back to docked
+    EXPECT_FALSE(macroPanel->floating());
+
+    //! [WHEN] Another panel is added as a tab and empty tab-bar space is double-clicked
+    historyPanel->open();
+    processLayout();
+    ASSERT_TRUE(macroPanel->isInSameFrame(historyPanel));
+    ASSERT_FALSE(macroDw->dptr()->group()->tabBar()->hasSingleDockWidget());
+
+    doubleClickBackground();
+
+    //! [THEN] Double-clicking empty space does not float a multi-tab group
+    EXPECT_FALSE(macroPanel->floating());
+    EXPECT_FALSE(historyPanel->floating());
 }
