@@ -64,7 +64,7 @@ QWindow* AccessibleItemInterface::window() const
         return window;
     }
 
-    return interactive()->topWindow();
+    return interactive() ? interactive()->topWindow() : nullptr;
 }
 
 QRect AccessibleItemInterface::rect() const
@@ -74,40 +74,72 @@ QRect AccessibleItemInterface::rect() const
 
 QAccessibleInterface* AccessibleItemInterface::parent() const
 {
-    QAccessibleInterface* iface = m_object->controller().lock()->parentIface(m_object->item());
+    auto controller = m_object->controller().lock();
+    if (!controller) {
+        return nullptr;
+    }
+
+    QAccessibleInterface* iface = controller->parentIface(m_object->item());
     MYLOG() << "item: " << m_object->item()->accessibleName() << ", parent: " << (iface ? iface->text(QAccessible::Name) : "null");
     return iface;
 }
 
 int AccessibleItemInterface::childCount() const
 {
-    int count = m_object->controller().lock()->childCount(m_object->item());
+    auto controller = m_object->controller().lock();
+    if (!controller) {
+        return 0;
+    }
+
+    int count = controller->childCount(m_object->item());
     MYLOG() << "item: " << m_object->item()->accessibleName() << ", childCount: " << count;
     return count;
 }
 
 QAccessibleInterface* AccessibleItemInterface::child(int index) const
 {
-    QAccessibleInterface* iface = m_object->controller().lock()->child(m_object->item(), index);
-    MYLOG() << "item: " << m_object->item()->accessibleName() << ", child: " << index << " " << iface->text(QAccessible::Name);
+    auto controller = m_object->controller().lock();
+    if (!controller) {
+        return nullptr;
+    }
+
+    QAccessibleInterface* iface = controller->child(m_object->item(), index);
+    MYLOG() << "item: " << m_object->item()->accessibleName() << ", child: " << index << " "
+            << (iface ? iface->text(QAccessible::Name) : "null");
     return iface;
 }
 
 int AccessibleItemInterface::indexOfChild(const QAccessibleInterface* iface) const
 {
-    int idx = m_object->controller().lock()->indexOfChild(m_object->item(), iface);
-    MYLOG() << "item: " << m_object->item()->accessibleName() << ", indexOfChild: " << iface->text(QAccessible::Name) << " = " << idx;
+    auto controller = m_object->controller().lock();
+    if (!controller) {
+        return -1;
+    }
+
+    int idx = controller->indexOfChild(m_object->item(), iface);
+    MYLOG() << "item: " << m_object->item()->accessibleName() << ", indexOfChild: "
+            << (iface ? iface->text(QAccessible::Name) : "null") << " = " << idx;
     return idx;
 }
 
 QAccessibleInterface* AccessibleItemInterface::childAt(int x, int y) const
 {
-    return m_object->controller().lock()->childAt(m_object->item(), x, y);
+    auto controller = m_object->controller().lock();
+    if (!controller) {
+        return nullptr;
+    }
+
+    return controller->childAt(m_object->item(), x, y);
 }
 
 QAccessibleInterface* AccessibleItemInterface::focusChild() const
 {
-    QAccessibleInterface* child = m_object->controller().lock()->focusedChild(m_object->item());
+    auto controller = m_object->controller().lock();
+    if (!controller) {
+        return nullptr;
+    }
+
+    QAccessibleInterface* child = controller->focusedChild(m_object->item());
     MYLOG() << "item: " << m_object->item()->accessibleName() << ", focused child: " << (child ? child->text(QAccessible::Name) : "null");
     return child;
 }
@@ -118,11 +150,9 @@ QAccessible::State AccessibleItemInterface::state() const
     QAccessible::State state;
     state.invalid = false;
     state.disabled = !item->accessibleState(IAccessible::State::Enabled);
-    state.invisible = state.disabled;
 
-    if (state.disabled) {
-        return state;
-    }
+    const bool focusable = !state.disabled;
+    const bool focused = focusable && item->accessibleState(IAccessible::State::Focused);
 
     IAccessible::Role r = item->accessibleRole();
     switch (r) {
@@ -131,120 +161,130 @@ QAccessible::State AccessibleItemInterface::state() const
         state.active = true;
     } break;
     case IAccessible::Role::Dialog: {
-        state.active = item->accessibleState(IAccessible::State::Active);
+        state.active = !state.disabled && item->accessibleState(IAccessible::State::Active);
     } break;
     case IAccessible::Role::Panel: {
-        state.active = item->accessibleState(IAccessible::State::Active);
+        state.active = !state.disabled && item->accessibleState(IAccessible::State::Active);
     } break;
     case IAccessible::Role::Button: {
-        state.focusable = true;
-        state.focused = item->accessibleState(IAccessible::State::Focused);
+        state.focusable = focusable;
+        state.focused = focused;
+
+        const bool checked = item->accessibleState(IAccessible::State::Checked);
+        state.checkable = checked || item->accessibleState(IAccessible::State::Checkable);
+        state.checked = checked;
     } break;
     case IAccessible::Role::RadioButton: {
-        state.focusable = true;
-        state.focused = item->accessibleState(IAccessible::State::Focused);
+        state.focusable = focusable;
+        state.focused = focused;
 
         state.checkable = true;
         state.checked = item->accessibleState(IAccessible::State::Checked);
     } break;
     case IAccessible::Role::EditableText: {
-        state.focusable = true;
-        state.focused = item->accessibleState(IAccessible::State::Focused);
-        state.editable = item->accessibleTextEditable();
+        state.focusable = focusable;
+        state.focused = focused;
+        state.editable = !state.disabled && item->accessibleTextEditable();
     } break;
     case IAccessible::Role::StaticText: {
-        state.focusable = true;
-        state.focused = item->accessibleState(IAccessible::State::Focused);
+        state.focusable = focusable;
+        state.focused = focused;
     } break;
     case IAccessible::Role::SilentRole: {
-        state.focusable = true;
-        state.focused = item->accessibleState(IAccessible::State::Focused);
+        state.focusable = focusable;
+        state.focused = focused;
     } break;
     case IAccessible::Role::List: {
-        state.active = item->accessibleState(IAccessible::State::Active);
+        state.active = !state.disabled && item->accessibleState(IAccessible::State::Active);
     } break;
     case IAccessible::Role::ListItem: {
-        state.focusable = true;
-        state.focused = item->accessibleState(IAccessible::State::Focused);
+        state.focusable = focusable;
+        state.focused = focused;
 
         state.selectable = true;
         state.selected = item->accessibleState(IAccessible::State::Selected);
     } break;
     case IAccessible::Role::Information: {
-        state.focusable = true;
-        state.focused = item->accessibleState(IAccessible::State::Focused);
+        state.focusable = focusable;
+        state.focused = focused;
     } break;
     case IAccessible::Role::ElementOnScore: {
-        state.focusable = true;
-        state.focused = item->accessibleState(IAccessible::State::Focused);
+        state.focusable = focusable;
+        state.focused = focused;
 
 //        state.checkable = true;
 //        state.checked = item->accessibleState(IAccessible::State::Selected);
     } break;
     case IAccessible::Role::CheckBox: {
-        state.focusable = true;
-        state.focused = item->accessibleState(IAccessible::State::Focused);
+        state.focusable = focusable;
+        state.focused = focused;
 
         state.checkable = true;
         state.checked = item->accessibleState(IAccessible::State::Checked);
     } break;
     case IAccessible::Role::ComboBox: {
-        state.focusable = true;
-        state.focused = item->accessibleState(IAccessible::State::Focused);
+        state.focusable = focusable;
+        state.focused = focused;
     } break;
     case IAccessible::Role::MenuItem: {
-        state.focusable = true;
-        state.focused = item->accessibleState(IAccessible::State::Focused);
+        state.focusable = focusable;
+        state.focused = focused;
+
+        const bool checked = item->accessibleState(IAccessible::State::Checked);
+        state.checkable = checked || item->accessibleState(IAccessible::State::Checkable);
+        state.checked = checked;
     } break;
     case IAccessible::Role::SpinBox: {
-        state.focusable = true;
-        state.focused = item->accessibleState(IAccessible::State::Focused);
+        state.focusable = focusable;
+        state.focused = focused;
     } break;
     case IAccessible::Role::Range: {
-        state.focusable = true;
-        state.focused = item->accessibleState(IAccessible::State::Focused);
+        state.focusable = focusable;
+        state.focused = focused;
     } break;
     case IAccessible::Role::Group: {
-        state.focusable = true;
-        state.focused = item->accessibleState(IAccessible::State::Focused);
+        state.focusable = focusable;
+        state.focused = focused;
     } break;
     case IAccessible::Role::Table: {
-        state.focusable = true;
-        state.focused = item->accessibleState(IAccessible::State::Focused);
+        state.focusable = focusable;
+        state.focused = focused;
     } break;
     case IAccessible::Role::ColumnHeader: {
-        state.focusable = true;
-        state.focused = item->accessibleState(IAccessible::State::Focused);
+        state.focusable = focusable;
+        state.focused = focused;
     } break;
     case IAccessible::Role::RowHeader: {
-        state.focusable = true;
-        state.focused = item->accessibleState(IAccessible::State::Focused);
+        state.focusable = focusable;
+        state.focused = focused;
     } break;
     case IAccessible::Role::Column: {
-        state.focusable = true;
-        state.focused = item->accessibleState(IAccessible::State::Focused);
+        state.focusable = focusable;
+        state.focused = focused;
     } break;
     case IAccessible::Role::Row: {
-        state.focusable = true;
-        state.focused = item->accessibleState(IAccessible::State::Focused);
+        state.focusable = focusable;
+        state.focused = focused;
     } break;
     case IAccessible::Role::Cell: {
-        state.focusable = true;
-        state.focused = item->accessibleState(IAccessible::State::Focused);
+        state.focusable = focusable;
+        state.focused = focused;
     } break;
     default: {
         LOGW() << "not handled role: " << static_cast<int>(r);
     } break;
     }
 
-    if (IAccessible* pretendFocus = m_object->controller().lock()->pretendFocus()) {
-        if (item == pretendFocus) {
-            // Pretend to have focus.
-            state.focusable = true;
-            state.focused = true;
-        } else {
-            // Pretend to not have focus.
-            state.focused = false;
+    if (auto controller = m_object->controller().lock()) {
+        if (IAccessible* pretendFocus = controller->pretendFocus()) {
+            if (item == pretendFocus) {
+                // Pretend to have focus.
+                state.focusable = true;
+                state.focused = true;
+            } else {
+                // Pretend to not have focus.
+                state.focused = false;
+            }
         }
     }
 
@@ -593,10 +633,14 @@ IAccessible::Action AccessibleItemInterface::muAction(const QString& actionName)
 
 void* AccessibleItemInterface::interface_cast(QAccessible::InterfaceType type)
 {
-    QAccessible::Role itemRole = role();
-    if (type == QAccessible::InterfaceType::ValueInterface && itemRole == QAccessible::Slider) {
+    const IAccessible::Role muRole = m_object->item()->accessibleRole();
+
+    if (type == QAccessible::InterfaceType::ValueInterface
+        && (muRole == IAccessible::Role::Range || muRole == IAccessible::Role::SpinBox)) {
         return static_cast<QAccessibleValueInterface*>(this);
-    } else if (type == QAccessible::InterfaceType::TextInterface) {
+    }
+
+    if (type == QAccessible::InterfaceType::TextInterface) {
         return static_cast<QAccessibleTextInterface*>(this);
     }
 
@@ -604,7 +648,7 @@ void* AccessibleItemInterface::interface_cast(QAccessible::InterfaceType type)
         return static_cast<QAccessibleActionInterface*>(this);
     }
 
-    if (type == QAccessible::InterfaceType::TableCellInterface && itemRole == QAccessible::ListItem) {
+    if (type == QAccessible::InterfaceType::TableCellInterface && muRole == IAccessible::Role::ListItem) {
         //! NOTE: Qt's macOS bridge requires a cell to have a table: it only asserts the result of
         //! table() before dereferencing it. Our table() is the parent, which can be null, for
         //! example while the accessible parent of the item is not assigned yet. Don't present the

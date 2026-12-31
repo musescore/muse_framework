@@ -196,12 +196,16 @@ public:
     }
 
 #ifdef Q_OS_LINUX
-    void expectDispatchEventOnFocus(QEvent** event)
+    void expectDispatchEventOnFocus(bool* called, bool* wasSpontaneous)
     {
         //! For Linux it needs to send spontaneous event for canceling reading the name of previous control on accessibility
         QWindow* window = new QWindow();
         EXPECT_CALL(*m_mainWindow, qWindow()).WillOnce(Return(window));
-        EXPECT_CALL(*m_application, notify(window, _)).WillOnce(DoAll(SaveArg<1>(event), Return(true)));
+        EXPECT_CALL(*m_application, notify(window, _)).WillOnce([called, wasSpontaneous](QObject*, QEvent* ev) {
+            *called = (ev != nullptr);
+            *wasSpontaneous = (ev != nullptr && ev->spontaneous());
+            return true;
+        });
     }
 
     void notExpectDispatchEventOnFocus()
@@ -214,16 +218,16 @@ public:
         EXPECT_CALL(*m_application, notify(window, _)).Times(0);
     }
 
-    void checkDispatchEventOnFocus(const QEvent* event)
+    void checkDispatchEventOnFocus(bool called, bool wasSpontaneous)
     {
-        EXPECT_TRUE(event);
-        EXPECT_TRUE(event->spontaneous());
+        EXPECT_TRUE(called);
+        EXPECT_TRUE(wasSpontaneous);
     }
 
 #else
-    void expectDispatchEventOnFocus(QEvent**) {}
+    void expectDispatchEventOnFocus(bool*, bool*) {}
     void notExpectDispatchEventOnFocus() {}
-    void checkDispatchEventOnFocus(const QEvent*) {}
+    void checkDispatchEventOnFocus(bool, bool) {}
 #endif
 
     std::shared_ptr<AccessibilityController> m_controller;
@@ -253,14 +257,15 @@ TEST_F(Accessibility_ControllerTests, SendEventOnFocusChanged)
     //! [GIVEN] First is on focus
     item1->accessibleStateChanged().send(IAccessible::State::Focused, true);
 
-    QEvent* event = nullptr;
-    expectDispatchEventOnFocus(&event);
+    bool called = false;
+    bool wasSpontaneous = false;
+    expectDispatchEventOnFocus(&called, &wasSpontaneous);
 
     //! [WHEN] Focus on second item
     item2->accessibleStateChanged().send(IAccessible::State::Focused, true);
 
     //! [THEN] It is expected that there will be an event dispatch when the focus is changed
-    checkDispatchEventOnFocus(event);
+    checkDispatchEventOnFocus(called, wasSpontaneous);
 
     delete item1;
     delete item2;
@@ -443,4 +448,13 @@ TEST_F(Accessibility_ControllerTests, ItemLeavesTheRootWhenItGetsAParent)
 
     //! [THEN] It is a child of the root again
     EXPECT_EQ(m_controller->childCount(root()), 2);
+}
+
+TEST_F(Accessibility_ControllerTests, TextRange_FromVariantMap_ReadsTextField)
+{
+    IAccessible::TextRange original(3, 8, QStringLiteral("hello"));
+    IAccessible::TextRange parsed(original.toMap());
+    EXPECT_EQ(parsed.startPosition, 3);
+    EXPECT_EQ(parsed.endPosition, 8);
+    EXPECT_EQ(parsed.text, QStringLiteral("hello"));
 }
