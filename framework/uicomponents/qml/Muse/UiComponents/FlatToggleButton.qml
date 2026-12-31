@@ -53,7 +53,9 @@ FocusScope {
         name: root.objectName != "" ? root.objectName : "FlatToggleButton"
         enabled: root.enabled && root.visible
 
-        accessible.role: MUAccessible.RadioButton
+        accessible.role: MUAccessible.CheckBox
+        accessible.name: root.toolTipTitle
+        accessible.description: root.toolTipDescription
         accessible.checked: root.checked
 
         onTriggered: root.toggled()

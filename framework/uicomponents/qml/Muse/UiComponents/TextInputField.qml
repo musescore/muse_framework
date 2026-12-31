@@ -59,6 +59,8 @@ FocusScope {
     readonly property alias accessible: navCtrl.accessible
 
     readonly property alias clearTextButton: clearTextButtonItem
+    readonly property bool showIndeterminateAccessible: root.isIndeterminate
+                                                        && (!valueInput.activeFocus || !prv.editedSinceFocus)
 
     signal textChanged(var newTextValue)
     signal textEdited(var newTextValue)
@@ -72,6 +74,7 @@ FocusScope {
     }
 
     function clear() {
+        prv.editedSinceFocus = valueInput.activeFocus
         valueInput.text = ""
         currentText = ""
         textCleared()
@@ -95,10 +98,20 @@ FocusScope {
         }
     }
 
+    onIsIndeterminateChanged: {
+        prv.editedSinceFocus = false
+    }
+
     implicitHeight: 30
     implicitWidth: parent.width
 
     opacity: root.enabled ? 1.0 : ui.theme.itemOpacityDisabled
+
+    QtObject {
+        id: prv
+
+        property bool editedSinceFocus: false
+    }
 
     FocusListener {
         item: root
@@ -110,14 +123,16 @@ FocusScope {
         enabled: root.enabled && root.visible
 
         accessible.role: MUAccessible.EditableText
-        accessible.name: Boolean(valueInput.text) ? valueInput.text + (measureUnitsLabel.text !== "" ? " " + measureUnitsLabel.text : "")
-                                                  : valueInput.placeholderText
+        accessible.name: root.showIndeterminateAccessible
+                         ? root.indeterminateText
+                         : (Boolean(valueInput.text) ? valueInput.text + (measureUnitsLabel.text !== "" ? " " + measureUnitsLabel.text : "")
+                                                     : valueInput.placeholderText)
         accessible.visualItem: root
-        accessible.text: valueInput.text
-        accessible.selectedText: valueInput.selectedText
-        accessible.selectionStart: valueInput.selectionStart
-        accessible.selectionEnd: valueInput.selectionEnd
-        accessible.cursorPosition: valueInput.cursorPosition
+        accessible.text: root.showIndeterminateAccessible ? root.indeterminateText : valueInput.text
+        accessible.selectedText: root.showIndeterminateAccessible ? "" : valueInput.selectedText
+        accessible.selectionStart: root.showIndeterminateAccessible ? 0 : valueInput.selectionStart
+        accessible.selectionEnd: root.showIndeterminateAccessible ? 0 : valueInput.selectionEnd
+        accessible.cursorPosition: root.showIndeterminateAccessible ? 0 : valueInput.cursorPosition
 
         onActiveChanged: {
             if (navCtrl.active) {
@@ -139,7 +154,9 @@ FocusScope {
 
         // Applied like an edit by the user, so that it is handled the same way and keeps the binding of the text
         function onTextEditRequested(text) {
-            if (valueInput.readOnly || text === valueInput.text) {
+            const wasIndeterminate = root.showIndeterminateAccessible
+            const exposedText = wasIndeterminate ? root.indeterminateText : valueInput.text
+            if (valueInput.readOnly || text === exposedText) {
                 return
             }
 
@@ -152,13 +169,20 @@ FocusScope {
 
             isApplying = true
             replaceText(text)
-            if (valueInput.text !== text) {
+            const rejected = valueInput.text !== text
+            if (rejected) {
                 // Rejected, e.g. by the validator
                 replaceText(previousText)
             }
             isApplying = false
 
-            if (valueInput.text === previousText || !valueInput.acceptableInput) {
+            if (rejected || (!wasIndeterminate && valueInput.text === previousText)) {
+                return
+            }
+
+            prv.editedSinceFocus = valueInput.activeFocus
+
+            if (!valueInput.acceptableInput) {
                 return
             }
 
@@ -274,6 +298,8 @@ FocusScope {
             }
 
             onActiveFocusChanged: {
+                prv.editedSinceFocus = false
+
                 if (activeFocus) {
                     navCtrl.requestActive()
                     selectAll()
@@ -291,7 +317,13 @@ FocusScope {
             }
 
             onTextEdited: {
-                if (!acceptableInput || accessibleTextEdits.isApplying) {
+                if (accessibleTextEdits.isApplying) {
+                    return
+                }
+
+                prv.editedSinceFocus = true
+
+                if (!acceptableInput) {
                     return
                 }
 
@@ -327,7 +359,8 @@ FocusScope {
             accentButton: true
 
             navigation.panel: navCtrl.panel
-            navigation.order: navCtrl.order + 1
+            navigation.row: navCtrl.row
+            navigation.column: Math.max(navCtrl.order, navCtrl.column) + 1
 
             onClicked: {
                 root.clear()

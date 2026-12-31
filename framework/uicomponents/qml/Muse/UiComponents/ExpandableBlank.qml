@@ -40,10 +40,6 @@ FocusScope {
     implicitHeight: contentColumn.height
     implicitWidth: parent.width
 
-    Keys.onSpacePressed: {
-        root.isExpanded = !root.isExpanded
-    }
-
     Column {
         id: contentColumn
 

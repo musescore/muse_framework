@@ -49,7 +49,9 @@ FocusScope {
         name: root.title
         enabled: root.enabled && root.visible
         accessible.role: MUAccessible.ListItem
-        accessible.name: root.title
+        accessible.name: root.title + ", " + (root.isExpanded
+                                              ? qsTrc("ui", "expanded")
+                                              : qsTrc("ui", "collapsed"))
 
         onTriggered: {
             root.isExpanded = !root.isExpanded

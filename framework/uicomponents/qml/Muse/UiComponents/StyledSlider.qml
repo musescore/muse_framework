@@ -55,6 +55,7 @@ Slider {
         enabled: root.enabled && root.visible
 
         accessible.role: MUAccessible.Range
+        accessible.name: qsTrc("ui", "Slider")
         accessible.visualItem: root
 
         accessible.value: root.value
@@ -63,17 +64,18 @@ Slider {
         accessible.stepSize: root.stepSize
 
         onNavigationEvent: function (event) {
-            switch (event.type) {
-            case NavigationEvent.Down:
+            var isVerticalPanel = Boolean(navCtrl.panel) && navCtrl.panel.direction === NavigationPanel.Vertical
+            var isDecrease = isVerticalPanel ? (event.type === NavigationEvent.Left) : (event.type === NavigationEvent.Down)
+            var isIncrease = isVerticalPanel ? (event.type === NavigationEvent.Right) : (event.type === NavigationEvent.Up)
+
+            if (isDecrease) {
                 root.decrease()
                 root.moved()
                 event.accepted = true
-                break;
-            case NavigationEvent.Up:
+            } else if (isIncrease) {
                 root.increase()
                 root.moved()
                 event.accepted = true
-                break;
             }
         }
     }
