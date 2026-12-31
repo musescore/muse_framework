@@ -53,6 +53,7 @@ public:
     bool shouldProcessDuringSilence() const override;
 
     void process(float* buffer, samples_t sampleCount, samples_t playbackPositionSamples = 0) override;
+    void sendPendingNotifications() override {}
 
 private:
     enum Params

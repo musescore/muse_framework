@@ -23,6 +23,7 @@
 #include "soundtrackwriter.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 
 #include "audio/engine/internal/nodes/sanitizernode.h"
@@ -115,6 +116,11 @@ Ret SoundTrackWriter::write()
         return false;
     }
 
+    LOGI() << "[REVERB_DBG] export start, renderStep: " << m_renderStep << ", leading: " << m_leadingSilenceSamples
+           << ", total: " << m_totalSamples;
+    LOGI() << "[REVERB_DBG] export start, encoder spec: " << m_encoderPtr->format().outputSpec.dump()
+           << ", source spec: " << m_source->outputSpec().dump() << ", dataSamples: " << m_dataSamples
+           << ", trailingSamples: " << (m_totalSamples - m_leadingSilenceSamples - m_dataSamples);
     m_outputNode->setOutputSpec(m_encoderPtr->format().outputSpec);
     m_outputNode->setMode(ProcessMode::PlayingOffline);
 
@@ -152,6 +158,7 @@ Ret SoundTrackWriter::writeStreaming()
         return make_ret(Err::NoAudioToExport);
     }
 
+    m_lastProgressPercent = -1;
     samples_t framesWritten = 0;
 
     sendProgress(0, m_totalSamples);
@@ -185,7 +192,17 @@ Ret SoundTrackWriter::writeStreaming()
         std::fill(m_intermBuffer.begin(), m_intermBuffer.end(), 0.f);
 
         m_outputNode->process(m_intermBuffer.data(), chunk);
+        m_outputNode->sendPendingNotifications();
         m_playhead->forward(TimePosition::fromSamples(chunk, m_sampleRate));
+
+        float dbgPeak = 0.f;
+        for (size_t i = 0; i < chunk * m_encoderPtr->format().outputSpec.audioChannelCount; ++i) {
+            dbgPeak = std::max(dbgPeak, std::fabs(m_intermBuffer[i]));
+        }
+        if (framesWritten - m_leadingSilenceSamples < 8 * m_renderStep || audioEnd - framesWritten <= 8 * m_renderStep) {
+            LOGI() << "[REVERB_DBG] writer chunk at " << framesWritten << " size " << chunk << " peak " << dbgPeak
+                   << ", playhead " << m_playhead->currentPosition().samples();
+        }
 
         const size_t encoded = m_encoderPtr->encode(chunk, m_intermBuffer.data());
         if (encoded == 0) {
@@ -214,6 +231,8 @@ Ret SoundTrackWriter::writeStreaming()
         rpcChannel()->process();
     }
 
+    LOGI() << "[REVERB_DBG] export end, framesWritten: " << framesWritten;
+
     if (m_isAborted) {
         return make_ret(Ret::Code::Cancel);
     }
@@ -224,5 +243,10 @@ Ret SoundTrackWriter::writeStreaming()
 void SoundTrackWriter::sendProgress(uint64_t framesWritten, uint64_t totalFrames)
 {
     const int current = totalFrames > 0 ? static_cast<int>((framesWritten * 100) / totalFrames) : 0;
+    if (current == m_lastProgressPercent) {
+        return;
+    }
+
+    m_lastProgressPercent = current;
     m_progress.progress(current, 100);
 }

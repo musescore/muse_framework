@@ -74,6 +74,9 @@ public:
 
     virtual void process(float* buffer, samples_t samplesPerChannel) = 0;
 
+    // Any notifications to other threads must be sent only from here, never from process()
+    virtual void sendPendingNotifications() = 0;
+
     virtual std::string dump() const = 0;
 
 protected:
@@ -85,6 +88,7 @@ protected:
     virtual void onModeChanged(const ProcessMode mode) = 0;
     virtual void onEnabledChanged(bool enabled) = 0;
     virtual void onBypassedChanged(bool bypassed) = 0;
+    virtual void doSelfSendPendingNotifications() = 0;
 
     virtual bool doAddNode(std::shared_ptr<IAudioNode> other) = 0;
     virtual bool doRemoveNode(std::shared_ptr<IAudioNode> other) = 0;
@@ -126,6 +130,8 @@ public:
     // to reduce the stack count for easier debugging.
     virtual void process(float* buffer, samples_t samplesPerChannel) override;
 
+    void sendPendingNotifications() final override;
+
     std::string dump() const override;
 
 protected:
@@ -136,6 +142,7 @@ protected:
     virtual void onModeChanged(const ProcessMode mode) override;
     virtual void onEnabledChanged(bool enabled) override;
     virtual void onBypassedChanged(bool bypassed) override;
+    virtual void doSelfSendPendingNotifications() override;
 
     virtual bool doAddNode(std::shared_ptr<IAudioNode> other) override;
     virtual bool doRemoveNode(std::shared_ptr<IAudioNode> other) override;
@@ -264,6 +271,20 @@ bool AudioNode<T>::bypassed() const
 
 template<typename T>
 void AudioNode<T>::onBypassedChanged(bool /*bypassed*/)
+{
+}
+
+template<typename T>
+void AudioNode<T>::sendPendingNotifications()
+{
+    if (m_input) {
+        m_input->sendPendingNotifications();
+    }
+    doSelfSendPendingNotifications();
+}
+
+template<typename T>
+void AudioNode<T>::doSelfSendPendingNotifications()
 {
 }
 

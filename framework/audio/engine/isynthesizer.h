@@ -67,6 +67,7 @@ public:
     virtual void clearCache() = 0;
 
     virtual samples_t process(float* buffer, samples_t samplesPerChannel) = 0;
+    virtual void sendPendingNotifications() = 0;
 };
 
 using ISynthesizerPtr = std::shared_ptr<ISynthesizer>;

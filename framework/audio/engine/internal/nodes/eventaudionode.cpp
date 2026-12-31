@@ -22,9 +22,15 @@
 
 #include "eventaudionode.h"
 
+#include <algorithm>
+#include <cmath>
+
 #include "audio/common/audiosanitizer.h"
 
 #include "log.h"
+
+#include <atomic>
+extern std::atomic<int> g_reverbDbgBlock; // TEMP REVERB_DBG
 
 using namespace muse;
 using namespace muse::audio;
@@ -59,6 +65,8 @@ void EventAudioNode::onModeChanged(const ProcessMode mode)
         return;
     }
 
+    LOGI() << "[REVERB_DBG] source track " << m_trackId << " mode -> " << muse::audio::to_string(mode) << " + flush, enabled "
+           << enabled() << ", synth pos " << m_synth->playbackPosition().samples() << ", mixer block " << g_reverbDbgBlock.load();
     m_synth->setMode(mode);
     m_synth->flushSound();
 }
@@ -73,6 +81,13 @@ void EventAudioNode::onOutputSpecChanged(const OutputSpec& spec)
     m_synth->setOutputSpec(spec);
 }
 
+void EventAudioNode::doSelfSendPendingNotifications()
+{
+    if (m_synth) {
+        m_synth->sendPendingNotifications();
+    }
+}
+
 void EventAudioNode::doSelfProcess(float* buffer, samples_t samplesPerChannel)
 {
     ONLY_AUDIO_PROC_THREAD;
@@ -80,7 +95,17 @@ void EventAudioNode::doSelfProcess(float* buffer, samples_t samplesPerChannel)
         return;
     }
 
+    const samples_t dbgPos = m_synth->playbackPosition().samples();
     m_synth->process(buffer, samplesPerChannel);
+
+    if (mode() == ProcessMode::PlayingOffline && g_reverbDbgBlock < 8) {
+        float peak = 0.f;
+        for (size_t i = 0; i < samplesPerChannel * m_outputSpec.audioChannelCount; ++i) {
+            peak = std::max(peak, std::fabs(buffer[i]));
+        }
+        LOGI() << "[REVERB_DBG] source track " << m_trackId << " block " << g_reverbDbgBlock.load() << " synth pos " << dbgPos
+               << " -> " << m_synth->playbackPosition().samples() << ", peak " << peak;
+    }
 }
 
 void EventAudioNode::seek(const TimePosition& position, const bool flushSound)
@@ -91,6 +116,9 @@ void EventAudioNode::seek(const TimePosition& position, const bool flushSound)
         return;
     }
 
+    LOGI() << "[REVERB_DBG] source track " << m_trackId << " seek " << m_synth->playbackPosition().samples() << " -> "
+           << position.samples() << ", flush " << flushSound << ", enabled " << enabled() << ", skipped "
+           << (m_synth->playbackPosition() == position) << ", mixer block " << g_reverbDbgBlock.load();
     if (m_synth->playbackPosition() == position) {
         return;
     }
@@ -110,6 +138,7 @@ void EventAudioNode::flush()
         return;
     }
 
+    LOGI() << "[REVERB_DBG] source track " << m_trackId << " flush, mixer block " << g_reverbDbgBlock.load();
     m_synth->flushSound();
 }
 

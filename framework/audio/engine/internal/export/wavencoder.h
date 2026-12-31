@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <vector>
+
 #include "abstractaudioencoder.h"
 
 namespace muse::io {
@@ -44,5 +46,6 @@ private:
     muse::io::IODevice* m_dstDevice = nullptr;
     bool m_headerWritten = false;
     samples_t m_totalSamples = 0;
+    std::vector<uint8_t> m_byteBuffer;
 };
 }

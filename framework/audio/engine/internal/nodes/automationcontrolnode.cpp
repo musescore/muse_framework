@@ -115,8 +115,16 @@ void AutomationControlNode::updateChannelGains(secs_t pos)
 
         if (volumeChanged || panChanged) {
             m_lastSentAutomatedControlParams = AutomatedControlParams { volumeDb, panValue };
-            m_automatedControlParamsChanges.send(*m_lastSentAutomatedControlParams);
+            m_shouldNotifyAboutChanges = true;
         }
+    }
+}
+
+void AutomationControlNode::doSelfSendPendingNotifications()
+{
+    if (m_shouldNotifyAboutChanges) {
+        m_automatedControlParamsChanges.send(*m_lastSentAutomatedControlParams);
+        m_shouldNotifyAboutChanges = false;
     }
 }
 

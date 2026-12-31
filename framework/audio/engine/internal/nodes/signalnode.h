@@ -38,11 +38,11 @@ public:
 
     bool isSilent() const;
     AudioSignalChanges audioSignalChanges() const;
-    void notifyAboutChanges();
 
 protected:
 
     void onOutputSpecChanged(const OutputSpec& spec) override;
+    void doSelfSendPendingNotifications() override;
 
     void doSelfProcess(float* buffer, samples_t samplesPerChannel) override;
 

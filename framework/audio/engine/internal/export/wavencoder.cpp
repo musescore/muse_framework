@@ -22,6 +22,7 @@
 
 #include "wavencoder.h"
 
+#include <cstring>
 #include <limits>
 
 #include "../dsp/audiomathutils.h"
@@ -144,15 +145,12 @@ size_t WavEncoder::encode(const samples_t samplesPerChannel, const float* input)
     }
 
     const int channels = m_format.outputSpec.audioChannelCount;
+    const size_t samplesTotal = static_cast<size_t>(samplesPerChannel) * static_cast<size_t>(channels);
 
     if (m_format.sampleFormat == AudioSampleFormat::Float32) {
-        for (samples_t sampleIdx = 0; sampleIdx < samplesPerChannel; ++sampleIdx) {
-            for (audioch_t audioChNum = 0; audioChNum < channels; ++audioChNum) {
-                const int idx = static_cast<int>(sampleIdx) * channels + audioChNum;
-                if (m_dstDevice->write(reinterpret_cast<const std::uint8_t*>(input + idx), 4) != 4) {
-                    return 0;
-                }
-            }
+        const size_t bytes = samplesTotal * sizeof(float);
+        if (m_dstDevice->write(reinterpret_cast<const uint8_t*>(input), bytes) != bytes) {
+            return 0;
         }
     } else {
         int bitsPerSample = 0;
@@ -169,18 +167,22 @@ size_t WavEncoder::encode(const samples_t samplesPerChannel, const float* input)
 
         const int bytesToWrite = bitsPerSample / 8;
 
-        for (samples_t sampleIdx = 0; sampleIdx < samplesPerChannel; ++sampleIdx) {
-            for (audioch_t audioChNum = 0; audioChNum < channels; ++audioChNum) {
-                const int idx = static_cast<int>(sampleIdx) * channels + audioChNum;
+        const size_t bytes = samplesTotal * static_cast<size_t>(bytesToWrite);
+        m_byteBuffer.resize(bytes);
 
-                const int32_t sampleInt = dsp::convertFloatSamples<int32_t>(input[idx], bitsPerSample);
+        uint8_t* dst = m_byteBuffer.data();
+        for (size_t i = 0; i < samplesTotal; ++i) {
+            const int32_t sampleInt = dsp::convertFloatSamples<int32_t>(input[i], bitsPerSample);
+            std::memcpy(dst, &sampleInt, bytesToWrite);
+            dst += bytesToWrite;
+        }
 
-                m_dstDevice->write(reinterpret_cast<const std::uint8_t*>(&sampleInt), bytesToWrite);
-            }
+        if (m_dstDevice->write(m_byteBuffer.data(), bytes) != bytes) {
+            return 0;
         }
     }
 
-    return static_cast<size_t>(samplesPerChannel) * static_cast<size_t>(channels);
+    return samplesTotal;
 }
 
 size_t WavEncoder::end()

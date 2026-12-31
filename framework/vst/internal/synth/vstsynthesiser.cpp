@@ -233,6 +233,11 @@ samples_t VstSynthesiser::process(float* buffer, samples_t samplesPerChannel)
     return processedSamples;
 }
 
+void VstSynthesiser::sendPendingNotifications()
+{
+    m_vstAudioClient->sendPendingNotifications();
+}
+
 samples_t VstSynthesiser::processSequence(const VstSequencer::EventSequence& sequence, const samples_t samples, float* buffer)
 {
     for (const VstSequencer::EventType& event : sequence) {

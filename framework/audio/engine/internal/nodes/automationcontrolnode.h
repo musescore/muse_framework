@@ -55,6 +55,7 @@ protected:
     void updateChannelGains(secs_t pos);
 
     void onOutputSpecChanged(const OutputSpec& spec) override;
+    void doSelfSendPendingNotifications() override;
     void doSelfProcess(float* buffer, samples_t samplesPerChannel) override;
 
     PlayheadPositionPtr m_playheadPosition;
@@ -64,6 +65,7 @@ protected:
     std::optional<secs_t> m_lastGainsPos;
 
     std::optional<AutomatedControlParams> m_lastSentAutomatedControlParams;
+    bool m_shouldNotifyAboutChanges = false;
     AutomatedControlParamsChanges m_automatedControlParamsChanges = AutomatedControlParamsChanges(
         async::makeOpt()
         .name("audio::automatedControlParamsChanges")

@@ -33,6 +33,7 @@ public:
     void setOutputSpec(const OutputSpec& spec) override;
 
     samples_t process(float* buffer, samples_t samplesPerChannel) override;
+    void sendPendingNotifications() override {}
 
     std::string name() const override;
     AudioSourceType type() const override;

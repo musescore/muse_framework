@@ -22,7 +22,6 @@
 
 #include "flacencoder.h"
 
-#include <algorithm>
 #include <vector>
 
 #include "FLAC++/encoder.h"
@@ -125,25 +124,14 @@ size_t FlacEncoder::encode(const samples_t samplesPerChannel, const float* input
         return 0;
     }
 
-    constexpr uint32_t BLOCK_FRAMES = 1024;
-    std::vector<FLAC__int32> blockBuffer(static_cast<size_t>(BLOCK_FRAMES) * channels);
+    m_blockBuffer.resize(static_cast<size_t>(samplesPerChannel) * channels);
 
-    for (samples_t frameStart = 0; frameStart < samplesPerChannel;) {
-        const uint32_t framesCount = static_cast<uint32_t>(std::min<samples_t>(BLOCK_FRAMES, samplesPerChannel - frameStart));
+    for (size_t i = 0; i < m_blockBuffer.size(); ++i) {
+        m_blockBuffer[i] = dsp::convertFloatSamples<FLAC__int32>(input[i], bitsPerSample);
+    }
 
-        for (size_t frame = 0; frame < framesCount; ++frame) {
-            for (audioch_t c = 0; c < channels; ++c) {
-                const size_t i = (static_cast<size_t>(frameStart) + frame) * channels + c;
-                blockBuffer[static_cast<size_t>(frame) * channels + c]
-                    = dsp::convertFloatSamples<FLAC__int32>(input[i], bitsPerSample);
-            }
-        }
-
-        if (!m_flac->process_interleaved(blockBuffer.data(), framesCount)) {
-            return 0;
-        }
-
-        frameStart += framesCount;
+    if (!m_flac->process_interleaved(m_blockBuffer.data(), static_cast<uint32_t>(samplesPerChannel))) {
+        return 0;
     }
 
     return static_cast<size_t>(samplesPerChannel) * channels;

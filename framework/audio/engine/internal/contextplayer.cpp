@@ -32,6 +32,9 @@ using namespace muse::audio;
 using namespace muse::audio::engine;
 using namespace muse::async;
 
+#include <atomic>
+extern std::atomic<int> g_reverbDbgBlock; // TEMP REVERB_DBG
+
 ContextPlayer::ContextPlayer(IGetTrackSource* getTracks, IExecOperation* execOperation)
     : m_trackSource(getTracks)
     , m_execOperation(execOperation)
@@ -202,6 +205,8 @@ void ContextPlayer::seek(const TimePosition& position, const bool flushSound)
         return;
     }
 
+    LOGI() << "[REVERB_DBG] player " << this << " seek " << m_currentPosition.samples() << " -> " << position.samples()
+           << ", flush " << flushSound << ", mixer block " << g_reverbDbgBlock.load();
     m_flushSoundOnSeek = flushSound;
     m_currentPosition = position;
     m_timeChanged.send(m_currentPosition.time());

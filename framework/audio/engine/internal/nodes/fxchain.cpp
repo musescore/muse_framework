@@ -130,6 +130,13 @@ void FxChain::doSelfProcess(float* buffer, samples_t samplesPerChannel)
     }
 }
 
+void FxChain::doSelfSendPendingNotifications()
+{
+    if (!m_nodes.empty()) {
+        m_nodes.front()->sendPendingNotifications();
+    }
+}
+
 void FxChain::updateShouldProcessDuringSilence()
 {
     bool shouldProcessDuringSilence = false;

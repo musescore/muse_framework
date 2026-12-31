@@ -64,6 +64,11 @@ void FxNode::onOutputSpecChanged(const OutputSpec& spec)
     m_fxProcessor->setOutputSpec(spec);
 }
 
+void FxNode::doSelfSendPendingNotifications()
+{
+    m_fxProcessor->sendPendingNotifications();
+}
+
 void FxNode::doSelfProcess(float* buffer, samples_t samplesPerChannel)
 {
     samples_t pos = m_playheadPosition ? m_playheadPosition->currentPosition().samples() : 0;

@@ -39,6 +39,9 @@ using namespace muse;
 using namespace muse::audio;
 using namespace muse::audio::engine;
 
+#include <atomic>
+extern std::atomic<int> g_reverbDbgBlock; // TEMP REVERB_DBG
+
 AudioContext::AudioContext(const AudioCtxId& ctxId, IExecOperation* execOperation)
     : m_ctxId(ctxId)
     , m_execOperation(execOperation)
@@ -304,6 +307,9 @@ void AudioContext::onControlParamsChanged(Track& track, const ControlParams& par
     ONLY_AUDIO_ENGINE_THREAD;
     if (auto control = track.chain->control()) {
         const bool mutedChanged = control->muted() != params.muted;
+        LOGI() << "[REVERB_DBG] ctx " << this << " control params track " << track.id << " muted " << control->muted() << " -> "
+               << params.muted << ", mode " << to_string(mode()) << ", mixer block " << g_reverbDbgBlock.load()
+               << ", player pos " << (m_player ? static_cast<int64_t>(m_player->currentPosition().samples()) : int64_t(-1));
 
         control->setVolume(params.volume);
         control->setPan(params.balance);
@@ -812,6 +818,7 @@ async::Promise<Ret> AudioContext::saveSoundTrack(io::IODevice& dstDevice, const 
         //! NOTE These engine state changes must run inside execOperation so they are
         // synchronized with the audio driver process (see doSaveSoundTrack).
         Operation prepare = [this]() {
+            LOGI() << "[REVERB_DBG] ctx " << this << " export prepare: stop + seek(0), mixer block " << g_reverbDbgBlock.load();
             m_player->stop();
             m_player->seek(TimePosition::zero(m_outputSpec.sampleRate));
         };
@@ -825,6 +832,7 @@ async::Promise<Ret> AudioContext::saveSoundTrack(io::IODevice& dstDevice, const 
         configuration()->setIsLazyProcessingOfOnlineSoundsEnabled(false);
 
         listenInputProcessing([this, &dstDevice, format, lazyProcessingWasEnabled, resolve](Ret ret) {
+            LOGI() << "[REVERB_DBG] ctx " << this << " input processing done: " << ret.toString() << ", mixer block " << g_reverbDbgBlock.load();
             if (ret) {
                 ret = doSaveSoundTrack(dstDevice, format);
             }
@@ -961,13 +969,16 @@ Ret AudioContext::doSaveSoundTrack(io::IODevice& dstDevice, const SoundTrackForm
     // with the export, which is a data race on shared processors such as the reverb.
     Ret ret;
     Operation func = [this, writer, offlinePlayhead, &ret]() {
+        LOGI() << "[REVERB_DBG] ctx " << this << " export op begin, mixer block " << g_reverbDbgBlock.load();
         setPlayheadPosition(offlinePlayhead);
         setMode(ProcessMode::PlayingOffline);
         ret = writer->write();
+        LOGI() << "[REVERB_DBG] ctx " << this << " export op written: " << ret.toString();
         m_masterTrack.chain->setOutputSpec(outputSpec());
         setMode(ProcessMode::Idle);
         setPlayheadPosition(m_player);
         m_player->seek(TimePosition::zero(m_outputSpec.sampleRate));
+        LOGI() << "[REVERB_DBG] ctx " << this << " export op end";
     };
 
     if (m_execOperation) {
@@ -1002,4 +1013,5 @@ void AudioContext::doSelfProcess(float* buffer, samples_t samplesPerChannel)
 {
     ONLY_AUDIO_PROC_THREAD;
     m_playheadNode->process(buffer, samplesPerChannel);
+    m_playheadNode->sendPendingNotifications();
 }

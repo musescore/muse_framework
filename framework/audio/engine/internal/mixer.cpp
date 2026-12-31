@@ -22,6 +22,11 @@
 #include "mixer.h"
 
 #include <sstream>
+#include <algorithm>
+#include <cmath>
+#include <atomic>
+#include <deque>
+#include <thread>
 
 #include "audio/common/audiosanitizer.h"
 #include "audio/common/audioerrors.h"
@@ -36,6 +41,34 @@ using namespace muse::audio;
 using namespace muse::audio::engine;
 
 constexpr size_t MIN_TRACK_COUNT_FOR_MULTITHREADING = 2;
+
+std::atomic<int> g_reverbDbgBlock { 0 }; // TEMP REVERB_DBG
+static std::vector<int> s_dbgAuxSilent; // TEMP REVERB_DBG
+static std::deque<std::string> s_dbgLastBlocks; // TEMP REVERB_DBG
+constexpr int DBG_FIRST_BLOCKS = 8;
+constexpr size_t DBG_LAST_BLOCKS = 8;
+
+static float dbgPeak(const float* buf, size_t size)
+{
+    float peak = 0.f;
+    for (size_t i = 0; i < size; ++i) {
+        peak = std::max(peak, std::fabs(buf[i]));
+    }
+    return peak;
+}
+
+static std::string dbgSlices(const float* buf, size_t samplesPerChannel, size_t channels)
+{
+    constexpr size_t SLICE = 256;
+    std::stringstream ss;
+    ss << "[";
+    for (size_t f = 0; f < samplesPerChannel; f += SLICE) {
+        const size_t n = std::min(SLICE, samplesPerChannel - f) * channels;
+        ss << (f ? " " : "") << dbgPeak(buf + f * channels, n);
+    }
+    ss << "]";
+    return ss.str();
+}
 
 static bool isChainSilent(const TrackChainPtr& chain)
 {
@@ -129,6 +162,14 @@ void Mixer::onOutputSpecChanged(const OutputSpec& spec)
 void Mixer::onModeChanged(const ProcessMode mode)
 {
     ONLY_AUDIO_ENGINE_THREAD;
+    for (const std::string& line : s_dbgLastBlocks) {
+        LOGI() << "[REVERB_DBG] (last) " << line;
+    }
+    s_dbgLastBlocks.clear();
+    g_reverbDbgBlock = 0;
+    LOGI() << "[REVERB_DBG] mixer " << this << " mode -> " << to_string(mode) << ", tracks: " << m_tracks.size()
+           << ", nonMuted: " << m_nonMutedTrackCount << ", idleTracks: " << m_tracksToProcessWhenIdle.size()
+           << ", aux: " << m_auxTracks.size() << ", useMT: " << useMultithreading();
 
     for (auto& t : m_tracks) {
         t.chain->setMode(mode);
@@ -136,6 +177,17 @@ void Mixer::onModeChanged(const ProcessMode mode)
 
     for (auto& t : m_auxTracks) {
         t.chain->setMode(mode);
+    }
+}
+
+void Mixer::doSelfSendPendingNotifications()
+{
+    for (const TrackData& t : m_tracks) {
+        t.chain->sendPendingNotifications();
+    }
+
+    for (const TrackData& t : m_auxTracks) {
+        t.chain->sendPendingNotifications();
     }
 }
 
@@ -149,7 +201,26 @@ void Mixer::process(float* outBuffer, samples_t samplesPerChannel)
 
     const size_t outBufferSize = samplesPerChannel * m_outputSpec.audioChannelCount;
 
+    const bool dbgOn = m_mode != ProcessMode::Playing;
+    const float dbgInPeak = dbgOn ? dbgPeak(outBuffer, outBufferSize) : 0.f;
     processTrackChannels(outBufferSize, samplesPerChannel);
+
+    std::stringstream dbg;
+    if (dbgOn) {
+        dbg << "mixer " << this << " thread " << std::this_thread::get_id() << " mode " << to_string(m_mode)
+            << " block " << g_reverbDbgBlock.load() << " spc " << samplesPerChannel << " useMT " << useMultithreading()
+            << " nonMuted " << m_nonMutedTrackCount << " outInPeak " << dbgInPeak << " tracks:";
+        for (const TrackData& t : m_tracks) {
+            const float peak = t.buffer.empty() ? 0.f : dbgPeak(t.buffer.data(), std::min(outBufferSize, t.buffer.size()));
+            if (t.processed || peak > 0.f) {
+                dbg << " " << t.trackId << "(p" << t.processed << " s" << isChainSilent(t.chain)
+                    << " m" << (t.chain->control() && t.chain->control()->muted()) << " " << peak << ")";
+                if (g_reverbDbgBlock < DBG_FIRST_BLOCKS && peak > 0.f && t.buffer.size() >= outBufferSize) {
+                    dbg << dbgSlices(t.buffer.data(), samplesPerChannel, m_outputSpec.audioChannelCount);
+                }
+            }
+        }
+    }
 
     prepareAuxBuffers(outBufferSize);
 
@@ -168,7 +239,31 @@ void Mixer::process(float* outBuffer, samples_t samplesPerChannel)
         writeTrackToAuxBuffers(t.buffer.data(), outBufferSize, m_auxSends[t.trackId]);
     }
 
+    if (dbgOn) {
+        dbg << " preAuxPeak " << dbgPeak(outBuffer, outBufferSize);
+        if (g_reverbDbgBlock < DBG_FIRST_BLOCKS) {
+            dbg << " preAuxSlices" << dbgSlices(outBuffer, samplesPerChannel, m_outputSpec.audioChannelCount);
+        }
+    }
     processAuxChannels(outBuffer, samplesPerChannel);
+    if (dbgOn) {
+        dbg << " outPeak " << dbgPeak(outBuffer, outBufferSize);
+        if (g_reverbDbgBlock < DBG_FIRST_BLOCKS) {
+            dbg << " outSlices" << dbgSlices(outBuffer, samplesPerChannel, m_outputSpec.audioChannelCount);
+        }
+    }
+
+    if (!dbgOn) {
+        // skip
+    } else if (g_reverbDbgBlock < DBG_FIRST_BLOCKS) {
+        LOGI() << "[REVERB_DBG] " << dbg.str();
+    } else {
+        s_dbgLastBlocks.push_back(dbg.str());
+        if (s_dbgLastBlocks.size() > DBG_LAST_BLOCKS) {
+            s_dbgLastBlocks.pop_front();
+        }
+    }
+    ++g_reverbDbgBlock;
 }
 
 void Mixer::processTrackChannels(size_t outBufferSize,
@@ -228,12 +323,6 @@ void Mixer::setNonMutedTrackCount(size_t count)
 bool Mixer::useMultithreading() const
 {
 #ifdef MUSE_THREADS_SUPPORT
-    //! NOTE Offline the render runs on the engine thread while it holds its async queue lock,
-    //! and a pool worker needs that same lock to register a channel port, which deadlocks.
-    if (m_mode == ProcessMode::PlayingOffline) {
-        return false;
-    }
-
     if (m_nonMutedTrackCount < MIN_TRACK_COUNT_FOR_MULTITHREADING) {
         return false;
     }
@@ -315,12 +404,35 @@ void Mixer::processAuxChannels(float* buffer, samples_t samplesPerChannel)
     for (TrackData& aux : m_auxTracks) {
         //! NOTE Process when the aux received a signal this block (aux.processed) and/or if
         //! it's not yet silent (e.g. reverb is still ringing out)
+        const size_t auxIdx = static_cast<size_t>(&aux - m_auxTracks.data());
+        if (s_dbgAuxSilent.size() <= auxIdx) {
+            s_dbgAuxSilent.resize(auxIdx + 1, -1);
+        }
+
+        const bool dbgAux = m_mode != ProcessMode::Playing && aux.buffer.size() >= outBufferSize;
         if (!aux.processed && isChainSilent(aux.chain)) {
+            if (m_mode != ProcessMode::Playing && g_reverbDbgBlock < DBG_FIRST_BLOCKS) {
+                LOGI() << "[REVERB_DBG] mixer " << this << " mode " << to_string(m_mode) << " block " << g_reverbDbgBlock.load()
+                       << " aux " << auxIdx << " skipped (no input, silent)";
+            }
             continue;
         }
 
         float* auxBuffer = aux.buffer.data();
+        const float inPeak = dbgAux ? dbgPeak(auxBuffer, outBufferSize) : 0.f;
+
         aux.chain->process(auxBuffer, samplesPerChannel);
+
+        const float outPeak = dbgAux ? dbgPeak(auxBuffer, outBufferSize) : 0.f;
+
+        const int silentNow = isChainSilent(aux.chain) ? 1 : 0;
+        if (dbgAux && (g_reverbDbgBlock < DBG_FIRST_BLOCKS || silentNow != s_dbgAuxSilent[auxIdx])) {
+            LOGI() << "[REVERB_DBG] mixer " << this << " mode " << to_string(m_mode) << " block " << g_reverbDbgBlock.load()
+                   << " aux " << auxIdx << " processed(input): " << aux.processed << " inPeak: " << inPeak
+                   << " outPeak: " << outPeak << " silent: " << silentNow
+                   << " outSlices" << dbgSlices(auxBuffer, samplesPerChannel, m_outputSpec.audioChannelCount);
+        }
+        s_dbgAuxSilent[auxIdx] = silentNow;
 
         //! NOTE If the signal is silent, do not write to the output buffer
         if (!isChainSilent(aux.chain)) {

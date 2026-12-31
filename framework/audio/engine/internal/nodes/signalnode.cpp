@@ -70,8 +70,6 @@ void SignalNode::doSelfProcess(float* buffer, samples_t samplesPerChannel)
         }
         updateSignalValue(ch, peak);
     }
-
-    notifyAboutChanges();
 }
 
 void SignalNode::updateSignalValue(const audioch_t ch, const float newPeak)
@@ -93,7 +91,7 @@ void SignalNode::updateSignalValue(const audioch_t ch, const float newPeak)
     m_shouldNotifyAboutChanges = true;
 }
 
-void SignalNode::notifyAboutChanges()
+void SignalNode::doSelfSendPendingNotifications()
 {
     if (m_shouldNotifyAboutChanges) {
         m_audioSignalChanges.send(m_signalValuesMap);
