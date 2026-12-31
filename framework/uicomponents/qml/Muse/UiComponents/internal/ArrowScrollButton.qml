@@ -21,6 +21,8 @@
  */
 import QtQuick
 
+import Muse.UiComponents
+
 FlatButton {
     id: root
 
@@ -48,6 +50,11 @@ FlatButton {
 
         color: ui.theme.backgroundPrimaryColor
         opacity: ui.theme.buttonOpacityNormal
+
+        NavigationFocusBorder {
+            navigationCtrl: root.navigation
+            drawOutsideParent: !root.drawFocusBorderInsideRect
+        }
 
         states: [
             State {

@@ -106,7 +106,7 @@ MenuView {
         // Otheriwise do nothing and give the user a chance to navigate to the other matches.
         if (firstMatchingIndex !== -1) {
             let loader = listView.itemAtIndex(firstMatchingIndex)
-            if (loader) {
+            if (loader && loader.item) {
                 if (root.isSubMenuOpen && root.subMenuLoader.parent !== loader.item) {
                     root.subMenuLoader.close()
                 }

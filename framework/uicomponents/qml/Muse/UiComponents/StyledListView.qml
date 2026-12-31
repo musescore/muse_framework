@@ -52,7 +52,7 @@ ListView {
         enabled: root.enabled && root.visible
 
         accessible.role: MUAccessible.List
-        accessible.name: "List"
+        accessible.name: qsTrc("ui", "List")
         accessible.visualItem: root
         accessible.enabled: navPanel.enabled
 
@@ -60,14 +60,14 @@ ListView {
             if (event.type === NavigationEvent.AboutActive) {
                 for (var i = 0; i < root.count; ++i) {
                     var item = root.itemAtIndex(i)
-                    if (item.isSelected) {
+                    if (Boolean(item) && item.isSelected && Boolean(item.navigation)) {
                         event.setData("controlIndex", [item.navigation.row, item.navigation.column])
                         return
                     }
                 }
 
                 var firstItem = root.itemAtIndex(0)
-                if (Boolean(firstItem)) {
+                if (Boolean(firstItem) && Boolean(firstItem.navigation)) {
                     event.setData("controlIndex", [firstItem.navigation.row, firstItem.navigation.column])
                 }
             }
