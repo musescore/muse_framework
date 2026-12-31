@@ -57,7 +57,9 @@ InitialLetterNavigation::InitialLetterNavigation(QObject* parent)
         clearBuffer();
     });
 
-    qApp->installEventFilter(this);
+    if (qApp) {
+        qApp->installEventFilter(this);
+    }
 }
 
 QStringList InitialLetterNavigation::stringList() const
@@ -108,6 +110,10 @@ bool InitialLetterNavigation::eventFilter(QObject* watched, QEvent* event)
         return QObject::eventFilter(watched, event);
     }
 
+    if (!m_panel || !m_panel->active() || !m_panel->section() || !m_panel->section()->active() || m_stringList.isEmpty()) {
+        return QObject::eventFilter(watched, event);
+    }
+
     const QKeyEvent* keyEvent = static_cast<QKeyEvent*>(event);
 
     const Qt::Key key = static_cast<Qt::Key>(keyEvent->key());
@@ -155,9 +161,17 @@ bool InitialLetterNavigation::eventFilter(QObject* watched, QEvent* event)
 
 int InitialLetterNavigation::indexForInput(const QString& eventText) const
 {
-    const INavigationControl* control = navigationController()->activeControl();
-    const int activeIndex = control ? control->index().row : 0;
-    const int startIndex = activeIndex + (m_cycling ? 1 : 0);
+    const int count = static_cast<int>(m_stringList.size());
+    if (count == 0) {
+        return -1;
+    }
+
+    const INavigationControl* control = navigationController() ? navigationController()->activeControl() : nullptr;
+    const int activeIndex = (control && control->panel() == m_panel) ? control->index().row : -1;
+    int startIndex = 0;
+    if (activeIndex >= 0 && activeIndex < count) {
+        startIndex = (activeIndex + (m_cycling ? 1 : 0)) % count;
+    }
 
     const auto indexHasMatch = [this, eventText](int index) -> bool {
         const QString& itemString = normalizeForSearch(m_stringList.at(index));
@@ -165,7 +179,7 @@ int InitialLetterNavigation::indexForInput(const QString& eventText) const
         return itemString.startsWith(searchString);
     };
 
-    for (int i = startIndex; i < m_stringList.size(); ++i) {
+    for (int i = startIndex; i < count; ++i) {
         if (indexHasMatch(i)) {
             return i;
         }

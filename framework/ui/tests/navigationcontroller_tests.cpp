@@ -1234,3 +1234,77 @@ TEST_F(Ui_NavigationControllerTests, DisablingInactiveSectionDoesNotMoveNavigati
     delete sect1;
     delete sect2;
 }
+
+TEST_F(Ui_NavigationControllerTests, ResetNavigation_WithDefaultControl_ActivatesFullHierarchy)
+{
+    Section* sect1 = make_section(1, 2, 3);
+    Section* sect2 = make_section(2, 2, 3);
+    m_controller->reg(sect1->section);
+    m_controller->reg(sect2->section);
+
+    INavigationControl* defaultControl = sect1->panels[1]->controls[2]->control;
+    m_controller->setDefaultNavigationControl(defaultControl);
+
+    sect2->section->requestActive();
+    m_controller->resetNavigation();
+
+    EXPECT_EQ(m_controller->activeSection(), sect1->section);
+    EXPECT_EQ(m_controller->activePanel(), sect1->panels[1]->panel);
+    EXPECT_EQ(m_controller->activeControl(), defaultControl);
+
+    delete sect1;
+    delete sect2;
+}
+
+TEST_F(Ui_NavigationControllerTests, ResetNavigation_WithDetachedDefaultControl_DoesNotCrash)
+{
+    Section* sect1 = make_section(1, 1, 1);
+    m_controller->reg(sect1->section);
+
+    NavigationControl detached;
+    m_controller->setDefaultNavigationControl(&detached);
+    sect1->section->requestActive();
+
+    m_controller->resetNavigation();
+    EXPECT_EQ(m_controller->activeSection(), nullptr);
+
+    m_controller->setDefaultNavigationControl(nullptr);
+    delete sect1;
+}
+
+TEST_F(Ui_NavigationControllerTests, GoToPrevSection_AllSectionsDisabled_DoesNotCrash)
+{
+    Section* sect1 = make_section(1, 1, 1);
+    m_controller->reg(sect1->section);
+    sect1->section->requestActive();
+    sect1->section->setEnabled(false);
+
+    m_dispatcher->dispatch(PrevSectionCommand::id);
+    SUCCEED();
+
+    delete sect1;
+}
+
+TEST_F(Ui_NavigationControllerTests, UnregAndDestroy_ClearsDefaultNavigationControl)
+{
+    Section* sect1 = make_section(1, 1, 1);
+    Section* sect2 = make_section(2, 1, 1);
+    m_controller->reg(sect1->section);
+    m_controller->reg(sect2->section);
+
+    m_controller->setDefaultNavigationControl(sect1->panels[0]->controls[0]->control);
+    m_controller->unreg(sect1->section);
+    sect2->section->requestActive();
+    m_controller->resetNavigation();
+    EXPECT_NE(m_controller->activeSection(), sect1->section);
+
+    {
+        auto tempCtrl = std::make_unique<NavigationControl>();
+        m_controller->setDefaultNavigationControl(tempCtrl.get());
+    }
+    m_controller->resetNavigation();
+    SUCCEED();
+
+    delete sect1;
+    delete sect2;
+}
