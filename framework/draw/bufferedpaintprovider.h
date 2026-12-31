@@ -35,7 +35,7 @@ class DrawObjectsLogger;
 class BufferedPaintProvider : public IPaintProvider
 {
 public:
-    BufferedPaintProvider();
+    explicit BufferedPaintProvider(double deviceLogicalDpi = DrawData::CANVAS_DPI);
     ~BufferedPaintProvider();
 
     bool isActive() const override;
@@ -103,13 +103,19 @@ private:
     DrawData::Item& editableItem();
 
     const DrawData::Data& currentData() const;
-    DrawData::Data& editableData();
+    DrawData::Data& editableData(DrawKind kind);
+
+    void addPath(DrawPath path);
+    void addPolygon(DrawPolygon polygon);
+    void addText(DrawText text);
+    void addPixmap(DrawPixmap pixmap);
 
     const DrawData::State& currentState() const;
     DrawData::State& editableState();
 
     void ensureItemInit(DrawData::Item& item) const;
 
+    double m_deviceLogicalDpi = 0.0;
     DrawDataPtr m_buf = nullptr;
     int m_itemLevel = -1;
     bool m_stateIsUsed = false;

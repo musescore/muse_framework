@@ -27,7 +27,8 @@
 using namespace muse;
 using namespace muse::draw;
 
-BufferedPaintProvider::BufferedPaintProvider()
+BufferedPaintProvider::BufferedPaintProvider(double deviceLogicalDpi)
+    : m_deviceLogicalDpi(deviceLogicalDpi)
 {
     m_drawObjectsLogger = new DrawObjectsLogger();
     clear();
@@ -158,7 +159,7 @@ const DrawData::State& BufferedPaintProvider::currentState() const
     return m_buf->states.at(m_currentStateNo);
 }
 
-DrawData::Data& BufferedPaintProvider::editableData()
+DrawData::Data& BufferedPaintProvider::editableData(DrawKind kind)
 {
     m_stateIsUsed = true;
 
@@ -170,7 +171,31 @@ DrawData::Data& BufferedPaintProvider::editableData()
         item.datas.back().state = m_currentStateNo;
     }
 
+    if (item.datas.back().hasKindPaintedAfter(kind)) {
+        item.datas.emplace_back().state = m_currentStateNo;
+    }
+
     return item.datas.back();
+}
+
+void BufferedPaintProvider::addPath(DrawPath path)
+{
+    editableData(DrawKind::Path).paths.push_back(std::move(path));
+}
+
+void BufferedPaintProvider::addPolygon(DrawPolygon polygon)
+{
+    editableData(DrawKind::Polygon).polygons.push_back(std::move(polygon));
+}
+
+void BufferedPaintProvider::addText(DrawText text)
+{
+    editableData(DrawKind::Text).texts.push_back(std::move(text));
+}
+
+void BufferedPaintProvider::addPixmap(DrawPixmap pixmap)
+{
+    editableData(DrawKind::Pixmap).pixmaps.push_back(std::move(pixmap));
 }
 
 DrawData::State& BufferedPaintProvider::editableState()
@@ -277,7 +302,7 @@ void BufferedPaintProvider::restore()
 
 double BufferedPaintProvider::deviceLogicalDpi() const
 {
-    return 360;
+    return m_deviceLogicalDpi;
 }
 
 void BufferedPaintProvider::setTransform(const Transform& transform)
@@ -302,7 +327,7 @@ void BufferedPaintProvider::drawPath(const PainterPath& path)
     } else if (st.brush.style() == BrushStyle::NoBrush) {
         mode = DrawMode::Stroke;
     }
-    editableData().paths.push_back({ path, st.pen, st.brush, mode });
+    addPath({ path, st.pen, st.brush, mode });
 }
 
 void BufferedPaintProvider::drawPolygon(const PointF* points, size_t pointCount, PolygonMode mode)
@@ -311,17 +336,17 @@ void BufferedPaintProvider::drawPolygon(const PointF* points, size_t pointCount,
     for (size_t i = 0; i < pointCount; ++i) {
         pol[i] = PointF(points[i].x(), points[i].y());
     }
-    editableData().polygons.push_back(DrawPolygon { pol, mode });
+    addPolygon(DrawPolygon { pol, mode });
 }
 
 void BufferedPaintProvider::drawText(const PointF& point, const String& text)
 {
-    editableData().texts.push_back(DrawText { DrawText::Point, RectF(point, SizeF()), {}, {}, text });
+    addText(DrawText { DrawText::Point, RectF(point, SizeF()), {}, {}, text });
 }
 
 void BufferedPaintProvider::drawText(const RectF& rect, Alignment alignment, TextFlags textFlags, const String& text)
 {
-    editableData().texts.push_back(DrawText { DrawText::Rect, rect, alignment, textFlags, text });
+    addText(DrawText { DrawText::Rect, rect, alignment, textFlags, text });
 }
 
 void BufferedPaintProvider::drawSymbol(const PointF& point, char32_t ucs4Code)
@@ -331,23 +356,24 @@ void BufferedPaintProvider::drawSymbol(const PointF& point, char32_t ucs4Code)
 
 void BufferedPaintProvider::drawPixmap(const PointF& p, const Pixmap& pm)
 {
-    editableData().pixmaps.push_back(DrawPixmap { DrawPixmap::Single, RectF(p, SizeF()), pm, PointF() });
+    addPixmap(DrawPixmap { DrawPixmap::Single, RectF(p, SizeF()), pm, PointF() });
 }
 
 void BufferedPaintProvider::drawTiledPixmap(const RectF& rect, const Pixmap& pm, const PointF& offset)
 {
-    editableData().pixmaps.push_back(DrawPixmap { DrawPixmap::Tiled, rect, pm, offset });
+    addPixmap(DrawPixmap { DrawPixmap::Tiled, rect, pm, offset });
 }
 
 #ifndef NO_QT_SUPPORT
 void BufferedPaintProvider::drawPixmap(const PointF& p, const QPixmap& pm)
 {
-    editableData().pixmaps.push_back(DrawPixmap { DrawPixmap::Single, RectF(p, SizeF()), Pixmap::fromQPixmap(pm), PointF() });
+    addPixmap(DrawPixmap { DrawPixmap::Single, RectF(p, SizeF()), Pixmap::fromQPixmap(pm),
+                           PointF() });
 }
 
 void BufferedPaintProvider::drawTiledPixmap(const RectF& rect, const QPixmap& pm, const PointF& offset)
 {
-    editableData().pixmaps.push_back(DrawPixmap { DrawPixmap::Tiled, rect, Pixmap::fromQPixmap(pm), offset });
+    addPixmap(DrawPixmap { DrawPixmap::Tiled, rect, Pixmap::fromQPixmap(pm), offset });
 }
 
 #endif
