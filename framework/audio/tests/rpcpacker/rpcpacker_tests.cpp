@@ -27,9 +27,11 @@
 // the async infrastructure though: async::Channel ultimately stores a std::mutex
 // (and atomics) by value, and packing those to alignment 1 makes the atomic
 // operations in their destructors crash with SIGBUS on architectures that
-// require aligned atomics (e.g. arm64). Pre-include it here, unpacked, so the
-// pack region only affects the plain data structs declared in audiotypes.h.
+// require aligned atomics (e.g. arm64). Nor must it reach the Qt headers (included
+// via log.h), whose types must match the layout used by the compiled Qt libraries.
+// Pre-include both here, unpacked.
 #include "global/async/channel.h"
+#include "log.h"
 
 #pragma pack(push, 1)
 #include "audio/common/audiotypes.h"
@@ -37,8 +39,6 @@
 
 #include "audio/common/rpc/rpcpacker.h"
 #include "audio/common/rpc/irpcchannel.h"
-
-#include "log.h"
 
 using namespace muse;
 using namespace muse::audio;
