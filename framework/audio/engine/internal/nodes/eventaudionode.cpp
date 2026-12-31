@@ -32,9 +32,9 @@ using namespace muse::audio::engine;
 using namespace muse::audio::synth;
 using namespace muse::mpe;
 
-EventAudioNode::EventAudioNode(TrackId trackId, const mpe::PlaybackData& playbackData,
+EventAudioNode::EventAudioNode(AudioCtxId ctxId, TrackId trackId, const mpe::PlaybackData& playbackData,
                                OnOffStreamEventsReceived onOffStreamReceived)
-    : m_trackId(trackId), m_playbackData(playbackData)
+    : m_ctxId(ctxId), m_trackId(trackId), m_playbackData(playbackData)
 {
     ONLY_AUDIO_ENGINE_THREAD;
 
@@ -134,10 +134,10 @@ void EventAudioNode::applyInputParams(const AudioInputParams& requiredParams)
         m_playbackData = m_synth->playbackData();
     }
 
-    RetVal<synth::ISynthesizerPtr> synth = audioFactory()->makeSynth(m_trackId, requiredParams, m_playbackData.setupData);
+    RetVal<synth::ISynthesizerPtr> synth = audioFactory()->makeSynth(m_ctxId, m_trackId, requiredParams, m_playbackData.setupData);
 
     if (!synth.ret) {
-        synth = audioFactory()->makeDefaultSynth(m_trackId);
+        synth = audioFactory()->makeDefaultSynth(m_ctxId, m_trackId);
         IF_ASSERT_FAILED(synth.val) {
             LOGE() << "Default synth not found!";
             return;

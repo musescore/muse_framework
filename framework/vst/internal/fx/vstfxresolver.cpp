@@ -35,34 +35,8 @@ AudioResourceMetaList VstFxResolver::resolveResources() const
     return pluginModulesRepo()->fxModulesMeta();
 }
 
-void VstFxResolver::refresh()
-{
-    pluginModulesRepo()->refresh();
-}
-
-void VstFxResolver::clearAllFx()
-{
-    instancesRegister()->unregisterAllFx();
-
-    AbstractFxResolver::clearAllFx();
-}
-
-IFxProcessorPtr VstFxResolver::createMasterFx(const AudioFxParams& fxParams, const audio::OutputSpec& outputSpec) const
-{
-    if (!pluginModulesRepo()->exists(fxParams.resourceMeta.id)) {
-        return nullptr;
-    }
-
-    IVstPluginInstancePtr pluginPtr = instancesRegister()->makeAndRegisterMasterFxPlugin(fxParams.resourceMeta.id, fxParams.chainOrder);
-
-    VstFxPtr fx = std::make_shared<VstFxProcessor>(pluginPtr, fxParams);
-    fx->init(outputSpec);
-
-    return fx;
-}
-
-IFxProcessorPtr VstFxResolver::createTrackFx(const TrackId trackId, const AudioFxParams& fxParams,
-                                             const audio::OutputSpec& outputSpec) const
+IFxProcessorPtr VstFxResolver::makeFx(const AudioCtxId ctxId, const TrackId trackId, const AudioFxParams& fxParams,
+                                      const audio::OutputSpec& outputSpec) const
 {
     if (!pluginModulesRepo()->exists(fxParams.resourceMeta.id)) {
         LOGE() << "Unable to create VST plugin"
@@ -71,20 +45,11 @@ IFxProcessorPtr VstFxResolver::createTrackFx(const TrackId trackId, const AudioF
         return nullptr;
     }
 
-    IVstPluginInstancePtr pluginPtr = instancesRegister()->makeAndRegisterFxPlugin(fxParams.resourceMeta.id, trackId, fxParams.chainOrder);
+    IVstPluginInstancePtr pluginPtr = instancesRegister()->makeAndRegisterFxPlugin(ctxId, fxParams.resourceMeta.id, trackId,
+                                                                                   fxParams.chainOrder);
 
-    VstFxPtr fx = std::make_shared<VstFxProcessor>(pluginPtr, fxParams);
+    VstFxPtr fx = std::make_shared<VstFxProcessor>(ctxId, pluginPtr, fxParams);
     fx->init(outputSpec);
 
     return fx;
-}
-
-void VstFxResolver::removeMasterFx(const AudioResourceId& resoureId, AudioFxChainOrder chainOrder)
-{
-    instancesRegister()->unregisterMasterFxPlugin(resoureId, chainOrder);
-}
-
-void VstFxResolver::removeTrackFx(const TrackId trackId, const AudioResourceId& resoureId, AudioFxChainOrder chainOrder)
-{
-    instancesRegister()->unregisterFxPlugin(resoureId, trackId, chainOrder);
 }

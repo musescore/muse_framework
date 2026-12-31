@@ -63,7 +63,8 @@ static std::optional<TransportEvent> mmcToTransportEvent(const IMMCDecoderPtr& d
     return std::nullopt;
 }
 
-VstAudioClient::VstAudioClient()
+VstAudioClient::VstAudioClient(const AudioCtxId ctxId)
+    : m_ctxId(ctxId)
 {
     m_processContext.state = 0;
 }
@@ -567,7 +568,7 @@ void VstAudioClient::processOutputEvents()
     m_outputEvents.clear();
 
     if (!m_outputTransportEvents.empty()) {
-        transportEventsDispatcher()->dispatch(m_outputTransportEvents);
+        transportEventsDispatcher()->dispatch(m_ctxId, m_outputTransportEvents);
     }
 }
 

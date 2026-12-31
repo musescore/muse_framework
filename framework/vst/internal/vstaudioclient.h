@@ -37,7 +37,7 @@ class VstAudioClient
     muse::GlobalInject<muse::midiremote::IMMCDecoderFactory> mmcDecoderFactory;
 
 public:
-    VstAudioClient();
+    explicit VstAudioClient(const audio::AudioCtxId ctxId);
     ~VstAudioClient();
 
     void init(PluginType type, IVstPluginInstancePtr instance);
@@ -86,6 +86,7 @@ private:
         uint16_t flags;
     };
 
+    audio::AudioCtxId m_ctxId = 0;
     bool m_isActive = false;
     muse::audio::gain_t m_volumeGain = 1.f; // 0.0 - 1.0
 

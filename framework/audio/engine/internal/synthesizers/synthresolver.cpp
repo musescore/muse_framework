@@ -42,8 +42,8 @@ void SynthResolver::init(const AudioInputParams& defaultInputParams, const Outpu
     m_defaultOutputSpec = defaultOutputSpec;
 }
 
-ISynthesizerPtr SynthResolver::resolveSynth(const TrackId trackId, const AudioInputParams& params, const audio::OutputSpec& spec,
-                                            const PlaybackSetupData& setupData) const
+ISynthesizerPtr SynthResolver::resolveSynth(const AudioCtxId ctxId, const TrackId trackId, const AudioInputParams& params,
+                                            const audio::OutputSpec& spec, const PlaybackSetupData& setupData) const
 {
     ONLY_AUDIO_ENGINE_THREAD;
 
@@ -53,8 +53,6 @@ ISynthesizerPtr SynthResolver::resolveSynth(const TrackId trackId, const AudioIn
         LOGE() << "invalid audio source params for trackId: " << trackId;
         return nullptr;
     }
-
-    std::lock_guard lock(m_mutex);
 
     auto search = m_resolvers.find(params.type());
 
@@ -68,14 +66,14 @@ ISynthesizerPtr SynthResolver::resolveSynth(const TrackId trackId, const AudioIn
         return nullptr;
     }
 
-    return resolver->resolveSynth(trackId, params, spec);
+    return resolver->resolveSynth(ctxId, trackId, params, spec);
 }
 
-ISynthesizerPtr SynthResolver::resolveDefaultSynth(const TrackId trackId) const
+ISynthesizerPtr SynthResolver::resolveDefaultSynth(const AudioCtxId ctxId, const TrackId trackId) const
 {
     ONLY_AUDIO_ENGINE_THREAD;
 
-    return resolveSynth(trackId, m_defaultInputParams, m_defaultOutputSpec, {});
+    return resolveSynth(ctxId, trackId, m_defaultInputParams, m_defaultOutputSpec, {});
 }
 
 AudioInputParams SynthResolver::resolveDefaultInputParams() const
@@ -90,8 +88,6 @@ AudioResourceMetaList SynthResolver::resolveAvailableResources() const
     ONLY_AUDIO_ENGINE_THREAD;
 
     TRACEFUNC;
-
-    std::lock_guard lock(m_mutex);
 
     AudioResourceMetaList result;
 
@@ -109,8 +105,6 @@ SoundPresetList SynthResolver::resolveAvailableSoundPresets(const AudioResourceM
 
     TRACEFUNC;
 
-    std::lock_guard lock(m_mutex);
-
     auto search = m_resolvers.find(audio::sourceTypeFromResourceType(resourceMeta.type));
     if (search == m_resolvers.end()) {
         return SoundPresetList();
@@ -121,20 +115,7 @@ SoundPresetList SynthResolver::resolveAvailableSoundPresets(const AudioResourceM
 
 void SynthResolver::registerResolver(const AudioSourceType type, IResolverPtr resolver)
 {
-    ONLY_AUDIO_MAIN_OR_ENGINE_THREAD;
-
-    std::lock_guard lock(m_mutex);
+    ONLY_AUDIO_MAIN_THREAD;
 
     m_resolvers.insert_or_assign(type, std::move(resolver));
-}
-
-void SynthResolver::clearSources()
-{
-    ONLY_AUDIO_ENGINE_THREAD;
-
-    std::lock_guard lock(m_mutex);
-
-    for (auto it = m_resolvers.begin(); it != m_resolvers.end(); ++it) {
-        it->second->clearSources();
-    }
 }

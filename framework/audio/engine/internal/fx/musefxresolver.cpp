@@ -29,8 +29,7 @@
 using namespace muse::audio;
 using namespace muse::audio::fx;
 
-namespace muse::audio::fx {
-IFxProcessorPtr createFxProcessor(const AudioFxParams& fxParams, const OutputSpec& outputSpec)
+IFxProcessorPtr MuseFxResolver::makeFx(const AudioCtxId, const TrackId, const AudioFxParams& fxParams, const OutputSpec& outputSpec) const
 {
     if (fxParams.resourceMeta.id == MUSE_REVERB_ID) {
         std::shared_ptr<ReverbProcessor> p = std::make_shared<ReverbProcessor>(fxParams);
@@ -40,7 +39,6 @@ IFxProcessorPtr createFxProcessor(const AudioFxParams& fxParams, const OutputSpe
 
     return nullptr;
 }
-}
 
 AudioResourceMetaList MuseFxResolver::resolveResources() const
 {
@@ -48,14 +46,4 @@ AudioResourceMetaList MuseFxResolver::resolveResources() const
     result.emplace_back(makeReverbMeta());
 
     return result;
-}
-
-IFxProcessorPtr MuseFxResolver::createMasterFx(const AudioFxParams& fxParams, const OutputSpec& outputSpec) const
-{
-    return createFxProcessor(fxParams, outputSpec);
-}
-
-IFxProcessorPtr MuseFxResolver::createTrackFx(const TrackId, const AudioFxParams& fxParams, const OutputSpec& outputSpec) const
-{
-    return createFxProcessor(fxParams, outputSpec);
 }

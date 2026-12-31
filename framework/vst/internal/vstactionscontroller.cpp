@@ -22,6 +22,8 @@
 
 #include "vstactionscontroller.h"
 
+#include "audio/common/rpc/irpcchannel.h"
+
 #include "../vstcommands.h"
 
 #include "ivstplugininstance.h"
@@ -64,7 +66,8 @@ muse::Ret VstActionsController::fxEditor(const OpenFxEditorCommand& command)
         return make_ret(Ret::Code::BadArgs);
     }
 
-    auto instance = instancesRegister()->fxPlugin(command.resourceId, command.trackId, command.chainOrder);
+    auto instance = instancesRegister()->fxPlugin(audio::rpc::ctxId(iocContext()), command.resourceId, command.trackId,
+                                                  command.chainOrder);
 
     if (command.operation == "close" && !instance) {
         return make_ret(Ret::Code::BadArgs);
@@ -87,7 +90,7 @@ muse::Ret VstActionsController::instEditor(const OpenInstrumentEditorCommand& co
         return make_ret(Ret::Code::BadArgs);
     }
 
-    auto instance = instancesRegister()->instrumentPlugin(command.resourceId, command.trackId);
+    auto instance = instancesRegister()->instrumentPlugin(audio::rpc::ctxId(iocContext()), command.resourceId, command.trackId);
 
     if (command.operation == "close" && !instance) {
         return make_ret(Ret::Code::BadArgs);

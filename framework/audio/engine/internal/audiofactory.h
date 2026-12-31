@@ -44,17 +44,14 @@ public:
     AudioResourceMetaList availableOutputResources() const override;
 
     // Make audio sources
-    RetVal<synth::ISynthesizerPtr> makeSynth(const TrackId trackId, const AudioInputParams& params,
+    RetVal<synth::ISynthesizerPtr> makeSynth(const AudioCtxId ctxId, const TrackId trackId, const AudioInputParams& params,
                                              const PlaybackSetupData& setupData) const override;
-    RetVal<synth::ISynthesizerPtr> makeDefaultSynth(const TrackId trackId) const override;
-    void clearSynthSources() override;
+    RetVal<synth::ISynthesizerPtr> makeDefaultSynth(const AudioCtxId ctxId, const TrackId trackId) const override;
 
-    RetVal<AudioSourceNodePtr> makeEventSource(const TrackId trackId, const mpe::PlaybackData& playbackData, const AudioInputParams& params,
+    RetVal<AudioSourceNodePtr> makeEventSource(const AudioCtxId ctxId, const TrackId trackId, const mpe::PlaybackData& playbackData,
+                                               const AudioInputParams& params,
                                                const std::function<void()> onOffStreamReceived = nullptr) const override;
 
-    // Make FX
-    FxChainPtr makeMasterFxChain(const AudioFxChain& fxChain) const override;
-    FxChainPtr makeTrackFxChain(const TrackId trackId, const AudioFxChain& fxChain) const override;
-    void clearAllFx() override;
+    IFxProcessorPtr makeFx(const AudioCtxId ctxId, const TrackId trackId, const AudioFxParams& fxParams) const override;
 };
 }

@@ -39,7 +39,8 @@ class EventAudioNode : public AudioSourceNode, public async::Asyncable
 public:
     using OnOffStreamEventsReceived = std::function<void ()>;
 
-    explicit EventAudioNode(TrackId trackId, const mpe::PlaybackData& playbackData, OnOffStreamEventsReceived onOffStreamReceived);
+    explicit EventAudioNode(AudioCtxId ctxId, TrackId trackId, const mpe::PlaybackData& playbackData,
+                            OnOffStreamEventsReceived onOffStreamReceived);
 
     ~EventAudioNode() override;
 
@@ -77,6 +78,7 @@ private:
     SynthCtx currentSynthCtx() const;
     void restoreSynthCtx(const SynthCtx& ctx);
 
+    AudioCtxId m_ctxId = 0;
     TrackId m_trackId = -1;
     mpe::PlaybackData m_playbackData;
     synth::ISynthesizerPtr m_synth = nullptr;

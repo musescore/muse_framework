@@ -71,9 +71,7 @@ public:
     MOCK_METHOD(RetVal<InputProcessingProgress>, inputProcessingProgress, (const TrackId), (const, override));
 
     MOCK_METHOD(void, clearCache, (const TrackId), (const, override));
-    MOCK_METHOD(void, clearSources, (), (override));
     MOCK_METHOD(void, clearMasterOutputParams, (), (override));
-    MOCK_METHOD(void, clearAllFx, (), (override));
 
     MOCK_METHOD(RetVal<AudioSignalChanges>, signalChanges, (const TrackId), (const, override));
 

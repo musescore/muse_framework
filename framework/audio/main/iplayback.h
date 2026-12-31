@@ -102,9 +102,7 @@ public:
     virtual async::Promise<InputProcessingProgress> inputProcessingProgress(const TrackId trackId) const = 0;
 
     virtual void clearCache(const TrackId trackId) const = 0;
-    virtual void clearSources() = 0;
     virtual void clearMasterOutputParams() = 0;
-    virtual void clearAllFx() = 0;
 
     // Play
     virtual std::shared_ptr<IPlayer> player() const = 0;

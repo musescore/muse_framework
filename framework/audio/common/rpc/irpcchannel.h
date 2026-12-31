@@ -101,9 +101,7 @@ enum class MsgCode {
 
     // Clear
     ClearCache,
-    ClearSources,
     ClearMasterOutputParams,
-    ClearAllFx,
 
     // Play
     PrepareToPlay,
@@ -202,9 +200,7 @@ inline std::string to_string(MsgCode m)
 
     // Clear
     case MsgCode::ClearCache: return "ClearCache";
-    case MsgCode::ClearSources: return "ClearSources";
     case MsgCode::ClearMasterOutputParams: return "ClearMasterOutputParams";
-    case MsgCode::ClearAllFx: return "ClearAllFx";
 
     // Play
     case MsgCode::PrepareToPlay: return "PrepareToPlay";

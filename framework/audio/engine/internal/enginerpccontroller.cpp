@@ -593,30 +593,10 @@ void EngineRpcController::init()
             }
         });
 
-        onLongRequest(ctxId, MsgCode::ClearSources, [this](const Msg& msg) {
-            ONLY_AUDIO_RPC_THREAD;
-            if (auto actx = audioContext(msg.ctxId)) {
-                actx->clearSources();
-                return make_response_ret(msg, make_ok());
-            } else {
-                return make_response_ret(msg, make_ret(Err::InvalidContext));
-            }
-        });
-
         onQuickRequest(ctxId, MsgCode::ClearMasterOutputParams, [this](const Msg& msg) {
             ONLY_AUDIO_RPC_THREAD;
             if (auto actx = audioContext(msg.ctxId)) {
                 actx->clearMasterOutputParams();
-                return make_response_ret(msg, make_ok());
-            } else {
-                return make_response_ret(msg, make_ret(Err::InvalidContext));
-            }
-        });
-
-        onLongRequest(ctxId, MsgCode::ClearAllFx, [this](const Msg& msg) {
-            ONLY_AUDIO_RPC_THREAD;
-            if (auto actx = audioContext(msg.ctxId)) {
-                actx->clearAllFx();
                 return make_response_ret(msg, make_ok());
             } else {
                 return make_response_ret(msg, make_ret(Err::InvalidContext));
@@ -849,18 +829,14 @@ void EngineRpcController::init()
         onQuickRequest(ctxId, MsgCode::GetSaveSoundTrackProgress, [this](const Msg& msg) {
             ONLY_AUDIO_RPC_THREAD;
             if (auto actx = audioContext(msg.ctxId)) {
-                SaveSoundTrackProgress ch = actx->saveSoundTrackProgressChanged();
-                ch.onReceive(this, [this](int64_t current, int64_t total, SaveSoundTrackStage stage) {
-                    ONLY_AUDIO_RPC_THREAD;
-                    m_saveSoundTrackProgressStream.send(current, total, stage);
-                });
-
-                if (m_saveSoundTrackProgressStreamId == 0) {
-                    m_saveSoundTrackProgressStreamId = channel()->addSendStream(GLOBAL_CTX_ID, StreamName::SaveSoundTrackProgressStream,
-                                                                                m_saveSoundTrackProgressStream);
+                auto it = m_saveSoundTrackProgressStreamIds.find(msg.ctxId);
+                if (it == m_saveSoundTrackProgressStreamIds.end()) {
+                    SaveSoundTrackProgress ch = actx->saveSoundTrackProgressChanged();
+                    StreamId streamId = channel()->addSendStream(msg.ctxId, StreamName::SaveSoundTrackProgressStream, ch);
+                    it = m_saveSoundTrackProgressStreamIds.emplace(msg.ctxId, streamId).first;
                 }
 
-                return make_response_ret(msg, RetVal<StreamId>::make_ok(m_saveSoundTrackProgressStreamId));
+                return make_response_ret(msg, RetVal<StreamId>::make_ok(it->second));
             } else {
                 return make_response_ret(msg, RetVal<StreamId>::make_ret(Err::InvalidContext));
             }
@@ -890,6 +866,7 @@ void EngineRpcController::init()
 
         channel()->cancelAllRequests(ctxId);
         m_trackStreams.erase(ctxId);
+        m_saveSoundTrackProgressStreamIds.erase(ctxId);
 
         audioEngine()->destroyContext(ctxId);
 

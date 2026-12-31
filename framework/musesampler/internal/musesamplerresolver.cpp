@@ -156,7 +156,7 @@ int MuseSamplerResolver::buildNumber() const
     return m_samplerBuildNumber;
 }
 
-ISynthesizerPtr MuseSamplerResolver::resolveSynth(const TrackId /*trackId*/, const AudioInputParams& params,
+ISynthesizerPtr MuseSamplerResolver::resolveSynth(const AudioCtxId /*ctxId*/, const TrackId /*trackId*/, const AudioInputParams& params,
                                                   const audio::OutputSpec&) const
 {
     const InstrumentInfo instrument = findInstrument(m_libHandler, params.resourceMeta);
@@ -257,14 +257,6 @@ SoundPresetList MuseSamplerResolver::resolveSoundPresets(const AudioResourceMeta
     result.front().isDefault = true;
 
     return result;
-}
-
-void MuseSamplerResolver::refresh()
-{
-}
-
-void MuseSamplerResolver::clearSources()
-{
 }
 
 const Version& MuseSamplerResolver::version() const

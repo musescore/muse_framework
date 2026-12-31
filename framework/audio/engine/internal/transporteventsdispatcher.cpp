@@ -39,19 +39,18 @@ void TransportEventsDispatcher::init()
 {
     ONLY_AUDIO_ENGINE_THREAD;
 
-    m_eventsReceived.onReceive(this, [this](const TransportEvents& events) {
+    m_eventsReceived.onReceive(this, [this](const AudioCtxId ctxId, const TransportEvents& events) {
         for (const TransportEvent& event : events) {
-            //! TODO These events are contextual, we need to add context passing here
-            Msg msg = rpc::make_notification(rpc::GLOBAL_CTX_ID, MsgCode::TransportEventReceived, RpcPacker::pack(event));
+            Msg msg = rpc::make_notification(ctxId, MsgCode::TransportEventReceived, RpcPacker::pack(event));
             rpcChannel()->send(msg);
         }
     });
 }
 
-void TransportEventsDispatcher::dispatch(const TransportEvents& events)
+void TransportEventsDispatcher::dispatch(const AudioCtxId ctxId, const TransportEvents& events)
 {
     ONLY_AUDIO_PROC_THREAD;
 
     //! Transfer events to the audio engine thread
-    m_eventsReceived.send(events);
+    m_eventsReceived.send(ctxId, events);
 }
