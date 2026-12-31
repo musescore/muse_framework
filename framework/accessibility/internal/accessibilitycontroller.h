@@ -206,6 +206,7 @@ private:
 
     IAccessible* m_preDispatchFocus = nullptr;
     QString m_preDispatchName;
+    bool m_speechSentDuringDispatch = false;
 
     bool m_inited = false;
     bool m_enabled = false;
