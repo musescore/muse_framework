@@ -58,6 +58,8 @@ qt_add_qml_module(muse_uicomponents_qml
         internal/focuslistener.h
         internal/polylinepointstyle.h
         internal/polylinepointstyle.cpp
+        internal/popupshadowmousefilter.cpp
+        internal/popupshadowmousefilter.h
         internal/popupviewclosecontroller.cpp
         internal/popupviewclosecontroller.h
         internal/tableviewheader.cpp

@@ -87,6 +87,11 @@ void PopupViewCloseController::setWindow(QWindow* window)
     m_popupWindow = window;
 }
 
+void PopupViewCloseController::setShadowWidth(int width)
+{
+    m_shadowWidth = width;
+}
+
 void PopupViewCloseController::setIsCloseOnPressOutsideParent(bool arg)
 {
     m_isCloseOnPressOutsideParent = arg;
@@ -107,7 +112,13 @@ bool PopupViewCloseController::eventFilter(QObject* watched, QEvent* event)
     if (QEvent::Close == event->type() && watched == parentWindow()) {
         notifyAboutClose();
     } else if (QEvent::MouseButtonPress == event->type()) {
-        doFocusOut(static_cast<QMouseEvent*>(event)->globalPosition());
+        // A press on the shadow is passed on to the parent's window; wait for it to arrive there
+        const QPointF mousePos = static_cast<QMouseEvent*>(event)->globalPosition();
+        if (watched == parentWindow() && isMouseOnShadowOverParentWindow(mousePos)) {
+            closeIfOutside(mousePos);
+        } else {
+            doFocusOut(mousePos);
+        }
     } else if (QEvent::FocusOut == event->type() && watched == popupWindow()) {
         doFocusOut(QCursor::pos());
     } else if (QEvent::Close == event->type() && watched == popupWindow()) {
@@ -137,6 +148,13 @@ void PopupViewCloseController::onApplicationStateChanged(Qt::ApplicationState st
 
 void PopupViewCloseController::doFocusOut(const QPointF& mousePos)
 {
+    if (!isMouseOnShadowOverParentWindow(mousePos)) {
+        closeIfOutside(mousePos);
+    }
+}
+
+void PopupViewCloseController::closeIfOutside(const QPointF& mousePos)
+{
     if (m_isCloseOnPressOutsideParent) {
         if (!isMouseWithinBoundaries(mousePos)) {
             notifyAboutClose();
@@ -160,7 +178,8 @@ bool PopupViewCloseController::isMouseWithinBoundaries(const QPointF& mousePos) 
         return false;
     }
 
-    QRectF viewRect = window->geometry();
+    QRectF viewRect = QRectF(window->geometry()).marginsRemoved(
+        QMarginsF(m_shadowWidth, m_shadowWidth, m_shadowWidth, m_shadowWidth));
     if (viewRect.contains(mousePos)) {
         return true;
     }
@@ -196,6 +215,19 @@ bool PopupViewCloseController::isMouseWithinBoundaries(const QPointF& mousePos) 
     }
 
     return false;
+}
+
+bool PopupViewCloseController::isMouseOnShadowOverParentWindow(const QPointF& mousePos) const
+{
+    const QWindow* popup = popupWindow();
+    const QWindow* parent = parentWindow();
+    if (!popup || !parent || m_shadowWidth == 0) {
+        return false;
+    }
+
+    const QRectF popupRect = popup->geometry();
+    const QRectF contentRect = popupRect.marginsRemoved(QMarginsF(m_shadowWidth, m_shadowWidth, m_shadowWidth, m_shadowWidth));
+    return popupRect.contains(mousePos) && !contentRect.contains(mousePos) && QRectF(parent->geometry()).contains(mousePos);
 }
 
 void PopupViewCloseController::notifyAboutClose()

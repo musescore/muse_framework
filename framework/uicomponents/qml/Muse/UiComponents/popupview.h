@@ -25,6 +25,7 @@
 
 #include "windowview.h"
 
+#include "internal/popupshadowmousefilter.h"
 #include "internal/popupviewclosecontroller.h"
 
 namespace muse::uicomponents {
@@ -62,6 +63,8 @@ class PopupView : public WindowView
     Q_PROPERTY(bool showArrow READ showArrow WRITE setShowArrow NOTIFY showArrowChanged)
     Q_PROPERTY(int arrowX READ arrowX WRITE setArrowX NOTIFY arrowXChanged)
     Q_PROPERTY(int arrowY READ arrowY WRITE setArrowY NOTIFY arrowYChanged)
+
+    /// The space around the content that the shadow and the arrow are drawn in
     Q_PROPERTY(int padding READ padding WRITE setPadding NOTIFY paddingChanged)
 
 public:
@@ -165,5 +168,6 @@ private:
     int m_padding = 0;
 
     PopupViewCloseController* m_closeController = nullptr;
+    PopupShadowMouseFilter* m_shadowMouseFilter = nullptr;
 };
 }

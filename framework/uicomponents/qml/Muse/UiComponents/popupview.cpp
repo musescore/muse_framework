@@ -80,6 +80,9 @@ void PopupView::initView()
 
     m_view->setFlags(resolveWindowFlags());
     m_view->setColor(Qt::transparent);
+
+    m_shadowMouseFilter = new PopupShadowMouseFilter(this);
+    m_view->installEventFilter(m_shadowMouseFilter);
 }
 
 void PopupView::initCloseController()
@@ -122,6 +125,12 @@ void PopupView::beforeOpen()
         initCloseController();
     }
 
+    // The arrow is drawn where the shadow is, so with an arrow that area counts as part of the popup
+    const int shadowWidth = m_showArrow ? 0 : m_padding;
+    m_closeController->setShadowWidth(shadowWidth);
+    m_shadowMouseFilter->setShadowWidth(shadowWidth);
+    m_shadowMouseFilter->setParentItem(parentItem());
+
     m_closeController->setActive(true);
 
     qApp->installEventFilter(this);
@@ -134,6 +143,8 @@ void PopupView::onHidden()
     if (m_closeController) {
         m_closeController->setActive(false);
     }
+
+    m_shadowMouseFilter->finish();
 
     qApp->removeEventFilter(this);
 }
