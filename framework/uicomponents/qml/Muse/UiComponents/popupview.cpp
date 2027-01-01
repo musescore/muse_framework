@@ -21,6 +21,9 @@
  */
 
 #include "popupview.h"
+
+#include <algorithm>
+
 #include "modularity/ioc.h"
 
 #if defined(Q_OS_MAC)
@@ -367,50 +370,77 @@ void PopupView::repositionWindowIfNeed()
 
 void PopupView::updateGeometry()
 {
-    const QQuickItem* parent = parentItem();
-    IF_ASSERT_FAILED(parent) {
+    IF_ASSERT_FAILED(parentItem()) {
         return;
     }
 
-    QPointF parentTopLeft = parent->mapToGlobal(QPoint(0, 0));
+    const QRectF contentRect = placeContent();
+    m_globalPos = contentRect.topLeft() - QPointF(padding(), padding());
 
-    if (m_globalPos.isNull()) {
-        m_globalPos = parentTopLeft + m_localPos;
+    updateArrowPosition();
+}
+
+QRect PopupView::viewGeometry() const
+{
+    const QSizeF shadowSize(padding() * 2, padding() * 2);
+    return QRect(m_globalPos.toPoint(), (contentSize() + shadowSize).toSize());
+}
+
+QSizeF PopupView::contentSize() const
+{
+    return contentItem()->size() - QSizeF(padding() * 2, padding() * 2);
+}
+
+qreal PopupView::topLimit() const
+{
+    // macOS moves windows down that would lie behind the menu bar, so there the shadow has to fit too
+    return currentScreenGeometry().top() + padding();
+}
+
+QRectF PopupView::availableGeometry() const
+{
+    QRectF geometry = anchorGeometry();
+    geometry.setTop(std::max(geometry.top(), topLimit()));
+    return geometry;
+}
+
+QRectF PopupView::placeContent()
+{
+    const QQuickItem* parent = parentItem();
+    const QRectF parentRect(parent->mapToGlobal(QPointF(0, 0)), parent->size());
+    const QRectF available = availableGeometry();
+
+    // The arrow is drawn in the space between the parent and the content
+    const qreal distance = showArrow() ? padding() : distanceToParent();
+
+    QRectF content(parentRect.topLeft() + m_localPos, contentSize());
+    if (showArrow()) {
+        content.translate(padding(), padding());
     }
 
-    QRectF anchorRect = anchorGeometry();
-    QRectF viewRect = viewGeometry();
-
-    auto movePos = [this, &viewRect](qreal x, qreal y) {
-        m_globalPos.setX(x);
-        m_globalPos.setY(y);
-
-        viewRect.moveTopLeft(m_globalPos);
-    };
-
-    bool ignoreFit = m_placementPolicies.testFlag(PlacementPolicy::IgnoreFit);
-    bool canFitAbove = !ignoreFit ? viewRect.height() < parentTopLeft.y() : true;
-    bool canFitBelow = !ignoreFit ? viewRect.bottom() < anchorRect.bottom() : true;
-    bool canFitLeft = !ignoreFit ? viewRect.width() < parentTopLeft.x() : true;
-    bool canFitRight = !ignoreFit ? viewRect.right() < anchorRect.right() : true;
+    const bool ignoreFit = m_placementPolicies.testFlag(PlacementPolicy::IgnoreFit);
+    const bool canFitAbove = ignoreFit || parentRect.top() - distance - content.height() >= topLimit();
+    const bool canFitBelow = ignoreFit || parentRect.bottom() + distance + content.height() <= available.bottom();
+    const bool canFitLeft = ignoreFit || parentRect.left() - distance - content.width() >= currentScreenGeometry().left();
+    const bool canFitRight = ignoreFit || parentRect.right() + distance + content.width() <= available.right();
 
     auto moveBelow = [&]() {
-        movePos(m_globalPos.x(), parentTopLeft.y() + parent->height());
+        content.moveTop(parentRect.bottom() + distance);
         setPopupPosition(PopupPosition::Bottom);
     };
 
     auto moveAbove = [&]() {
-        movePos(m_globalPos.x(), parentTopLeft.y() - viewRect.height());
+        content.moveBottom(parentRect.top() - distance);
         setPopupPosition(PopupPosition::Top);
     };
 
     auto moveLeft = [&]() {
-        movePos(parentTopLeft.x() - viewRect.width(), m_globalPos.y());
+        content.moveRight(parentRect.left() - distance);
         setPopupPosition(PopupPosition::Left);
     };
 
     auto moveRight = [&]() {
-        movePos(parentTopLeft.x() + parent->width(), m_globalPos.y());
+        content.moveLeft(parentRect.right() + distance);
         setPopupPosition(PopupPosition::Right);
     };
 
@@ -437,57 +467,29 @@ void PopupView::updateGeometry()
     } else if (!canFitRight && canFitLeft && preferRight) {
         moveLeft();
     } else {
-        // move to the right of the parent and move to top to an area that doesn't fit
-        movePos(parentTopLeft.x() + parent->width(), m_globalPos.y() - (viewRect.bottom() - anchorRect.bottom()) + padding());
-        setPopupPosition(PopupPosition::Right);
+        // It fits nowhere, so put it to the right of the parent, as low as possible
+        moveRight();
+        content.moveBottom(available.bottom());
     }
 
-    if (viewRect.left() < anchorRect.left()) {
-        // move to the right to an area that doesn't fit
-        movePos(m_globalPos.x() + anchorRect.left() - viewRect.left(), m_globalPos.y());
+    if (content.left() < available.left()) {
+        content.moveLeft(available.left());
     }
 
-    if (viewRect.right() > anchorRect.right()) {
-        // move to the left to an area that doesn't fit
-        movePos(m_globalPos.x() - (viewRect.right() - anchorRect.right()), m_globalPos.y());
+    if (content.right() > available.right()) {
+        content.moveRight(available.right());
     }
 
-    if (!showArrow()) {
-        // Position the content rather than the shadow around it
-        const qreal towardsParent = padding() - distanceToParent();
-
-        switch (popupPosition()) {
-        case PopupPosition::Bottom:
-            movePos(m_globalPos.x() - padding(), m_globalPos.y() - towardsParent);
-            break;
-        case PopupPosition::Top:
-            movePos(m_globalPos.x() - padding(), m_globalPos.y() + towardsParent);
-            break;
-        case PopupPosition::Right:
-            movePos(m_globalPos.x() - towardsParent, m_globalPos.y() - padding());
-            break;
-        case PopupPosition::Left:
-            movePos(m_globalPos.x() + towardsParent, m_globalPos.y() - padding());
-            break;
-        default:
-            break;
-        }
-    }
-
-    updateContentPosition();
+    return content;
 }
 
-void PopupView::updateContentPosition()
+void PopupView::updateArrowPosition()
 {
     if (!showArrow()) {
         return;
     }
 
     const QQuickItem* parent = parentItem();
-    IF_ASSERT_FAILED(parent) {
-        return;
-    }
-
     QPointF parentTopLeft = parent->mapToGlobal(QPoint(0, 0));
 
     QRect viewGeometry = this->viewGeometry();

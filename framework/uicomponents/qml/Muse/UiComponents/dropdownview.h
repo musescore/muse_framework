@@ -46,7 +46,7 @@ signals:
     void focusItemYChanged();
 
 private:
-    void updateGeometry() override;
+    QRectF placeContent() override;
 
     int m_focusItemY = -1;
 };

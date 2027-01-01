@@ -98,7 +98,7 @@ void MenuView::componentComplete()
     PopupView::componentComplete();
 }
 
-void MenuView::updateGeometry()
+QRectF MenuView::placeContent()
 {
     // Desired height & width come from QML - these represent the hypothetical size of the
     // menu if there were no restrictions from the screen...
@@ -106,39 +106,25 @@ void MenuView::updateGeometry()
     setContentWidth(m_desiredWidth);
 
     const QQuickItem* parent = parentItem();
-    IF_ASSERT_FAILED(parent) {
-        return;
-    }
+    const QRectF parentRect(parent->mapToGlobal(QPointF(0, 0)), parent->size());
+    const QRectF available = anchorGeometry().adjusted(0, TOP_BOTTOM_EDGE_PADDING, 0, -TOP_BOTTOM_EDGE_PADDING);
 
-    const QPointF parentTopLeft = parent->mapToGlobal(QPoint(0, 0));
-
-    if (m_globalPos.isNull()) {
-        m_globalPos = parentTopLeft;
-    }
-
-    const QRectF paddedAnchorRect = anchorGeometry().adjusted(0, TOP_BOTTOM_EDGE_PADDING, 0, -TOP_BOTTOM_EDGE_PADDING);
-    QRectF viewRect = viewGeometry();
-
-    //! NOTE: should be after resolving anchor geometry
-    //! because we can move out of the screen
-    m_globalPos += m_localPos;
+    QRectF content(parentRect.topLeft() + m_localPos, contentSize());
 
     PopupPosition::Type newPopupPos = popupPosition();
     setCascadeAlign(Qt::AlignmentFlag::AlignRight);
 
-    const auto movePos = [this, &viewRect](qreal x, qreal y) {
-        m_globalPos.setX(x);
-        m_globalPos.setY(y);
-
-        viewRect.moveTopLeft(m_globalPos);
+    const auto shrinkBy = [&](qreal overlap) {
+        setContentHeight(m_desiredHeight - overlap);
+        content.setHeight(contentHeight());
     };
 
-    // Shrink and move the popup down if we detect an overlap with the top of the anchor rect...
+    // Shrink and move the popup down if we detect an overlap with the top of the available area...
     const auto clampTopIfNeed = [&]() {
-        const qreal topOverlap = paddedAnchorRect.top() - viewRect.y();
+        const qreal topOverlap = available.top() - content.top();
         if (topOverlap > 0) {
-            setContentHeight(m_desiredHeight - topOverlap);
-            movePos(m_globalPos.x(), m_globalPos.y() + topOverlap);
+            shrinkBy(topOverlap);
+            content.moveTop(available.top());
         }
     };
 
@@ -147,11 +133,11 @@ void MenuView::updateGeometry()
 
     if (isCascade) {
         // Position submenus to the right of the parent, at the same height...
-        movePos(parentTopLeft.x() + parent->width(), m_globalPos.y() - parent->height() - viewMargins());
+        content.moveTopLeft(QPointF(parentRect.right(), parentRect.top() - viewMargins()));
     }
 
-    if (viewRect.left() < paddedAnchorRect.left()) { // The left of this menu overlaps the left of the anchor (doesn't fit)...
-        movePos(m_globalPos.x() + paddedAnchorRect.left() - viewRect.left(), m_globalPos.y()); // Move to the right
+    if (content.left() < available.left()) {
+        content.moveLeft(available.left());
     }
 
     const bool isSearchingAbove = isSearching() && popupPosition() == PopupPosition::Top;
@@ -160,13 +146,13 @@ void MenuView::updateGeometry()
 
     const auto doRepositionResize = [&]() { // This gets quite complicated - lambda avoids nesting...
         // See usage of this lambda - it should only be called if we're searching or if we've detected
-        // an overlap with the bottom of the anchor rect...
+        // an overlap with the bottom of the available area...
 
-        const qreal bottomOverlap = viewRect.bottom() - paddedAnchorRect.bottom();
+        const qreal bottomOverlap = content.bottom() - available.bottom();
 
         if (isCascade) {
             // Submenu overlaps bottom - move up by overlap amount (don't change X)...
-            movePos(m_globalPos.x(), m_globalPos.y() - bottomOverlap);
+            content.moveBottom(available.bottom());
             clampTopIfNeed();
             return;
         }
@@ -174,70 +160,61 @@ void MenuView::updateGeometry()
         if (isSearchingBottom) {
             if (bottomOverlap > 0) {
                 // Resize the popup so that it doesn't extend beyond the bottom of the screen...
-                setContentHeight(m_desiredHeight - bottomOverlap);
+                shrinkBy(bottomOverlap);
             }
             return; // We're searching, so don't reposition the popup...
         }
 
-        qreal desiredY = parentTopLeft.y() - viewRect.height();
-        const qreal topOverlap = paddedAnchorRect.top() - desiredY;
+        const qreal topOverlap = available.top() - (parentRect.top() - content.height());
         if (isSearchingAbove && topOverlap > 0) {
-            setContentHeight(m_desiredHeight - topOverlap);
-            viewRect.setHeight(viewRect.height() - topOverlap);
-
-            desiredY = parentTopLeft.y() - viewRect.height(); // height changed - recompute...
+            shrinkBy(topOverlap);
             // No early return - we still need to actively position above...
         }
 
         // Searching right is an intermediate state that should never actually happen. When the popup is initially
         // positioned to the right and we start a search, we immediately reposition above...
-        if (isSearchingAbove || isSearchingRight || paddedAnchorRect.top() < desiredY) {
+        if (isSearchingAbove || isSearchingRight || topOverlap < 0) {
             // Place above...
-            movePos(m_globalPos.x(), desiredY);
+            content.moveBottom(parentRect.top());
             newPopupPos = PopupPosition::Top;
             return;
         }
 
         if (!isSearching()) {
             // Place to the right...
-            movePos(parentTopLeft.x() + parent->width(), m_globalPos.y() - bottomOverlap);
+            content.moveLeft(parentRect.right());
+            content.moveBottom(available.bottom());
             clampTopIfNeed();
             newPopupPos = PopupPosition::Right;
         }
     };
 
     // When searching a menu - we need to actively preserve the position / resize...
-    const bool overlapsBottom = viewRect.bottom() > paddedAnchorRect.bottom();
+    const bool overlapsBottom = content.bottom() > available.bottom();
     if (isSearching() || overlapsBottom) {
         doRepositionResize();
     }
 
     const Qt::AlignmentFlag parentCascadeAlign = this->parentCascadeAlign(parentMenuContentItem);
-    const qreal rightOverlap = viewRect.right() - padding() * 2 - paddedAnchorRect.right(); // The shadow needn't fit
-    if (rightOverlap > 0 || parentCascadeAlign != Qt::AlignmentFlag::AlignRight) {
+    if (content.right() > available.right() || parentCascadeAlign != Qt::AlignmentFlag::AlignRight) {
         if (isCascade) {
-            // move to the right of the parent
-            movePos(parentTopLeft.x() - viewRect.width() + padding() * 2, m_globalPos.y());
+            // move to the left of the parent
+            content.moveRight(parentRect.left());
             setCascadeAlign(Qt::AlignmentFlag::AlignLeft);
             newPopupPos = PopupPosition::Right;
         } else {
-            // move to the left to an area that doesn't fit
-            movePos(m_globalPos.x() - rightOverlap, m_globalPos.y());
+            content.moveRight(available.right());
         }
     }
 
     setPopupPosition(newPopupPos);
 
-    // Position the content rather than the shadow around it
-    const int yOffset = newPopupPos == PopupPosition::Top ? padding() : -padding();
-    movePos(m_globalPos.x() - padding(), m_globalPos.y() + yOffset);
-
-    updateContentPosition();
+    return content;
 }
 
-QRect MenuView::viewGeometry() const
+QSizeF MenuView::contentSize() const
 {
-    return QRect(m_globalPos.toPoint(), QSize(contentWidth() + padding() * 2, contentHeight() + padding() * 2));
+    return QSizeF(contentWidth(), contentHeight());
 }
 
 Qt::AlignmentFlag MenuView::parentCascadeAlign(const QQuickItem* parent) const

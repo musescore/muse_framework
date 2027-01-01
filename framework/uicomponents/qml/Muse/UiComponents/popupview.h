@@ -157,12 +157,26 @@ protected:
 
     void initCloseController();
 
-    void updateGeometry() override;
-    virtual void updateContentPosition();
+    void updateGeometry() final;
+
+    /// Returns where the content should be, in global coordinates.
+    /// The padding around it, for the shadow and the arrow, is added afterwards.
+    virtual QRectF placeContent();
+
+    virtual QSizeF contentSize() const;
+
+    /// The area that the content has to stay within, in global coordinates
+    QRectF availableGeometry() const;
 
     QPointF m_localPos;
 
 private:
+    QRect viewGeometry() const final;
+
+    void updateArrowPosition();
+
+    qreal topLimit() const;
+
     ClosePolicies m_closePolicies = { ClosePolicy::CloseOnPressOutsideParent };
 
     QQuickItem* m_anchorItem = nullptr;
