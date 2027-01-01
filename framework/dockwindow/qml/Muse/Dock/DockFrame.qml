@@ -21,7 +21,6 @@
  */
 
 import QtQuick
-import QtQuick.Layouts
 
 import Muse.Ui
 import Muse.UiComponents
@@ -172,7 +171,9 @@ Rectangle {
         }
     }
 
-    StackLayout {
+    //! NOTE: KDDockWidgets anchors the dock widgets to this item, and shows only the current one.
+    //! So this must not be an actual StackLayout, because that would manage their geometry and visibility too
+    Item {
         id: stackLayout
 
         anchors.top: tabBar.visible ? tabBar.bottom
@@ -181,18 +182,6 @@ Rectangle {
         anchors.bottom: parent.bottom
 
         width: parent.width
-
-        currentIndex: {
-            var currentDockUniqueName = frameModel.currentDockUniqueName
-
-            for (var i in children) {
-                if (children[i].uniqueName === currentDockUniqueName) {
-                    return i
-                }
-            }
-
-            return 0
-        }
     }
 
     Rectangle {
