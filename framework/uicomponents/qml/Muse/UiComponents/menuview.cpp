@@ -213,7 +213,8 @@ void MenuView::updateGeometry()
     }
 
     const Qt::AlignmentFlag parentCascadeAlign = this->parentCascadeAlign(parentMenuContentItem);
-    if (viewRect.right() > paddedAnchorRect.right() || parentCascadeAlign != Qt::AlignmentFlag::AlignRight) {
+    const qreal rightOverlap = viewRect.right() - padding() * 2 - paddedAnchorRect.right(); // The shadow needn't fit
+    if (rightOverlap > 0 || parentCascadeAlign != Qt::AlignmentFlag::AlignRight) {
         if (isCascade) {
             // move to the right of the parent
             movePos(parentTopLeft.x() - viewRect.width() + padding() * 2, m_globalPos.y());
@@ -221,7 +222,7 @@ void MenuView::updateGeometry()
             newPopupPos = PopupPosition::Right;
         } else {
             // move to the left to an area that doesn't fit
-            movePos(m_globalPos.x() - (viewRect.right() - paddedAnchorRect.right()) + padding() * 2, m_globalPos.y());
+            movePos(m_globalPos.x() - rightOverlap, m_globalPos.y());
         }
     }
 
