@@ -25,6 +25,8 @@
 #include <QGuiApplication>
 #include <QQuickWindow>
 
+#include "popupshadow.h"
+
 using namespace muse::uicomponents;
 
 PopupViewCloseController::PopupViewCloseController(const modularity::ContextPtr& iocCtx, QObject* parent)
@@ -178,9 +180,7 @@ bool PopupViewCloseController::isMouseWithinBoundaries(const QPointF& mousePos) 
         return false;
     }
 
-    QRectF viewRect = QRectF(window->geometry()).marginsRemoved(
-        QMarginsF(m_shadowWidth, m_shadowWidth, m_shadowWidth, m_shadowWidth));
-    if (viewRect.contains(mousePos)) {
+    if (popupContentRect(window, m_shadowWidth).contains(mousePos)) {
         return true;
     }
 
@@ -221,13 +221,7 @@ bool PopupViewCloseController::isMouseOnShadowOverParentWindow(const QPointF& mo
 {
     const QWindow* popup = popupWindow();
     const QWindow* parent = parentWindow();
-    if (!popup || !parent || m_shadowWidth == 0) {
-        return false;
-    }
-
-    const QRectF popupRect = popup->geometry();
-    const QRectF contentRect = popupRect.marginsRemoved(QMarginsF(m_shadowWidth, m_shadowWidth, m_shadowWidth, m_shadowWidth));
-    return popupRect.contains(mousePos) && !contentRect.contains(mousePos) && QRectF(parent->geometry()).contains(mousePos);
+    return popup && parent && isOnPopupShadowOverWindow(popup, m_shadowWidth, parent, mousePos);
 }
 
 void PopupViewCloseController::notifyAboutClose()

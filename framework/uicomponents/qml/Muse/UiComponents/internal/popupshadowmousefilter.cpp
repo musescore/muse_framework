@@ -26,6 +26,8 @@
 #include <QMouseEvent>
 #include <QQuickWindow>
 
+#include "popupshadow.h"
+
 using namespace muse::uicomponents;
 
 PopupShadowMouseFilter::PopupShadowMouseFilter(QObject* parent)
@@ -79,11 +81,8 @@ bool PopupShadowMouseFilter::handleMouseEvent(QWindow* popupWindow, const QMouse
         return true;
     }
 
-    const QRectF content = QRectF(QPointF(), popupWindow->size()).marginsRemoved(
-        QMarginsF(m_shadowWidth, m_shadowWidth, m_shadowWidth, m_shadowWidth));
     QQuickWindow* window = parentWindow();
-    const bool isPassable = m_shadowWidth > 0 && !content.contains(event->position())
-                            && window && window->geometry().contains(event->globalPosition().toPoint());
+    const bool isPassable = window && isOnPopupShadowOverWindow(popupWindow, m_shadowWidth, window, event->globalPosition());
 
     if (event->type() == QEvent::MouseMove) {
         if (isPassable && event->buttons() == Qt::NoButton) {
