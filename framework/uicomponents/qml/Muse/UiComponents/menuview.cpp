@@ -225,19 +225,13 @@ void MenuView::updateGeometry()
         }
     }
 
-    // remove padding for arrow
     setPopupPosition(newPopupPos);
-    movePos(m_globalPos.x() - padding(), m_globalPos.y());
-    updateContentPosition();
-}
 
-void MenuView::updateContentPosition()
-{
-    if (popupPosition() == PopupPosition::Top) {
-        contentItem()->setY(padding());
-    } else {
-        contentItem()->setY(-padding());
-    }
+    // Position the content rather than the shadow around it
+    const int yOffset = newPopupPos == PopupPosition::Top ? padding() : -padding();
+    movePos(m_globalPos.x() - padding(), m_globalPos.y() + yOffset);
+
+    updateContentPosition();
 }
 
 QRect MenuView::viewGeometry() const

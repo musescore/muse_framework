@@ -81,8 +81,8 @@ void DropdownView::updateGeometry()
         movePos(m_globalPos.x(), anchorRect.top() + padding());
     }
 
-    // remove padding for arrow
-    movePos(m_globalPos.x() - padding(), m_globalPos.y());
+    // position the content rather than the shadow around it
+    movePos(m_globalPos.x() - padding(), m_globalPos.y() - padding());
 
     updateContentPosition();
 }

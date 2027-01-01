@@ -328,6 +328,23 @@ void PopupView::setPadding(int padding)
     emit paddingChanged(m_padding);
 }
 
+int PopupView::distanceToParent() const
+{
+    return m_distanceToParent;
+}
+
+void PopupView::setDistanceToParent(int distance)
+{
+    if (m_distanceToParent == distance) {
+        return;
+    }
+
+    m_distanceToParent = distance;
+    emit distanceToParentChanged(m_distanceToParent);
+
+    repositionWindowIfNeed();
+}
+
 void PopupView::close(bool force)
 {
     if (m_closeController) {
@@ -436,10 +453,24 @@ void PopupView::updateGeometry()
     }
 
     if (!showArrow()) {
-        if (popupPosition() == PopupPosition::Bottom || popupPosition() == PopupPosition::Top) {
-            movePos(m_globalPos.x() - padding(), m_globalPos.y());
-        } else if (popupPosition() == PopupPosition::Left || popupPosition() == PopupPosition::Right) {
-            movePos(m_globalPos.x(), m_globalPos.y() - padding());
+        // Position the content rather than the shadow around it
+        const qreal towardsParent = padding() - distanceToParent();
+
+        switch (popupPosition()) {
+        case PopupPosition::Bottom:
+            movePos(m_globalPos.x() - padding(), m_globalPos.y() - towardsParent);
+            break;
+        case PopupPosition::Top:
+            movePos(m_globalPos.x() - padding(), m_globalPos.y() + towardsParent);
+            break;
+        case PopupPosition::Right:
+            movePos(m_globalPos.x() - towardsParent, m_globalPos.y() - padding());
+            break;
+        case PopupPosition::Left:
+            movePos(m_globalPos.x() + towardsParent, m_globalPos.y() - padding());
+            break;
+        default:
+            break;
         }
     }
 

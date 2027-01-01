@@ -67,6 +67,9 @@ class PopupView : public WindowView
     /// The space around the content that the shadow and the arrow are drawn in
     Q_PROPERTY(int padding READ padding WRITE setPadding NOTIFY paddingChanged)
 
+    /// The distance between the parent and the content, for popups without an arrow
+    Q_PROPERTY(int distanceToParent READ distanceToParent WRITE setDistanceToParent NOTIFY distanceToParentChanged)
+
 public:
     explicit PopupView(QQuickItem* parent = nullptr);
     ~PopupView() override;
@@ -121,6 +124,9 @@ public:
     int padding() const;
     void setPadding(int padding);
 
+    int distanceToParent() const;
+    void setDistanceToParent(int distance);
+
     void close(bool force = false) override;
 
     Q_INVOKABLE void repositionWindowIfNeed() override;
@@ -139,6 +145,7 @@ signals:
     void arrowXChanged(int arrowX);
     void arrowYChanged(int arrowY);
     void paddingChanged(int padding);
+    void distanceToParentChanged(int distance);
 
 protected:
     void initView() override;
@@ -166,6 +173,7 @@ private:
     int m_arrowX = 0;
     int m_arrowY = 0;
     int m_padding = 0;
+    int m_distanceToParent = 0;
 
     PopupViewCloseController* m_closeController = nullptr;
     PopupShadowMouseFilter* m_shadowMouseFilter = nullptr;
