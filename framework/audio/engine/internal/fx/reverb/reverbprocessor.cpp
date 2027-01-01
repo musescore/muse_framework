@@ -27,7 +27,6 @@
 #include <complex>
 #include <vector>
 
-#include "allpassdispersion.h"
 #include "allpassmodulateddelay.h"
 #include "iirbiquadfilter.h"
 #include "ivndecorrelation.h"
@@ -212,7 +211,6 @@ struct ReverbProcessor::impl
     reverbfilters::OnePoleFilter<simd::float_x4> ag_filter_x4[max_num_delays / 4];
 
     AllPassModulatedDelay modDelay[max_num_delays];
-    AllPassDispersion disp_ap;
 
     ImprovedVelvetNoiseDecorrelation ivnd_in[max_num_delays];
     ImprovedVelvetNoiseDecorrelation ivnd_out[max_num_delays];
@@ -634,7 +632,6 @@ void ReverbProcessor::deleteSignalBuffers()
 
 void ReverbProcessor::reset()
 {
-    d->disp_ap.reset();
     d->pre_delay.reset();
     for (int ch = 0; ch < 2; ++ch) {
         d->er_fir[ch].reset();
@@ -804,11 +801,16 @@ void ReverbProcessor::_processLines(float** signalPtr, int32_t numSamples)
     auto stereo_1 = std::sqrt(0.5f * (1 + stereoSpreadFact));
     auto stereo_2 = _sqrt_sign(0.5f * (1 - stereoSpreadFact));
 
-    d->work_buffer.assignSamples(d->late_buffer);
-    vo::constantMultiply(work_ptr[0], stereo_1, late_ptr[0], numSamples);
-    vo::constantMultiplyAndAdd(work_ptr[1], stereo_2, late_ptr[0], numSamples);
-    vo::constantMultiply(work_ptr[1], stereo_1, late_ptr[1], numSamples);
-    vo::constantMultiplyAndAdd(work_ptr[0], stereo_2, late_ptr[1], numSamples);
+    if (!RealIsNull(stereo_2)) {
+        float* left = late_ptr[0];
+        float* right = late_ptr[1];
+        for (int32_t i = 0; i < numSamples; ++i) {
+            const float l = left[i];
+            const float r = right[i];
+            left[i] = l * stereo_1 + r * stereo_2;
+            right[i] = r * stereo_1 + l * stereo_2;
+        }
+    }
 
     // filtering
     if (!RealIsNull(getParameter(PeakGain))) {
@@ -822,10 +824,13 @@ void ReverbProcessor::_processLines(float** signalPtr, int32_t numSamples)
         d->hiCutFilter.process(late_ptr, 2, numSamples);
     }
 
-    // extra dispersion on the entire reverb signal
-    d->disp_ap.process(work_ptr, 2, numSamples);
-
     // output mix
+    if (d->dry_gain_smooth.isStaticAtValue(0.f)) {
+        vo::copy(late_ptr[0], signal_out[0], numSamples);
+        vo::copy(late_ptr[1], signal_out[1], numSamples);
+        return;
+    }
+
     apply_smooth_gain(d->dry_gain_smooth, signal_in, work_ptr, 2, numSamples);
     vo::add(work_ptr[0], late_ptr[0], signal_out[0], numSamples);
     vo::add(work_ptr[1], late_ptr[1], signal_out[1], numSamples);

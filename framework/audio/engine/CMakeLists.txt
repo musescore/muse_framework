@@ -112,7 +112,6 @@ else()
         internal/fx/fxresolver.h
         internal/fx/musefxresolver.cpp
         internal/fx/musefxresolver.h
-        internal/fx/reverb/allpassdispersion.h
         internal/fx/reverb/allpassmodulateddelay.h
         internal/fx/reverb/circularsamplebuffer.h
         internal/fx/reverb/iirbiquadfilter.h
