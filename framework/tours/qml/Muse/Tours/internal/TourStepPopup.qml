@@ -40,7 +40,7 @@ StyledPopupView {
     contentWidth: Math.min(content.implicitWidth, 300 - margins * 2)
     contentHeight: content.implicitHeight
 
-    x: root.parent.width / 2 - (contentWidth + padding * 2 + margins * 2) / 2
+    x: root.parent.width / 2 - (contentWidth + margins * 2) / 2
     y: root.parent.height
 
     padding: 8

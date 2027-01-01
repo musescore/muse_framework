@@ -52,8 +52,8 @@ PopupView {
 
     closePolicies: PopupView.CloseOnPressOutsideParent
 
-    x: root.isPlacementVertical ? (root.parent.width / 2) - (root.width / 2) : root.parent.width
-    y: root.isPlacementVertical ? root.parent.height : (root.parent.height / 2) - (root.height / 2)
+    x: root.isPlacementVertical ? (root.parent.width - root.width) / 2 + root.padding : root.parent.width
+    y: root.isPlacementVertical ? root.parent.height : (root.parent.height - root.height) / 2 + root.padding
 
     onOpened: {
         if (!(openPolicies & PopupView.NoActivateFocus) && content.navigationSection) {

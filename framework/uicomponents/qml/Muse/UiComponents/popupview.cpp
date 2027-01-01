@@ -414,9 +414,6 @@ QRectF PopupView::placeContent()
     const qreal distance = showArrow() ? padding() : distanceToParent();
 
     QRectF content(parentRect.topLeft() + m_localPos, contentSize());
-    if (showArrow()) {
-        content.translate(padding(), padding());
-    }
 
     const bool ignoreFit = m_placementPolicies.testFlag(PlacementPolicy::IgnoreFit);
     const bool canFitAbove = ignoreFit || parentRect.top() - distance - content.height() >= topLimit();

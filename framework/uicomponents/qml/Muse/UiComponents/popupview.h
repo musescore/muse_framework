@@ -56,7 +56,7 @@ class PopupView : public WindowView
     Q_PROPERTY(PlacementPolicies placementPolicies READ placementPolicies WRITE setPlacementPolicies NOTIFY placementPoliciesChanged)
     Q_PROPERTY(muse::uicomponents::PopupPosition::Type popupPosition READ popupPosition WRITE setPopupPosition NOTIFY popupPositionChanged)
 
-    // Relative to parentItem
+    /// The position of the content, without the padding around it, relative to parentItem
     Q_PROPERTY(qreal x READ localX WRITE setLocalX NOTIFY xChanged)
     Q_PROPERTY(qreal y READ localY WRITE setLocalY NOTIFY yChanged)
 
