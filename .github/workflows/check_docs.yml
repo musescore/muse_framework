@@ -1,0 +1,25 @@
+name: 'Check: Docs'
+# The module table in README.md and the docs index in AGENTS.md follow the tree
+# (buildscripts/ci/checkdocs/checkdocs.cmake).
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    runs-on: ubuntu-slim
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@v7
+
+      - name: Install CMake
+        run: |
+          sudo apt update
+          sudo apt install -y cmake
+
+      - name: Check docs
+        run: cmake -P ./buildscripts/ci/checkdocs/checkdocs.cmake

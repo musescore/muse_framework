@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(docs/adr/**)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v cmake >/dev/null 2>&1 || exit 0; input=$(cat); case \"$input\" in *commit*) printf '%s' \"$input\" | cmake -P \"$CLAUDE_PROJECT_DIR/tools/agents/hooks/dispatch.cmake\" || exit 1 ;; esac",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
+}
