@@ -159,7 +159,10 @@ bool TestflowApi::openProject(const QString& name)
     rcommand::Params params;
     params["url"] = Val(QUrl::fromLocalFile(filePath.toQString()).toString());
     params["display_name"] = Val(std::string());
-    commandDispatcher()->dispatch(rcommand::make_request(rcommand::Command("command://project/open"), params));
+    auto request = rcommand::make_request(rcommand::Command("command://project/open"),
+                                          params,
+                                          rcommand::RequestType::API);
+    commandDispatcher()->dispatch(request);
 
     return true;
 }
@@ -189,7 +192,10 @@ void TestflowApi::saveProject(const QString& name)
     rcommand::Params params;
     params["kind"] = Val("at");
     params["path"] = Val(filePath.toStdString());
-    commandDispatcher()->dispatch(rcommand::make_request(rcommand::Command("command://project/save"), params));
+    auto request = rcommand::make_request(rcommand::Command("command://project/save"),
+                                          params,
+                                          rcommand::RequestType::API);
+    commandDispatcher()->dispatch(request);
 }
 
 void TestflowApi::sleep(int msec)

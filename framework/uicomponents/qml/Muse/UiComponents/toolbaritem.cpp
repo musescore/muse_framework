@@ -75,7 +75,7 @@ void ToolBarItem::activate()
     const std::string intent = muse::value(m_intents, modifiers, this->intent());
 
     if (strings::startsWith(intent, "command://")) {
-        commandDispatcher()->dispatch(rcommand::Command(intent), m_params);
+        commandDispatcher()->dispatch(rcommand::Command(intent), m_params, muse::rcommand::RequestType::UI);
     } else {
 #ifdef MUSE_MODULE_ACTIONS_SUPPORT
         dispatcher()->dispatch(intent, m_args);

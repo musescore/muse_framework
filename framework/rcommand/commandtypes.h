@@ -304,12 +304,20 @@ struct CommandState {
 
 using CallId = uint64_t;
 
+//! NOTE There may be different processing scenarios for users and for the API (MCP)
+enum class RequestType {
+    Undefined = 0,
+    UI = 1,
+    API = 2,
+};
+
 struct Request
 {
     CallId callId = 0;
+    RequestType type = RequestType::Undefined;
     Command command;
     Params params;
-    Command alias;
+    Command alias; // origin command that redirected to this one
 };
 
 struct Response
@@ -326,10 +334,11 @@ inline CallId new_call_id()
     return lastId;
 }
 
-inline Request make_request(const Command& command, const Params& params)
+inline Request make_request(const Command& command, const Params& params, RequestType type)
 {
     Request request;
     request.callId = new_call_id();
+    request.type = type;
     request.command = command;
     request.params = params;
     return request;

@@ -125,12 +125,12 @@ void AbstractMenuModel::dispatchAction(const muse::UriQuery& query)
 
 void AbstractMenuModel::dispatchCommand(const muse::rcommand::Command& command, const muse::rcommand::Params& params)
 {
-    commandDispatcher()->dispatch(command, params);
+    commandDispatcher()->dispatch(command, params, muse::rcommand::RequestType::UI);
 }
 
 void AbstractMenuModel::dispatchCommand(const muse::rcommand::CommandQuery& query)
 {
-    commandDispatcher()->dispatch(query);
+    commandDispatcher()->dispatch(query, muse::rcommand::RequestType::UI);
 }
 
 QVariantMap AbstractMenuModel::get(int index)
