@@ -131,6 +131,31 @@ void AutomationControlNode::doSelfProcess(float* buffer, samples_t samplesPerCha
 
     const audioch_t channelsCount = m_outputSpec.audioChannelCount;
 
+    bool allStatic = true;
+    for (const dsp::SmoothLinearValue<float>& gain : m_channelGains) {
+        if (!gain.isAtTargetValue()) {
+            allStatic = false;
+            break;
+        }
+    }
+
+    if (allStatic) {
+        for (size_t ch = 0; ch < channelsCount; ++ch) {
+            dsp::SmoothLinearValue<float>& gain = m_channelGains[ch];
+            gain.tick();
+
+            const float value = gain.getValue();
+            if (value == 1.f) {
+                continue;
+            }
+
+            for (size_t s = 0; s < samplesPerChannel; ++s) {
+                buffer[s * channelsCount + ch] *= value;
+            }
+        }
+        return;
+    }
+
     for (size_t s = 0; s < samplesPerChannel; ++s) {
         const size_t frameOffset = s * channelsCount;
         for (size_t ch = 0; ch < channelsCount; ++ch) {

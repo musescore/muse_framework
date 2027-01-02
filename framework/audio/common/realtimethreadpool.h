@@ -4,6 +4,7 @@
 #include "concurrency/threadutils.h"
 #include "runtime.h"
 #include "concurrentqueue.h"
+#include "denormals.h"
 #include "global/functional/inplace_function.h"
 #include "lightweightsemaphore.h"
 #include "thirdparty/kors_logger/src/log_base.h"
@@ -52,6 +53,7 @@ public:
                 worker->m_thread = std::make_unique<std::thread>(
                     [this, workerPtr, workerIndex, name] {
                     muse::runtime::setThreadName(name + "_" + std::to_string(workerIndex));
+                    const DenormalsGuard denormalsGuard;
                     AudioWorkgroupToken workgroupToken;
                     for (;;) {
                         Task task;

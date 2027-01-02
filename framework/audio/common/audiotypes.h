@@ -513,8 +513,8 @@ struct AudioSignalVal {
     }
 };
 
-using AudioSignalValuesMap = std::map<audioch_t, AudioSignalVal>;
-using AudioSignalChanges = async::Channel<AudioSignalValuesMap>;
+using AudioSignalValues = std::vector<AudioSignalVal>;
+using AudioSignalChanges = async::Channel<AudioSignalValues>;
 
 struct AutomatedControlParams {
     volume_db_t volume = 0.f;

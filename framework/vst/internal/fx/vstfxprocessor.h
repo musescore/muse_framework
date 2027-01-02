@@ -53,6 +53,7 @@ public:
     void setMode(const muse::audio::ProcessMode mode) override;
 
     bool shouldProcessDuringSilence() const override;
+    audio::samples_t tailSamples() const override;
 
     void process(float* buffer, audio::samples_t sampleCount, audio::samples_t playbackPositionSamples = 0) override;
 

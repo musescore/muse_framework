@@ -25,6 +25,7 @@
 #include <audioclient.h>
 #include <mmdeviceapi.h>
 #include <functiondiscoverykeys_devpkey.h>
+#include <avrt.h>
 
 #include "global/defer.h"
 #include "global/translation.h"
@@ -430,6 +431,21 @@ void WasapiAudioDriver::th_audioThread()
         return;
     }
 
+    DWORD mmcssTaskIndex = 0;
+    HANDLE mmcssHandle = AvSetMmThreadCharacteristicsW(L"Pro Audio", &mmcssTaskIndex);
+    if (mmcssHandle) {
+        LOGI() << "MMCSS Pro Audio set, task index: " << mmcssTaskIndex;
+    } else {
+        LOGW() << "Failed to set MMCSS Pro Audio, error: " << GetLastError();
+    }
+
+    DEFER {
+        if (mmcssHandle) {
+            AvRevertMmThreadCharacteristics(mmcssHandle);
+        }
+        CoUninitialize();
+    };
+
     m_opened = th_audioInitialize();
     m_activeSpecChanged.send(m_activeSpec);
 
@@ -444,8 +460,6 @@ void WasapiAudioDriver::th_audioThread()
             break;
         }
     }
-
-    CoUninitialize();
 }
 
 bool WasapiAudioDriver::th_audioInitialize()

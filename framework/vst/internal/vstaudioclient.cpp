@@ -21,6 +21,7 @@
  */
 #include "vstaudioclient.h"
 
+#include "audio/engine/ifxprocessor.h"
 #include "global/containers.h"
 #include "log.h"
 
@@ -349,6 +350,25 @@ ParamsMapping VstAudioClient::paramsMapping(const std::set<Steinberg::Vst::CtrlN
     }
 
     return result;
+}
+
+samples_t VstAudioClient::tailSamples() const
+{
+    if (!m_isActive) {
+        return 0;
+    }
+
+    IAudioProcessorPtr processor = pluginProcessor();
+    if (!processor) {
+        return 0;
+    }
+
+    const Steinberg::uint32 tail = processor->getTailSamples();
+    if (tail == Steinberg::Vst::kInfiniteTail) {
+        return INFINITE_TAIL_SAMPLES;
+    }
+
+    return tail;
 }
 
 IAudioProcessorPtr VstAudioClient::pluginProcessor() const

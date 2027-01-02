@@ -27,6 +27,7 @@ using namespace muse::audio::engine;
 
 static constexpr volume_dbfs_t MINIMUM_OPERABLE_DBFS_LEVEL = volume_dbfs_t::make(-100.f);
 static constexpr volume_dbfs_t PRESSURE_MINIMAL_VALUABLE_DIFF = volume_dbfs_t::make(2.5f);
+static constexpr float SILENCE_THRESHOLD_LINEAR = 1e-6f; // -120 dB
 
 bool SignalNode::isSilent() const
 {
@@ -41,6 +42,7 @@ AudioSignalChanges SignalNode::audioSignalChanges() const
 void SignalNode::onOutputSpecChanged(const OutputSpec& spec)
 {
     m_channelPeaks.resize(spec.audioChannelCount, 0.f);
+    m_signalValues.resize(spec.audioChannelCount);
 }
 
 void SignalNode::doSelfProcess(float* buffer, samples_t samplesPerChannel)
@@ -65,7 +67,7 @@ void SignalNode::doSelfProcess(float* buffer, samples_t samplesPerChannel)
     m_isSilent = true;
     for (audioch_t ch = 0; ch < channelsCount; ++ch) {
         float peak = m_channelPeaks[ch];
-        if (peak > 0.f) {
+        if (peak > SILENCE_THRESHOLD_LINEAR) {
             m_isSilent = false;
         }
         updateSignalValue(ch, peak);
@@ -79,7 +81,7 @@ void SignalNode::updateSignalValue(const audioch_t ch, const float newPeak)
     volume_dbfs_t newPressure = (newPeak > 0.f) ? volume_dbfs_t(muse::linear_to_db(newPeak)) : MINIMUM_OPERABLE_DBFS_LEVEL;
     newPressure = std::max(newPressure, MINIMUM_OPERABLE_DBFS_LEVEL);
 
-    AudioSignalVal& signalVal = m_signalValuesMap[ch];
+    AudioSignalVal& signalVal = m_signalValues[ch];
 
     if (muse::is_equal(signalVal.pressure, newPressure)) {
         return;
@@ -96,7 +98,7 @@ void SignalNode::updateSignalValue(const audioch_t ch, const float newPeak)
 void SignalNode::notifyAboutChanges()
 {
     if (m_shouldNotifyAboutChanges) {
-        m_audioSignalChanges.send(m_signalValuesMap);
+        m_audioSignalChanges.send(m_signalValues);
         m_shouldNotifyAboutChanges = false;
     }
 }

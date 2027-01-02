@@ -320,8 +320,16 @@ private:
         std::atomic<size_t> rcount = 0;
     };
 
+    template<typename A>
+    struct is_vector : std::false_type {};
+
+    template<typename V, typename Alloc>
+    struct is_vector<std::vector<V, Alloc> > : std::true_type {};
+
     struct ReceiverCall : public ICallable
     {
+        static constexpr bool reusesCapacity = (is_vector<std::decay_t<T> >::value && ...);
+
         std::atomic<bool> locked = false;
         std::tuple<std::decay_t<T>...> args;
 
@@ -330,7 +338,11 @@ private:
 
         void setArgs(const T&... a)
         {
-            args = std::make_tuple(a ...);
+            if constexpr (reusesCapacity) {
+                args = std::tie(a ...);
+            } else {
+                args = std::make_tuple(a ...);
+            }
         }
 
         bool tryLock() override
@@ -344,7 +356,11 @@ private:
 
         void unlock() override
         {
-            args = {};
+            if constexpr (reusesCapacity) {
+                std::apply([](auto&... a) { (a.clear(), ...); }, args);
+            } else {
+                args = {};
+            }
             locked.store(false);
         }
 

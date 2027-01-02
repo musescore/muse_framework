@@ -356,6 +356,7 @@ void AudioContext::onFxChainParamsChanged(Track& track, const AudioFxChain& para
     fxChain->shouldProcessDuringSilenceChanged().onReceive(this, [this, trackId](bool shouldProcess) {
         onShouldProcessDuringSilenceChanged(trackId, shouldProcess);
     });
+    onShouldProcessDuringSilenceChanged(trackId, fxChain->shouldProcessDuringSilence());
 
     track.chain->setFxChain(fxChain);
     track.chain->rebuild();

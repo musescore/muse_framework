@@ -36,6 +36,7 @@ using namespace muse::audio;
 using namespace muse::audio::engine;
 
 constexpr size_t MIN_TRACK_COUNT_FOR_MULTITHREADING = 2;
+constexpr samples_t SILENCE_HOLD_SECONDS = 2;
 
 static bool isChainSilent(const TrackChainPtr& chain)
 {
@@ -43,6 +44,16 @@ static bool isChainSilent(const TrackChainPtr& chain)
         return signal->isSilent();
     }
     return false;
+}
+
+static bool isSilenceHeld(const TrackChainPtr& chain, samples_t silentSamples, samples_t holdSamples)
+{
+    if (silentSamples < holdSamples) {
+        return false;
+    }
+
+    const FxChainPtr fxChain = chain->fxChain();
+    return !fxChain || silentSamples >= fxChain->tailSamples();
 }
 
 Mixer::~Mixer()
@@ -63,11 +74,10 @@ Ret Mixer::addTrack(TrackChainPtr trackChain, const AuxSendsParams& auxSends)
     trackData.trackId = trackChain->trackId();
     trackData.chain = trackChain;
     trackData.buffer.resize(outBufferSize);
+    trackData.auxSends = auxSends;
 
     m_tracks.emplace_back(std::move(trackData));
     m_trackTasks.reserve(m_tracks.size());
-
-    setAuxSends(trackData.trackId, auxSends);
 
     return make_ok();
 }
@@ -95,10 +105,6 @@ Ret Mixer::removeTrack(const TrackId trackId)
         return track.trackId == trackId;
     });
 
-    if (removed) {
-        m_auxSends.erase(trackId);
-    }
-
     if (!removed) {
         removed = muse::remove_if(m_auxTracks, [trackId](const TrackData& track) {
             return track.trackId == trackId;
@@ -111,7 +117,13 @@ Ret Mixer::removeTrack(const TrackId trackId)
 void Mixer::setAuxSends(const TrackId trackId, const AuxSendsParams& auxSends)
 {
     ONLY_AUDIO_ENGINE_THREAD;
-    m_auxSends[trackId] = auxSends;
+
+    for (TrackData& t : m_tracks) {
+        if (t.trackId == trackId) {
+            t.auxSends = auxSends;
+            return;
+        }
+    }
 }
 
 void Mixer::onOutputSpecChanged(const OutputSpec& spec)
@@ -165,7 +177,7 @@ void Mixer::process(float* outBuffer, samples_t samplesPerChannel)
         }
 
         mixOutputFromChannel(outBuffer, t.buffer.data(), outBufferSize);
-        writeTrackToAuxBuffers(t.buffer.data(), outBufferSize, m_auxSends[t.trackId]);
+        writeTrackToAuxBuffers(t.buffer.data(), outBufferSize, t.auxSends);
     }
 
     processAuxChannels(outBuffer, samplesPerChannel);
@@ -185,10 +197,11 @@ void Mixer::processTrackChannels(size_t outBufferSize,
 
         std::fill(trackData.buffer.begin(), trackData.buffer.begin() + outBufferSize, 0.f);
         trackData.chain->process(trackData.buffer.data(), samplesPerChannel);
+        trackData.silentSamples = isChainSilent(trackData.chain) ? trackData.silentSamples + samplesPerChannel : 0;
         trackData.processed = true;
     };
 
-    bool filterTracks = (m_mode == ProcessMode::Idle) && !m_tracksToProcessWhenIdle.empty();
+    const samples_t silenceHoldSamples = m_outputSpec.sampleRate * SILENCE_HOLD_SECONDS;
 
 #ifdef MUSE_THREADS_SUPPORT
     if (useMultithreading()) {
@@ -196,7 +209,7 @@ void Mixer::processTrackChannels(size_t outBufferSize,
         for (auto& t : m_tracks) {
             t.processed = false;
 
-            if (filterTracks && !muse::contains(m_tracksToProcessWhenIdle, t.trackId)) {
+            if (shouldSkipTrack(t, silenceHoldSamples)) {
                 continue;
             }
 
@@ -211,13 +224,26 @@ void Mixer::processTrackChannels(size_t outBufferSize,
         for (auto& t : m_tracks) {
             t.processed = false;
 
-            if (filterTracks && !muse::contains(m_tracksToProcessWhenIdle, t.trackId)) {
+            if (shouldSkipTrack(t, silenceHoldSamples)) {
                 continue;
             }
 
             processChannel(t);
         }
     }
+}
+
+bool Mixer::shouldSkipTrack(const TrackData& trackData, samples_t silenceHoldSamples) const
+{
+    if (m_mode != ProcessMode::Idle) {
+        return false;
+    }
+
+    if (muse::contains(m_tracksToProcessWhenIdle, trackData.trackId)) {
+        return false;
+    }
+
+    return isSilenceHeld(trackData.chain, trackData.silentSamples, silenceHoldSamples);
 }
 
 void Mixer::setNonMutedTrackCount(size_t count)

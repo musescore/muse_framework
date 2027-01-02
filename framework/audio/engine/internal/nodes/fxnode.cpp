@@ -59,6 +59,11 @@ bool FxNode::shouldProcessDuringSilence() const
     return m_fxProcessor->shouldProcessDuringSilence();
 }
 
+samples_t FxNode::tailSamples() const
+{
+    return bypassed() ? 0 : m_fxProcessor->tailSamples();
+}
+
 void FxNode::onOutputSpecChanged(const OutputSpec& spec)
 {
     m_fxProcessor->setOutputSpec(spec);

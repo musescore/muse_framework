@@ -50,7 +50,7 @@ protected:
 
     std::vector<float> m_channelPeaks;
     bool m_isSilent = true;
-    AudioSignalValuesMap m_signalValuesMap;
+    AudioSignalValues m_signalValues;
     bool m_shouldNotifyAboutChanges = false;
 
     //! NOTE It would be nice if the driver callback was called in one thread.

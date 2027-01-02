@@ -46,6 +46,7 @@ public:
     async::Channel<audio::AudioFxParams> paramsChanged() const;
 
     bool shouldProcessDuringSilence() const;
+    samples_t tailSamples() const;
 
 protected:
 

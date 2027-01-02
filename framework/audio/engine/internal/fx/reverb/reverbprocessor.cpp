@@ -351,6 +351,11 @@ bool ReverbProcessor::shouldProcessDuringSilence() const
     return false;
 }
 
+samples_t ReverbProcessor::tailSamples() const
+{
+    return 0;
+}
+
 void ReverbProcessor::process(float* buffer, samples_t sampleCount, samples_t)
 {
     if (static_cast<int>(sampleCount) > m_processor._blockSize) {

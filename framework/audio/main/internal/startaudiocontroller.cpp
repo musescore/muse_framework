@@ -29,6 +29,7 @@
 #include "audio/common/rpc/rpcpacker.h"
 #include "audio/common/workmode.h"
 #include "audio/common/alignmentbuffer.h"
+#include "audio/common/denormals.h"
 
 #include "audio/engine/platform/general/generalaudioworker.h"
 
@@ -136,6 +137,7 @@ void StartAudioController::startAudioProcessing(const IApplication::RunMode& mod
     bool shouldMeasureInputLag = configuration()->shouldMeasureInputLag();
     requiredSpec.callback = [this, shouldMeasureInputLag]
                             (uint8_t* stream, int byteCount) {
+        const DenormalsGuard denormalsGuard;
         std::memset(stream, 0, byteCount);
         // driver metrics
         const size_t driverSamplesTotal = byteCount / sizeof(float);
