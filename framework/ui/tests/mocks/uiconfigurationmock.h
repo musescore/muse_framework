@@ -77,7 +77,7 @@ public:
     MOCK_METHOD(void, resetFonts, (), (override));
 
     MOCK_METHOD(void, setCustomPhysicalDotsPerInch, (std::optional<double>), (override));
-    MOCK_METHOD(std::optional<double>, customPhysicalDotsPerInch, (), (const, override));
+    MOCK_METHOD(double, physicalDpi, (const QScreen*), (const, override));
 
     MOCK_METHOD(bool, isGlobalMenuAvailable, (), (const, override));
     MOCK_METHOD(bool, isSystemDragSupported, (), (const, override));

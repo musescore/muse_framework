@@ -39,10 +39,6 @@
 
 #include "imainwindow.h"
 
-#ifdef Q_OS_WIN
-#include <QOperatingSystemVersion>
-#endif
-
 #include "muse_framework_config.h"
 
 #include "log.h"
@@ -689,9 +685,30 @@ void UiConfiguration::setCustomPhysicalDotsPerInch(std::optional<double> dpi)
     m_customDPI = dpi;
 }
 
-std::optional<double> UiConfiguration::customPhysicalDotsPerInch() const
+double UiConfiguration::physicalDpi(const QScreen* screen) const
 {
-    return m_customDPI;
+    constexpr double DEFAULT_DPI = 96;
+
+    if (m_customDPI) {
+        return m_customDPI.value();
+    }
+
+    if (!screen) {
+        screen = QGuiApplication::primaryScreen();
+    }
+
+    if (!screen) {
+        return DEFAULT_DPI;
+    }
+
+    const QSizeF physicalSize = screen->physicalSize();
+    // Work around xrandr reporting a 1x1mm size if
+    // the screen doesn't have a valid physical size
+    if (physicalSize.height() <= 1 && physicalSize.width() <= 1) {
+        return DEFAULT_DPI;
+    }
+
+    return screen->physicalDotsPerInch();
 }
 
 bool UiConfiguration::isGlobalMenuAvailable() const

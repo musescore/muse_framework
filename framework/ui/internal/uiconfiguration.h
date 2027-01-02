@@ -94,7 +94,7 @@ public:
     void resetFonts() override;
 
     void setCustomPhysicalDotsPerInch(std::optional<double> dpi) override;
-    std::optional<double> customPhysicalDotsPerInch() const override;
+    double physicalDpi(const QScreen* screen) const override;
 
     bool isGlobalMenuAvailable() const override;
     bool isSystemDragSupported() const override;
