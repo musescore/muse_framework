@@ -38,7 +38,7 @@
 #endif
 
 namespace muse::uicomponents {
-// This must be in sync with QAction::MenuRole
+// This must be in sync with QPlatformMenuItem::MenuRole
 enum class MenuItemRole {
     NoRole = 0,
     TextHeuristicRole,
@@ -46,7 +46,11 @@ enum class MenuItemRole {
     AboutQtRole,
     AboutRole,
     PreferencesRole,
-    QuitRole
+    QuitRole,
+    CutRole,
+    CopyRole,
+    PasteRole,
+    SelectAllRole
 };
 class MenuItem;
 using MenuItemList = QList<MenuItem*>;
