@@ -25,13 +25,17 @@
 #include <QQmlContext>
 #include <QQmlEngine>
 #include <QQuickWindow>
+#include <QUrl>
 
 #include "kddockwidgets/src/Config.h"
 #include "kddockwidgets/src/ContextData.h"
+#include "kddockwidgets/src/LayoutSaver.h"
 #include "kddockwidgets/src/core/DockRegistry.h"
 #include "kddockwidgets/src/core/DockWidget.h"
 #include "kddockwidgets/src/core/FloatingWindow.h"
 #include "kddockwidgets/src/core/Layout.h"
+#include "kddockwidgets/src/core/MainWindow.h"
+#include "kddockwidgets/src/core/Separator.h"
 #include "kddockwidgets/src/core/View.h"
 #include "kddockwidgets/src/qtquick/Platform.h"
 #include "kddockwidgets/src/qtquick/views/View.h"
@@ -41,6 +45,7 @@
 #ifdef emit
 #undef emit
 #include "kddockwidgets/src/core/layouting/Item_p.h"
+#include "kddockwidgets/src/core/layouting/LayoutingSeparator_p.h"
 #define emit
 #else
 #include "kddockwidgets/src/core/layouting/Item_p.h"
@@ -56,6 +61,7 @@
 #include "dockwindow.h"
 #include "internal/dockcommandsregister.h"
 #include "internal/dockcommandsstate.h"
+#include "internal/dockseparator.h"
 #include "internal/dockwindowprovider.h"
 
 #include "rcommand/internal/commandsregister.h"
@@ -75,6 +81,27 @@ using namespace muse::dock;
 using ShortcutsRegisterMock = muse::shortcuts::CommandShortcutsRegisterMock;
 
 static const modularity::ContextPtr iocCtx = std::make_shared<modularity::Context>(1);
+
+class TestDockWidgetFactory : public KDDockWidgets::QtQuick::ViewFactory
+{
+public:
+    explicit TestDockWidgetFactory(int ctx)
+        : KDDockWidgets::QtQuick::ViewFactory(ctx)
+    {
+    }
+
+    KDDockWidgets::Core::View* createSeparator(KDDockWidgets::Core::Separator* controller,
+                                               KDDockWidgets::Core::View* parent) const override
+    {
+        return new DockSeparator(controller, KDDockWidgets::QtQuick::asQQuickItem(parent));
+    }
+
+    QUrl separatorFilename() const override
+    {
+        return QUrl(QStringLiteral(DOCKWINDOW_TESTS_SRC_DIR "/DockSeparatorTest.qml"));
+    }
+};
+
 static const std::string MODULE_NAME = "utests";
 
 static constexpr int WINDOW_HEIGHT = 400;
@@ -100,7 +127,7 @@ public:
     void SetUp() override
     {
         m_uiState = std::make_shared<NiceMock<ui::UiStateMock> >();
-        ON_CALL(*m_uiState, pageState(_)).WillByDefault(Return(ValNt<QByteArray>()));
+        ON_CALL(*m_uiState, pageState(_)).WillByDefault([this](const QString&) { return m_pageState; });
 
         modularity::ioc(iocCtx)->registerExport<ui::IUiState>(MODULE_NAME, m_uiState);
         modularity::ioc(iocCtx)->registerExport<IDockWindowProvider>(MODULE_NAME, std::make_shared<DockWindowProvider>());
@@ -299,6 +326,7 @@ public:
         return widthInLayout(m_panelContent);
     }
 
+    ValNt<QByteArray> m_pageState;
     std::shared_ptr<NiceMock<ui::UiStateMock> > m_uiState;
     std::shared_ptr<NiceMock<ShortcutsRegisterMock> > m_shortcutsRegister;
     shortcuts::Shortcut m_shortcut;
@@ -384,4 +412,104 @@ TEST_F(Dock_DockWindowTests, FloatingWindowLayoutFollowsWindowSizeOnInit)
 
     //! [THEN] The layout takes the size of the window
     EXPECT_EQ(layout->layoutSize(), layout->view()->size());
+}
+
+TEST_F(Dock_DockWindowTests, ResizeCursorIsSafeWhileLayoutChildIsBeingInserted)
+{
+    KDDockWidgets::Config::self(iocCtx->id).setViewFactory(new TestDockWidgetFactory(iocCtx->id));
+    openWindow(WIDE_WINDOW_WIDTH);
+    processLayout();
+
+    KDDockWidgets::DockRegistry* registry = KDDockWidgets::DockRegistry::self(iocCtx->id);
+    KDDockWidgets::Core::MainWindow* mainWindow = registry->mainWindowByName("mainWindow");
+    ASSERT_TRUE(mainWindow);
+
+    DockSeparator* separatorView = nullptr;
+    KDDockWidgets::Core::Item* lastChild = nullptr;
+    const QList<DockSeparator*> separatorViews = m_dockWindow->findChildren<DockSeparator*>();
+    for (DockSeparator* candidate : separatorViews) {
+        auto* coreSeparator = static_cast<KDDockWidgets::Core::Separator*>(candidate->controller());
+        auto* layoutingSeparator = coreSeparator ? coreSeparator->asLayoutingSeparator() : nullptr;
+        auto* container = layoutingSeparator ? layoutingSeparator->parentContainer() : nullptr;
+        if (!container) {
+            continue;
+        }
+
+        const auto separators = container->separators();
+        const auto children = container->visibleChildren();
+        const int index = int(separators.indexOf(layoutingSeparator));
+        if (index < 0 || index + 1 != int(separators.size()) || index + 1 >= int(children.size())) {
+            continue;
+        }
+
+        separatorView = candidate;
+        lastChild = children.at(children.size() - 1);
+        break;
+    }
+    ASSERT_TRUE(separatorView);
+    ASSERT_TRUE(lastChild);
+
+    lastChild->setBeingInserted(true);
+    EXPECT_FALSE(separatorView->showResizeCursor());
+    lastChild->setBeingInserted(false);
+}
+
+TEST_F(Dock_DockWindowTests, SavedLayoutWithUnknownPanelIsRestored)
+{
+    openWindow(WIDE_WINDOW_WIDTH);
+    DockPageView* page = m_dockWindow->currentPage();
+    ASSERT_TRUE(page);
+
+    QQuickItem* futurePanelContent = nullptr;
+    DockPanelView* futurePanel = createDock<DockPanelView>("a_future_panel", page, &futurePanelContent);
+    futurePanel->setLocation(static_cast<int>(Location::Right));
+    QQmlListProperty<DockPanelView> pagePanels = page->panelsProperty();
+    pagePanels.append(&pagePanels, futurePanel);
+
+    DockPageView* secondPage = beginItem<DockPageView>(m_dockWindow);
+    secondPage->setObjectName("b");
+    secondPage->setUri("test://b");
+    secondPage->setCentralDock(createDock<DockCentralView>("b_central", secondPage));
+    completeItem(secondPage);
+    QQmlListProperty<DockPageView> pages = m_dockWindow->pagesProperty();
+    pages.append(&pages, secondPage);
+
+    // Lay out the future panel in page a, then serialize that layout.
+    m_dockWindow->loadPage("test://b", {});
+    processLayout();
+    m_pageState.val.clear();
+    m_dockWindow->loadPage("test://a", {});
+    processLayout();
+
+    KDDockWidgets::LayoutSaver saver(iocCtx->id, KDDockWidgets::RestoreOption_None);
+    const QByteArray savedState = saver.serializeLayout();
+    ASSERT_FALSE(savedState.isEmpty());
+    ASSERT_TRUE(savedState.contains("a_future_panel"));
+
+    // The current version doesn't know a_future_panel.
+    QQmlListProperty<DockPanelView> panels = page->panelsProperty();
+    panels.clear(&panels);
+    panels.append(&panels, m_panel);
+
+    m_dockWindow->loadPage("test://b", {});
+    processLayout();
+    m_pageState.val = savedState;
+    m_dockWindow->loadPage("test://a", {});
+    processLayout();
+
+    KDDockWidgets::DockRegistry* registry = KDDockWidgets::DockRegistry::self(iocCtx->id);
+    EXPECT_EQ(registry->dockByName("a_future_panel"), nullptr);
+    EXPECT_NE(registry->dockByName("a_panel"), nullptr);
+
+    KDDockWidgets::Core::MainWindow* mainWindow = registry->mainWindowByName("mainWindow");
+    ASSERT_TRUE(mainWindow);
+    EXPECT_TRUE(mainWindow->layout()->checkSanity());
+    auto* root = mainWindow->layout()->rootItem()->asBoxContainer();
+    ASSERT_TRUE(root);
+    for (auto* separator : root->separators_recursive()) {
+        auto* container = separator->parentContainer();
+        ASSERT_TRUE(container);
+        EXPECT_LE(container->minPosForSeparator_global(separator),
+                  container->maxPosForSeparator_global(separator));
+    }
 }

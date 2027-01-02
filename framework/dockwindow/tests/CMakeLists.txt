@@ -36,6 +36,10 @@ set(MODULE_TEST_INCLUDE
     ${kddockwidgets_src_dir}/kddockwidgets/src/3rdparty/nlohmann
     )
 
+set(MODULE_TEST_DEF
+    DOCKWINDOW_TESTS_SRC_DIR="${CMAKE_CURRENT_LIST_DIR}"
+    )
+
 set(MODULE_TEST_LINK
     muse_dockwindow
     muse_rcommand
