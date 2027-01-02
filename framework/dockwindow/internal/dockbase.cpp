@@ -740,7 +740,10 @@ void DockBase::applySizeConstraints()
     dockWidgetView->setMinimumSize(minimumSize);
     dockWidgetView->setMaximumSize(maximumSize);
 
-    if (KDDockWidgets::Core::FloatingWindow* window = m_dockWidget->floatingWindow()) {
+    //! NOTE: When docking a floating dock, the emptied floating window gets hidden before it is deleted,
+    //! which can resize the dock while it is still inside that window
+    KDDockWidgets::Core::FloatingWindow* window = m_dockWidget->floatingWindow();
+    if (window && !window->beingDeleted()) {
         //! NOTE: The floating window draws shadow around the dock content (see DockFloatingWindow.qml),
         //! so the window must be larger than the content by that shadow on each side.
         const int shadow = 2 * (DOCK_WINDOW_SHADOW + 1 /*border*/);

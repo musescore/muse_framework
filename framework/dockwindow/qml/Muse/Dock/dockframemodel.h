@@ -50,7 +50,6 @@ class DockFrameModel : public QObject, public muse::Contextable
     Q_PROPERTY(bool titleBarAllowed READ titleBarAllowed NOTIFY titleBarAllowedChanged)
     Q_PROPERTY(bool isHorizontalPanel READ isHorizontalPanel NOTIFY isHorizontalPanelChanged)
     Q_PROPERTY(QObject * navigationSection READ navigationSection NOTIFY navigationSectionChanged)
-    Q_PROPERTY(QString currentDockUniqueName READ currentDockUniqueName NOTIFY currentDockChanged)
 
     Q_PROPERTY(bool highlightingVisible READ highlightingVisible NOTIFY highlightingVisibleChanged)
     Q_PROPERTY(QRect highlightingRect READ highlightingRect NOTIFY highlightingVisibleChanged)
@@ -69,7 +68,6 @@ public:
     bool titleBarAllowed() const;
     bool isHorizontalPanel() const;
     QObject* navigationSection() const;
-    QString currentDockUniqueName() const;
 
     bool highlightingVisible() const;
     QRect highlightingRect() const;
@@ -85,7 +83,6 @@ signals:
     void titleBarAllowedChanged(bool visible);
     void isHorizontalPanelChanged();
     void navigationSectionChanged();
-    void currentDockChanged();
     void highlightingVisibleChanged();
 
 private:

@@ -80,10 +80,6 @@ void DockFrameModel::onContextMenuChanged(QObject* obj)
     }
 
     m_tabsModel->contextMenuChanged(dwv);
-
-    if (dwv == currentDockWidget()) {
-        emit currentDockChanged();
-    }
 }
 
 void DockFrameModel::onToolBarComponentChanged(QObject* obj)
@@ -94,10 +90,6 @@ void DockFrameModel::onToolBarComponentChanged(QObject* obj)
     }
 
     m_tabsModel->toolBarComponentChanged(dwv);
-
-    if (dwv == currentDockWidget()) {
-        emit currentDockChanged();
-    }
 }
 
 QQuickItem* DockFrameModel::frame() const
@@ -150,7 +142,6 @@ void DockFrameModel::listenChangesInFrame()
         if (allDocks.isEmpty()) {
             setTitleBarAllowed(false);
             updateNavigationSection();
-            emit currentDockChanged();
             return;
         }
 
@@ -165,7 +156,6 @@ void DockFrameModel::listenChangesInFrame()
         setTitleBarAllowed(titleBarAllowed);
 
         updateNavigationSection();
-        emit currentDockChanged();
     });
 }
 
@@ -222,12 +212,6 @@ void DockFrameModel::updateTitleBar()
 QObject* DockFrameModel::navigationSection() const
 {
     return m_navigationSection;
-}
-
-QString DockFrameModel::currentDockUniqueName() const
-{
-    auto* dock = currentDockWidget();
-    return dock ? dock->uniqueName() : QString();
 }
 
 QVariant DockFrameModel::currentDockContextMenuModel() const
