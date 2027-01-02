@@ -540,6 +540,13 @@ bool DockWindow::doLoadPage(const QString& uri, const QVariantMap& params)
 
 void DockWindow::saveWindowGeometry()
 {
+    const QQuickWindow* w = window();
+    IF_ASSERT_FAILED(w && w->width() > 0 && w->height() > 0) {
+        LOGE() << "Skipping saving invalid window geometry: " << (w ? w->objectName() : QStringLiteral("unknown"))
+               << ", " << QVariant(w ? w->geometry() : QRect());
+        return;
+    }
+
     /// NOTE: The state of all dock widgets is also saved here,
     /// since the library does not provide the ability to save
     /// and restore only the application geometry.
@@ -554,10 +561,17 @@ void DockWindow::restoreGeometry()
         return;
     }
 
-    if (restoreLayout(uiState()->windowGeometry())) {
-        m_hasGeometryBeenRestored = true;
-    } else {
-        LOGE() << "Could not restore the window geometry!";
+    const QQuickWindow* w = window();
+
+    if (!restoreLayout(uiState()->windowGeometry())) {
+        LOGE() << "Could not restore the window geometry: " << (w ? w->objectName() : QStringLiteral("unknown"));
+        return;
+    }
+
+    m_hasGeometryBeenRestored = w && w->width() > 0 && w->height() > 0;
+    if (!m_hasGeometryBeenRestored) {
+        LOGW() << "Restored invalid window geometry: " << (w ? w->objectName() : QStringLiteral("unknown"))
+               << ", " << QVariant(w ? w->geometry() : QRect()) << ", showing maximized";
     }
 }
 
