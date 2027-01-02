@@ -22,7 +22,14 @@ set(MODULE_TEST muse_uicomponents_tests)
 
 set(MODULE_TEST_SRC
     ${CMAKE_CURRENT_LIST_DIR}/filepickermodel_tests.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/polylineplot_tests.cpp
 )
+
+if (OS_IS_MAC)
+    list(APPEND MODULE_TEST_SRC
+        ${CMAKE_CURRENT_LIST_DIR}/macospopupviewclosecontroller_tests.cpp
+    )
+endif()
 
 set(MODULE_TEST_LINK
     muse_uicomponents

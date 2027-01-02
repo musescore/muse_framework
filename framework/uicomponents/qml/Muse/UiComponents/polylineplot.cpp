@@ -824,7 +824,7 @@ void PolylinePlot::updateBaselineFromDefaultValue()
 
 void PolylinePlot::updateActivePoint()
 {
-    const int hoveredDomainIdx = pointIndexAtPx(m_hoverPx);
+    const int hoveredDomainIdx = hoveredPointIndex();
     int draggedDisplayDomainIdx = INVALID_POINT_IDX;
     if (m_pressed && m_hasDraggedPointDomain && !m_points.isEmpty()) {
         double bestScore = std::numeric_limits<double>::max();
@@ -1144,6 +1144,19 @@ int PolylinePlot::pointIndexAtPx(const QPointF& px) const
     return INVALID_POINT_IDX;
 }
 
+int PolylinePlot::hoveredPointIndex() const
+{
+    // NOTE: the last hover position means nothing once the cursor has left.
+    // A hidden item can't be hovered either, and it may get no hover leave:
+    // this also covers an item taken out of its parent, e.g. a list
+    // delegate being destroyed, which Qt treats as not visible
+    if (!m_hovered || !isVisible()) {
+        return INVALID_POINT_IDX;
+    }
+
+    return pointIndexAtPx(m_hoverPx);
+}
+
 GhostPoint PolylinePlot::ghostPointToPolylinePx(const QPointF& px) const
 {
     GhostPoint best;
@@ -1353,7 +1366,7 @@ void PolylinePlot::paint(QPainter* painter)
     }
 
     const int n = m_pointsNVisible.size();
-    const int hoveredIndex = pointIndexAtPx(m_hoverPx);
+    const int hoveredIndex = hoveredPointIndex();
     for (int i = 0; i < n; ++i) {
         QPointF pN = m_pointsNVisible[i];
         const QPointF centre(toPxX(this, pN.x()), toPxY(this, pN.y()));
@@ -1384,13 +1397,14 @@ void PolylinePlot::paint(QPainter* painter)
 void PolylinePlot::hoverMoveEvent(QHoverEvent* e)
 {
     // NOTE: even if mouse is still, Qt produces hoverMoveEvents constantly
-    if (m_hoverPx == e->position()) {
+    if (m_hovered && m_hoverPx == e->position()) {
         // IMPORTANT: let through hover events (otherwise double-click
         // clip selection may be broken)
         e->ignore();
         return;
     }
 
+    m_hovered = true;
     m_hoverPx = e->position();
 
     const bool nearPoint = (pointIndexAtPx(m_hoverPx) >= 0);
@@ -1430,6 +1444,7 @@ void PolylinePlot::hoverMoveEvent(QHoverEvent* e)
 void PolylinePlot::hoverLeaveEvent(QHoverEvent* e)
 {
     Q_UNUSED(e);
+    m_hovered = false;
     m_hoveredOnLine = false;
     updateCursor();
     updateActivePoint();
