@@ -22,6 +22,7 @@
 
 #include "osxaudiodriver.h"
 
+#include <cstring>
 #include <mutex>
 
 #include <AudioToolbox/AudioToolbox.h>
@@ -106,6 +107,15 @@ bool OSXAudioDriver::open(const Spec& spec, Spec* activeSpec)
         return false;
     }
 
+    //! NOTE The queue's context is m_data, so dispose of the queue before clearing m_data,
+    //! otherwise the queue outlives the failed open() and its callbacks see an empty callback
+    auto fail = [this](const std::string& message, OSStatus error) {
+        doClose();
+        m_data->clear();
+        logError(message, error);
+        return false;
+    };
+
     audioQueueSetDeviceName(m_data->format.deviceId);
 
     AudioValueRange bufferSizeRange = { 0, 0 };
@@ -118,9 +128,7 @@ bool OSXAudioDriver::open(const Spec& spec, Spec* activeSpec)
 
     result = AudioObjectGetPropertyData(osxDeviceId(), &bufferSizeRangeAddress, 0, 0, &bufferSizeRangeSize, &bufferSizeRange);
     if (result != noErr) {
-        m_data->clear();
-        logError("Failed to create Audio Queue Output, err: ", result);
-        return false;
+        return fail("Failed to create Audio Queue Output, err: ", result);
     }
 
     samples_t minBufferSize = static_cast<samples_t>(bufferSizeRange.mMinimum);
@@ -135,9 +143,7 @@ bool OSXAudioDriver::open(const Spec& spec, Spec* activeSpec)
 
     result = AudioObjectSetPropertyData(osxDeviceId(), &preferredBufferSizeAddress, 0, 0, sizeof(bufferSizeOut), (void*)&bufferSizeOut);
     if (result != noErr) {
-        m_data->clear();
-        logError("Failed to create Audio Queue Output, err: ", result);
-        return false;
+        return fail("Failed to create Audio Queue Output, err: ", result);
     }
 
     // Allocate 2 audio buffers. At the same time one used for writing, one for reading
@@ -145,9 +151,7 @@ bool OSXAudioDriver::open(const Spec& spec, Spec* activeSpec)
         AudioQueueBufferRef buffer;
         result = AudioQueueAllocateBuffer(m_data->audioQueue, spec.output.samplesPerChannel * audioFormat.mBytesPerFrame, &buffer);
         if (result != noErr) {
-            m_data->clear();
-            logError("Failed to allocate Audio Buffer, err: ", result);
-            return false;
+            return fail("Failed to allocate Audio Buffer, err: ", result);
         }
 
         buffer->mAudioDataByteSize = spec.output.samplesPerChannel * audioFormat.mBytesPerFrame;
@@ -160,9 +164,7 @@ bool OSXAudioDriver::open(const Spec& spec, Spec* activeSpec)
     // start playback
     result = AudioQueueStart(m_data->audioQueue, NULL);
     if (result != noErr) {
-        m_data->clear();
-        logError("Failed to start  Audio Queue, err: ", result);
-        return false;
+        return fail("Failed to start Audio Queue, err: ", result);
     }
 
     m_activeSpecChanged.send(m_data->format);
@@ -469,9 +471,13 @@ void OSXAudioDriver::initDeviceMapListener()
 }
 
 /*static*/
-void OSXAudioDriver::OnFillBuffer(void* context, AudioQueueRef, AudioQueueBufferRef buffer)
+void OSXAudioDriver::OnFillBuffer(void* context, AudioQueueRef queue, AudioQueueBufferRef buffer)
 {
     Data* pData = (Data*)context;
-    pData->callback((uint8_t*)buffer->mAudioData, buffer->mAudioDataByteSize);
-    AudioQueueEnqueueBuffer(pData->audioQueue, buffer, 0, NULL);
+    if (pData->callback) {
+        pData->callback((uint8_t*)buffer->mAudioData, buffer->mAudioDataByteSize);
+    } else {
+        std::memset(buffer->mAudioData, 0, buffer->mAudioDataByteSize);
+    }
+    AudioQueueEnqueueBuffer(queue, buffer, 0, NULL);
 }

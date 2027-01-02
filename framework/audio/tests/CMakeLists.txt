@@ -40,6 +40,19 @@ set(MODULE_TEST_LINK
     muse_audio
 )
 
+if (OS_IS_MAC)
+    list(APPEND MODULE_TEST_SRC
+        ${CMAKE_CURRENT_LIST_DIR}/osxaudiodriver_tests.cpp
+    )
+
+    set(MODULE_TEST_INCLUDE
+        ${CMAKE_CURRENT_LIST_DIR}/..
+    )
+
+    find_library(CoreAudio NAMES CoreAudio)
+    list(APPEND MODULE_TEST_LINK ${CoreAudio})
+endif()
+
 include(SetupGTest)
 
 add_subdirectory(rpcpacker)
