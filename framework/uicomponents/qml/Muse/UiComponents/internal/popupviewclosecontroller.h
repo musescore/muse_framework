@@ -54,6 +54,9 @@ public:
     QWindow* popupWindow() const;
     void setWindow(QWindow* window);
 
+    /// The width of the shadow around the popup's content, which does not count as part of the popup
+    void setShadowWidth(int width);
+
     void setIsCloseOnPressOutsideParent(bool arg);
     void setCanClose(bool arg);
 
@@ -66,9 +69,11 @@ protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
     void doFocusOut(const QPointF& mousePos);
+    void closeIfOutside(const QPointF& mousePos);
     virtual void doUpdateEventFilters();
 
     bool isMouseWithinBoundaries(const QPointF& mousePos) const;
+    bool isMouseOnShadowOverParentWindow(const QPointF& mousePos) const;
 
     void notifyAboutClose();
 
@@ -79,6 +84,7 @@ private:
 
     QQuickItem* m_parentItem = nullptr;
     QWindow* m_popupWindow = nullptr;
+    int m_shadowWidth = 0;
 
     bool m_isCloseOnPressOutsideParent = false;
     bool m_canClose = true;

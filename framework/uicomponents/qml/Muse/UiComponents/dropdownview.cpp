@@ -22,8 +22,6 @@
 
 #include "dropdownview.h"
 
-#include "log.h"
-
 using namespace muse::uicomponents;
 
 DropdownView::DropdownView(QQuickItem* parent)
@@ -31,60 +29,31 @@ DropdownView::DropdownView(QQuickItem* parent)
 {
 }
 
-void DropdownView::updateGeometry()
+QRectF DropdownView::placeContent()
 {
-    const QQuickItem* parent = parentItem();
-    IF_ASSERT_FAILED(parent) {
-        return;
+    const QRectF available = availableGeometry();
+
+    // Put the focused item on top of the parent
+    const QPointF topLeft = parentItem()->mapToGlobal(QPointF(0, 0)) + m_localPos - QPointF(0, focusItemY());
+    QRectF content(topLeft, contentSize());
+
+    if (content.bottom() > available.bottom()) {
+        content.moveBottom(available.bottom());
     }
 
-    QPointF parentTopLeft = parent->mapToGlobal(QPoint(0, 0));
-
-    if (m_globalPos.isNull()) {
-        m_globalPos = parentTopLeft;
+    if (content.left() < available.left()) {
+        content.moveLeft(available.left());
     }
 
-    QRectF anchorRect = anchorGeometry();
-    QRectF popupRect(m_globalPos, contentItem()->size());
-
-    //! NOTE: should be after resolving anchor geometry
-    //! because we can move out of the screen
-    m_globalPos += m_localPos;
-
-    auto movePos = [this, &popupRect](qreal x, qreal y) {
-        m_globalPos.setX(x);
-        m_globalPos.setY(y);
-
-        popupRect.moveTopLeft(m_globalPos);
-    };
-
-    // move to focus item
-    movePos(m_globalPos.x(), m_globalPos.y() - focusItemY());
-
-    if (popupRect.bottom() > anchorRect.bottom()) {
-        // move to the right of the parent and move to top to an area that doesn't fit
-        movePos(m_globalPos.x(), m_globalPos.y() - (popupRect.bottom() - anchorRect.bottom()) + padding());
+    if (content.right() > available.right()) {
+        content.moveRight(available.right());
     }
 
-    if (popupRect.left() < anchorRect.left()) {
-        // move to the right to an area that doesn't fit
-        movePos(m_globalPos.x() + anchorRect.left() - popupRect.left(), m_globalPos.y());
+    if (content.top() < available.top()) {
+        content.moveTop(available.top());
     }
 
-    if (popupRect.right() > anchorRect.right()) {
-        // move to the left to an area that doesn't fit
-        movePos(m_globalPos.x() - (popupRect.right() - anchorRect.right()), m_globalPos.y());
-    }
-
-    if (popupRect.top() < anchorRect.top()) {
-        // move to the bottom to an area that doesn't fit
-        movePos(m_globalPos.x(), anchorRect.top() + padding());
-    }
-
-    // remove padding for arrow
-    movePos(m_globalPos.x() - padding(), m_globalPos.y());
-
-    updateContentPosition();
+    return content;
 }
 
 int DropdownView::focusItemY() const

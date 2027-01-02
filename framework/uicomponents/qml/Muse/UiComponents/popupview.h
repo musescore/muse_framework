@@ -25,6 +25,7 @@
 
 #include "windowview.h"
 
+#include "internal/popupshadowmousefilter.h"
 #include "internal/popupviewclosecontroller.h"
 
 namespace muse::uicomponents {
@@ -55,14 +56,19 @@ class PopupView : public WindowView
     Q_PROPERTY(PlacementPolicies placementPolicies READ placementPolicies WRITE setPlacementPolicies NOTIFY placementPoliciesChanged)
     Q_PROPERTY(muse::uicomponents::PopupPosition::Type popupPosition READ popupPosition WRITE setPopupPosition NOTIFY popupPositionChanged)
 
-    // Relative to parentItem
+    /// The position of the content, without the padding around it, relative to parentItem
     Q_PROPERTY(qreal x READ localX WRITE setLocalX NOTIFY xChanged)
     Q_PROPERTY(qreal y READ localY WRITE setLocalY NOTIFY yChanged)
 
     Q_PROPERTY(bool showArrow READ showArrow WRITE setShowArrow NOTIFY showArrowChanged)
     Q_PROPERTY(int arrowX READ arrowX WRITE setArrowX NOTIFY arrowXChanged)
     Q_PROPERTY(int arrowY READ arrowY WRITE setArrowY NOTIFY arrowYChanged)
+
+    /// The space around the content that the shadow and the arrow are drawn in
     Q_PROPERTY(int padding READ padding WRITE setPadding NOTIFY paddingChanged)
+
+    /// The distance between the parent and the content, for popups without an arrow
+    Q_PROPERTY(int distanceToParent READ distanceToParent WRITE setDistanceToParent NOTIFY distanceToParentChanged)
 
 public:
     explicit PopupView(QQuickItem* parent = nullptr);
@@ -118,6 +124,9 @@ public:
     int padding() const;
     void setPadding(int padding);
 
+    int distanceToParent() const;
+    void setDistanceToParent(int distance);
+
     void close(bool force = false) override;
 
     Q_INVOKABLE void repositionWindowIfNeed() override;
@@ -136,6 +145,7 @@ signals:
     void arrowXChanged(int arrowX);
     void arrowYChanged(int arrowY);
     void paddingChanged(int padding);
+    void distanceToParentChanged(int distance);
 
 protected:
     void initView() override;
@@ -147,12 +157,26 @@ protected:
 
     void initCloseController();
 
-    void updateGeometry() override;
-    virtual void updateContentPosition();
+    void updateGeometry() final;
+
+    /// Returns where the content should be, in global coordinates.
+    /// The padding around it, for the shadow and the arrow, is added afterwards.
+    virtual QRectF placeContent();
+
+    virtual QSizeF contentSize() const;
+
+    /// The area that the content has to stay within, in global coordinates
+    QRectF availableGeometry() const;
 
     QPointF m_localPos;
 
 private:
+    QRect viewGeometry() const final;
+
+    void updateArrowPosition();
+
+    qreal topLimit() const;
+
     ClosePolicies m_closePolicies = { ClosePolicy::CloseOnPressOutsideParent };
 
     QQuickItem* m_anchorItem = nullptr;
@@ -163,7 +187,9 @@ private:
     int m_arrowX = 0;
     int m_arrowY = 0;
     int m_padding = 0;
+    int m_distanceToParent = 0;
 
     PopupViewCloseController* m_closeController = nullptr;
+    PopupShadowMouseFilter* m_shadowMouseFilter = nullptr;
 };
 }
