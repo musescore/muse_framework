@@ -32,6 +32,7 @@
 #include "multiwindows/resourcelockguard.h"
 #endif
 
+#include "muse_app_config.h"
 #include "muse_framework_config.h"
 
 #include "log.h"

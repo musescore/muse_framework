@@ -1,0 +1,26 @@
+/* These values can change with every build, for example the revision.
+ * Include this file only where they are needed, preferably not in headers,
+ * so that a change doesn't cause everything to be recompiled. */
+
+/* ============================================== */
+/* App                                            */
+/* ============================================== */
+
+#cmakedefine MUSE_APP_NAME_HUMAN_READABLE "${MUSE_APP_NAME_HUMAN_READABLE}"
+#cmakedefine MUSE_APP_NAME_MACHINE_READABLE "${MUSE_APP_NAME_MACHINE_READABLE}"
+
+#cmakedefine MUSE_APP_UNSTABLE 1
+#cmakedefine MUSE_APP_REVISION "${MUSE_APP_REVISION}"
+#cmakedefine MUSE_APP_BUILD_NUMBER "${MUSE_APP_BUILD_NUMBER}"
+#cmakedefine MUSE_APP_VERSION "${MUSE_APP_VERSION}"
+#define MUSE_APP_VERSION_MAJOR "${MUSE_APP_VERSION_MAJOR}"
+#define MUSE_APP_VERSION_MINOR "${MUSE_APP_VERSION_MINOR}"
+#define MUSE_APP_VERSION_PATCH "${MUSE_APP_VERSION_PATCH}"
+
+#cmakedefine MUSE_APP_VERSION_LABEL "${MUSE_APP_VERSION_LABEL}"
+
+#cmakedefine MUSE_APP_INSTALL_SUFFIX "${MUSE_APP_INSTALL_SUFFIX}"
+#cmakedefine MUSE_APP_INSTALL_PREFIX "${MUSE_APP_INSTALL_PREFIX}"
+#cmakedefine MUSE_APP_INSTALL_RESOURCES_LOCATION "${MUSE_APP_INSTALL_RESOURCES_LOCATION}"
+
+#cmakedefine WIN_PORTABLE 1

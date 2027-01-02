@@ -3,7 +3,7 @@
 #include <os/signpost.h>
 
 #include "global/defer.h"
-#include "muse_framework_config.h"
+#include "muse_app_config.h"
 
 #define MSS_SIGNPOST_CONCAT_IMPL(x, y) x##y
 #define MSS_SIGNPOST_CONCAT(x, y) MSS_SIGNPOST_CONCAT_IMPL(x, y)
